@@ -1,0 +1,60 @@
+import { z } from 'zod';
+
+export const ObjetivoSchema = z.enum([
+  'perda_peso',
+  'ganho_massa',
+  'condicionamento',
+  'forca',
+  'saude_geral',
+]);
+export type Objetivo = z.infer<typeof ObjetivoSchema>;
+
+export const NivelSchema = z.enum(['iniciante', 'intermediario', 'avancado']);
+export type Nivel = z.infer<typeof NivelSchema>;
+
+export const EquipamentoSchema = z.enum([
+  'nenhum',
+  'halteres',
+  'barra_anilhas',
+  'maquinas_academia',
+  'elasticos',
+  'kettlebell',
+]);
+export type Equipamento = z.infer<typeof EquipamentoSchema>;
+
+export const DiasDisponiveisSchema = z
+  .number()
+  .int('Selecione um número de dias')
+  .min(1, 'Selecione ao menos 1 dia por semana')
+  .max(7, 'No máximo 7 dias por semana');
+
+export const OnboardingSchema = z.object({
+  objetivo: ObjetivoSchema,
+  nivel: NivelSchema,
+  diasDisponiveis: DiasDisponiveisSchema,
+  equipamento: z.array(EquipamentoSchema).min(1, 'Selecione ao menos um equipamento'),
+});
+export type OnboardingData = z.infer<typeof OnboardingSchema>;
+
+// Schemas por etapa do wizard, usados para validar cada passo isoladamente
+// antes de liberar o avanço.
+export const OnboardingStepSchemas = {
+  objetivo: OnboardingSchema.shape.objetivo,
+  nivel: OnboardingSchema.shape.nivel,
+  diasDisponiveis: OnboardingSchema.shape.diasDisponiveis,
+  equipamento: OnboardingSchema.shape.equipamento,
+} as const;
+
+export type OnboardingStep = keyof typeof OnboardingStepSchemas;
+
+export function validateOnboardingStep(
+  step: OnboardingStep,
+  value: unknown,
+): { success: true } | { success: false; error: string } {
+  const schema = OnboardingStepSchemas[step];
+  const result = schema.safeParse(value);
+  if (result.success) {
+    return { success: true };
+  }
+  return { success: false, error: result.error.issues[0]?.message ?? 'Valor inválido' };
+}
