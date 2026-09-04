@@ -92,6 +92,12 @@ faixa, provando que o parsing nunca lança e sempre retorna
 `{ success: false, error }` com erro não-vazio. As fixtures compartilhadas ficam
 em `src/domain/__fixtures__`.
 
+## Mensagens de commit
+
+A primeira linha de todo commit começa com `add:` seguido de uma descrição
+curta do que foi adicionado, por exemplo `add: persistência local SQLite`. O
+corpo do commit, quando houver, segue o estilo de escrita descrito abaixo.
+
 ## Fluxo de trabalho com o time
 
 O time no canvas tem o Timoneiro (PM), a Lente (Frontend), a Forja (Backend e
