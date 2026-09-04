@@ -1,0 +1,25 @@
+{
+  "$comment": "Import map + flags da função. Dois workarounds pra reusar src/domain/*.ts (mesmo código do app RN/Jest) direto no Deno, sem fork nem duplicar schema: (1) `zod` -> npm:zod, MESMA major (^4.4.3) do package.json do app, porque domain importa 'zod' como bare specifier e o Deno não tem node_modules pra resolver sozinho; (2) `unstable: [sloppy-imports]`, porque domain importa vizinhos SEM extensão (`from './onboarding'`, `from './plan'`, `from './result'` — convenção TS/bundler do resto do repo) e o resolvedor de módulo padrão do Deno exige extensão explícita em specifiers relativos. Ver README.md > 'Import do domínio compartilhado'.",
+  "imports": {
+    "zod": "npm:zod@^4.4.3",
+    "@std/assert": "jsr:@std/assert@^1.0.9"
+  },
+  "unstable": ["sloppy-imports"],
+  "compilerOptions": {
+    "strict": true
+  },
+  "lint": {
+    "rules": {
+      "tags": ["recommended"]
+    }
+  },
+  "fmt": {
+    "singleQuote": true,
+    "lineWidth": 100
+  },
+  "tasks": {
+    "test": "deno test --allow-env --allow-net",
+    "check": "deno check index.ts handler.ts aiClient.ts prompt.ts fallbackPlan.ts logger.ts",
+    "lint": "deno lint"
+  }
+}
