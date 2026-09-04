@@ -1,0 +1,19 @@
+/**
+ * Log estruturado por invocação da função. `console.log` de uma linha JSON é
+ * o padrão de log das Edge Functions do Supabase — o runtime coleta stdout e
+ * ele fica pesquisável/agrupável no painel de logs (e no Sentry quando
+ * configurado no Bloco I, sem mudar este contrato).
+ */
+export interface InvocationLogEntry {
+  event: 'generate_plan_invocation';
+  latencyMs: number;
+  retries: number;
+  fallbackUsed: boolean;
+  success: boolean;
+  /** Motivo do erro quando `success: false` (payload de onboarding inválido, por ex.). Nunca inclui a resposta da IA nem a API key. */
+  errorReason?: string;
+}
+
+export function logInvocation(entry: InvocationLogEntry): void {
+  console.log(JSON.stringify(entry));
+}

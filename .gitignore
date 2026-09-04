@@ -33,6 +33,11 @@ yarn-error.*
 # local env files
 .env*.local
 
+# Supabase Edge Functions — local secrets (ANTHROPIC_API_KEY etc.), never commit
+supabase/functions/**/.env
+supabase/functions/**/.env.*
+!supabase/functions/**/.env.example
+
 # typescript
 *.tsbuildinfo
 
