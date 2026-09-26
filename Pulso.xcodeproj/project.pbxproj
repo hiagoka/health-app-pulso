@@ -7,15 +7,24 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0749CC072CEF4993B34034C0 /* Objetivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57A96D0EACA10C5990987945 /* Objetivo.swift */; };
+		22BE452B9BF81DC83DB616BA /* OnboardingValidationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B867C0343DE447A1EF4B3776 /* OnboardingValidationTests.swift */; };
 		271306C3401E8E720AC81AF0 /* AppContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D88F7BF8C9D9D15DA12CC382 /* AppContainer.swift */; };
+		41F75C9F675255274489E7FB /* Equipamento.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9109CF68206ADE0C6754AC6 /* Equipamento.swift */; };
 		493725B529B72566A18C488E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 60D48E68275DA49116EBC6A2 /* Assets.xcassets */; };
 		6A303E3E24337F3D37295DE4 /* StepProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03CD017D9E11EEA4E5215674 /* StepProgress.swift */; };
 		6AB137DDAD5CCE4EA12AF41D /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C5508FEA5E3AF3205EF23CD3 /* Localizable.xcstrings */; };
+		6B98602076D60CE06418B1FA /* OnboardingData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D579C6E190E1D62F4FC55A1 /* OnboardingData.swift */; };
 		8274DAFA426397056861F268 /* ThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 181E897368A8B6642E7EC33A /* ThemeTests.swift */; };
 		856DD74E1ECAC3C2BA03C604 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2971C9AA7ABD018D5F7063C /* RootView.swift */; };
+		8D5245063C7C4C0158BEE96A /* OnboardingValidationError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0292C342AE01A91B0A84A4E8 /* OnboardingValidationError.swift */; };
 		BB03521A3DF3888AA7D9E9A0 /* PulsoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6473E4169BDDA444411FE978 /* PulsoApp.swift */; };
+		BE69BF126B819E76D1E77048 /* Nivel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E304343493F69D9D60B59D1 /* Nivel.swift */; };
+		C71D1948307BE36023BABCF9 /* OnboardingStep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E1EF3C8FDC0E73FA5CF29E1 /* OnboardingStep.swift */; };
 		DA1423E846EFF7369D31628D /* PrimaryButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B37A3B42972477152E357140 /* PrimaryButton.swift */; };
+		EA2E5A6137BA3742581209AD /* OnboardingDataTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED94C73CC1A3579BBE9AB2C5 /* OnboardingDataTests.swift */; };
 		EA4CCAEB3517022254A99DD8 /* SelectableChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 535F716686C24D1F735B6AE9 /* SelectableChip.swift */; };
+		F211D94B309D2D454FE5F5EF /* OnboardingDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CAD80A9044B9E3832AB14A2 /* OnboardingDraft.swift */; };
 		FE82793356F8DA60300F3FAF /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADF49988038083BE41D3A17A /* Theme.swift */; };
 /* End PBXBuildFile section */
 
@@ -30,18 +39,27 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0292C342AE01A91B0A84A4E8 /* OnboardingValidationError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingValidationError.swift; sourceTree = "<group>"; };
 		03CD017D9E11EEA4E5215674 /* StepProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepProgress.swift; sourceTree = "<group>"; };
+		0E1EF3C8FDC0E73FA5CF29E1 /* OnboardingStep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingStep.swift; sourceTree = "<group>"; };
 		1443BEDDB403CC475550F874 /* Pulso.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Pulso.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		181E897368A8B6642E7EC33A /* ThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeTests.swift; sourceTree = "<group>"; };
+		4CAD80A9044B9E3832AB14A2 /* OnboardingDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingDraft.swift; sourceTree = "<group>"; };
 		535F716686C24D1F735B6AE9 /* SelectableChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectableChip.swift; sourceTree = "<group>"; };
+		57A96D0EACA10C5990987945 /* Objetivo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Objetivo.swift; sourceTree = "<group>"; };
 		60D48E68275DA49116EBC6A2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		6473E4169BDDA444411FE978 /* PulsoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulsoApp.swift; sourceTree = "<group>"; };
+		8D579C6E190E1D62F4FC55A1 /* OnboardingData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingData.swift; sourceTree = "<group>"; };
 		97230D18850CB061A420CD8B /* PulsoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PulsoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9E304343493F69D9D60B59D1 /* Nivel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Nivel.swift; sourceTree = "<group>"; };
 		ADF49988038083BE41D3A17A /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		B37A3B42972477152E357140 /* PrimaryButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrimaryButton.swift; sourceTree = "<group>"; };
+		B867C0343DE447A1EF4B3776 /* OnboardingValidationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingValidationTests.swift; sourceTree = "<group>"; };
 		C5508FEA5E3AF3205EF23CD3 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		D88F7BF8C9D9D15DA12CC382 /* AppContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppContainer.swift; sourceTree = "<group>"; };
 		E2971C9AA7ABD018D5F7063C /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		ED94C73CC1A3579BBE9AB2C5 /* OnboardingDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingDataTests.swift; sourceTree = "<group>"; };
+		F9109CF68206ADE0C6754AC6 /* Equipamento.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Equipamento.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -55,6 +73,14 @@
 			path = Components;
 			sourceTree = "<group>";
 		};
+		0F725F730CE8E6B576439839 /* Domain */ = {
+			isa = PBXGroup;
+			children = (
+				7EF5559052EA42DE4B0F747F /* Onboarding */,
+			);
+			path = Domain;
+			sourceTree = "<group>";
+		};
 		13A5A59CD73DA3313E33C0B7 = {
 			isa = PBXGroup;
 			children = (
@@ -64,11 +90,29 @@
 			);
 			sourceTree = "<group>";
 		};
+		16EEAE6130D720D1E77B3F10 /* Domain */ = {
+			isa = PBXGroup;
+			children = (
+				3A9FDDB5CE1D2A7203FF9E4B /* Onboarding */,
+			);
+			path = Domain;
+			sourceTree = "<group>";
+		};
+		3A9FDDB5CE1D2A7203FF9E4B /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				ED94C73CC1A3579BBE9AB2C5 /* OnboardingDataTests.swift */,
+				B867C0343DE447A1EF4B3776 /* OnboardingValidationTests.swift */,
+			);
+			path = Onboarding;
+			sourceTree = "<group>";
+		};
 		5BE8A8FCA6B06B7FA98C1BA8 /* Pulso */ = {
 			isa = PBXGroup;
 			children = (
 				ABB2AEC57470582004F46E8B /* App */,
 				9F99F3786F43D8820D028674 /* DesignSystem */,
+				0F725F730CE8E6B576439839 /* Domain */,
 				5E51323F2628CEA360AA6F9D /* Resources */,
 			);
 			path = Pulso;
@@ -81,6 +125,20 @@
 				C5508FEA5E3AF3205EF23CD3 /* Localizable.xcstrings */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		7EF5559052EA42DE4B0F747F /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				F9109CF68206ADE0C6754AC6 /* Equipamento.swift */,
+				9E304343493F69D9D60B59D1 /* Nivel.swift */,
+				57A96D0EACA10C5990987945 /* Objetivo.swift */,
+				8D579C6E190E1D62F4FC55A1 /* OnboardingData.swift */,
+				4CAD80A9044B9E3832AB14A2 /* OnboardingDraft.swift */,
+				0E1EF3C8FDC0E73FA5CF29E1 /* OnboardingStep.swift */,
+				0292C342AE01A91B0A84A4E8 /* OnboardingValidationError.swift */,
+			);
+			path = Onboarding;
 			sourceTree = "<group>";
 		};
 		9C4804EBB9E374383A5BB6E3 /* Products */ = {
@@ -115,29 +173,23 @@
 			isa = PBXGroup;
 			children = (
 				181E897368A8B6642E7EC33A /* ThemeTests.swift */,
+				16EEAE6130D720D1E77B3F10 /* Domain */,
 			);
 			path = PulsoTests;
 			sourceTree = "<group>";
 		};
-		"TEMP_230EBEFF-C574-47F8-83BE-BFC20074A2A5" /* Domain */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = Domain;
-			sourceTree = "<group>";
-		};
-		"TEMP_A21079B9-AD3F-40A2-BD34-B7A77BC6D2D1" /* Data */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = Data;
-			sourceTree = "<group>";
-		};
-		"TEMP_A433816B-A9BA-41EB-958F-80CD4C941220" /* Features */ = {
+		"TEMP_AB14E8B5-10AF-42BE-B96F-6C1559F59DBB" /* Features */ = {
 			isa = PBXGroup;
 			children = (
 			);
 			path = Features;
+			sourceTree = "<group>";
+		};
+		"TEMP_D731244A-07EA-4D87-B613-1A5F594EC788" /* Data */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Data;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -228,6 +280,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				271306C3401E8E720AC81AF0 /* AppContainer.swift in Sources */,
+				41F75C9F675255274489E7FB /* Equipamento.swift in Sources */,
+				BE69BF126B819E76D1E77048 /* Nivel.swift in Sources */,
+				0749CC072CEF4993B34034C0 /* Objetivo.swift in Sources */,
+				6B98602076D60CE06418B1FA /* OnboardingData.swift in Sources */,
+				F211D94B309D2D454FE5F5EF /* OnboardingDraft.swift in Sources */,
+				C71D1948307BE36023BABCF9 /* OnboardingStep.swift in Sources */,
+				8D5245063C7C4C0158BEE96A /* OnboardingValidationError.swift in Sources */,
 				DA1423E846EFF7369D31628D /* PrimaryButton.swift in Sources */,
 				BB03521A3DF3888AA7D9E9A0 /* PulsoApp.swift in Sources */,
 				856DD74E1ECAC3C2BA03C604 /* RootView.swift in Sources */,
@@ -241,6 +300,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EA2E5A6137BA3742581209AD /* OnboardingDataTests.swift in Sources */,
+				22BE452B9BF81DC83DB616BA /* OnboardingValidationTests.swift in Sources */,
 				8274DAFA426397056861F268 /* ThemeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
