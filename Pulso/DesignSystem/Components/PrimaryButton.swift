@@ -6,7 +6,9 @@ struct PrimaryButton: View {
         case secondary
     }
 
-    let title: String
+    @Environment(\.isEnabled) private var isEnabled
+
+    let title: LocalizedStringKey
     var variant: Variant = .primary
     let action: () -> Void
 
@@ -27,15 +29,18 @@ struct PrimaryButton: View {
     }
 
     private var foreground: Color {
-        variant == .primary ? Theme.Colors.primaryText : Theme.Colors.text
+        guard isEnabled else { return Theme.Colors.textMuted }
+        return variant == .primary ? Theme.Colors.primaryText : Theme.Colors.text
     }
 
     private var background: Color {
-        variant == .primary ? Theme.Colors.primary : Theme.Colors.surface
+        guard isEnabled else { return Theme.Colors.border }
+        return variant == .primary ? Theme.Colors.primary : Theme.Colors.surface
     }
 
     private var stroke: Color {
-        variant == .primary ? Theme.Colors.primary : Theme.Colors.border
+        guard isEnabled else { return Theme.Colors.border }
+        return variant == .primary ? Theme.Colors.primary : Theme.Colors.border
     }
 }
 
@@ -43,6 +48,8 @@ struct PrimaryButton: View {
     VStack(spacing: Theme.Spacing.md) {
         PrimaryButton(title: "Começar", action: {})
         PrimaryButton(title: "Voltar", variant: .secondary, action: {})
+        PrimaryButton(title: "Continuar", action: {})
+            .disabled(true)
     }
     .padding(Theme.Spacing.lg)
     .background(Theme.Colors.background)
