@@ -1,11 +1,11 @@
-import { OnboardingSchema } from '../../../src/domain/onboarding.ts';
-import { parseWithResult } from '../../../src/domain/result.ts';
-import { parseAiPlan } from '../../../src/domain/aiPlanResponse.ts';
+import { OnboardingSchema } from './domain/onboarding.ts';
+import { parseWithResult } from './domain/result.ts';
+import { parseAiPlan } from './domain/aiPlanResponse.ts';
 import { buildPrompt } from './prompt.ts';
 import { buildFallbackPlan } from './fallbackPlan.ts';
 import { logInvocation } from './logger.ts';
 
-import type { TrainingPlan } from '../../../src/domain/plan.ts';
+import type { TrainingPlan } from './domain/plan.ts';
 import type { AiClient } from './aiClient.ts';
 
 /**
@@ -17,7 +17,7 @@ import type { AiClient } from './aiClient.ts';
 export interface GeneratePlanDeps {
   /** Injetado: `AnthropicAiClient` em produção, `FakeAiClient` em teste. */
   aiClient: AiClient;
-  /** Máximo de retries APÓS a 1ª tentativa. Default 2 (até 3 tentativas no total — premissa 6 do planejamento.md). */
+  /** Máximo de retries APÓS a 1ª tentativa. Default 2 (até 3 tentativas no total). */
   maxRetries?: number;
   /** Relógio de parede, injetável para testes determinísticos. Default `() => new Date()`. */
   now?: () => Date;

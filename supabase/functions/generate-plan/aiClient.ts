@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { AiPlanResponseSchema } from '../../../src/domain/aiPlanResponse.ts';
+import { AiPlanResponseSchema } from './domain/aiPlanResponse.ts';
 
 /**
  * Client de IA injetável. `handler.ts` só conhece esta interface — nunca o
@@ -45,7 +45,7 @@ interface AnthropicAiClientOptions {
   apiKeyEnvVar?: string;
   model?: string;
   maxTokens?: number;
-  /** Timeout da chamada HTTP, em ms. Default: 30_000 (mesmo orçamento do risco de latência do planejamento.md). */
+  /** Timeout da chamada HTTP, em ms. Default: 30_000. */
   timeoutMs?: number;
 }
 

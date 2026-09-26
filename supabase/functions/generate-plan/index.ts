@@ -6,7 +6,7 @@ import { FALLBACK_HEADER, handleGeneratePlan } from './handler.ts';
  *
  * Recebe o payload de onboarding, gera o plano de treino via Claude API
  * (com retry e fallback — ver handler.ts) e devolve o `TrainingPlan` em
- * JSON. Nada é gravado no Postgres no v1 (planejamento.md, Bloco C).
+ * JSON. Nada é gravado no Postgres no v1.
  *
  * A key da IA (`ANTHROPIC_API_KEY`) só existe aqui — nunca no client. Ver
  * README.md para como configurá-la localmente.

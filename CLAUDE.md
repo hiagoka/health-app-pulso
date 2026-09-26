@@ -1,119 +1,151 @@
-# CLAUDE.md
+# Pulso — Guia de arquitetura (iOS nativo)
 
-Instruções para qualquer agente de IA que trabalhe neste repositório.
+> Este arquivo é a fonte da verdade do projeto. Leia inteiro antes de qualquer tarefa.
+> Se uma instrução de tarefa entrar em conflito com este guia, pare e pergunte.
 
-## O que é o Pulso
+## 1. Produto
 
-App de treino com IA em React Native e Expo. A IA gera e ajusta o plano de
-treino com base no desempenho real do usuário, no estilo de um personal trainer
-adaptativo. Leitura opcional de dados do Apple Watch via HealthKit numa fase
-posterior.
+Pulso é um app de treino com IA. O usuário responde um onboarding (objetivo, nível,
+dias por semana, equipamento), recebe um plano de treino gerado por IA, executa os
+treinos registrando séries/cargas, e o plano se ajusta conforme o progresso.
 
-O contexto completo de arquitetura está na note "Pulso - Arquitetura" no canvas
-do Maestri. O roadmap está em `planejamento.md`. A lista de passos executáveis,
-com status, está em `passos.md`.
+Modelo de negócio: **freemium com assinatura**.
+- Grátis: onboarding, 1 plano gerado, executar treino, histórico recente.
+- Premium: ajuste semanal do plano pela IA, gerar novo plano, progresso completo
+  (gráficos, recordes), substituir exercício com IA, integração Apple Health/Watch.
 
-## Fases
+## 2. Stack (não trocar sem pedir)
 
-O produto avança em três fases. Não antecipe trabalho de uma fase futura sem
-pedido explícito.
+| Camada | Tecnologia |
+|---|---|
+| Linguagem | Swift 6 (strict concurrency ligada) |
+| UI | SwiftUI, iOS 17+ |
+| Estado | `@Observable` (Observation). **Não** usar `ObservableObject`/`@Published`/Combine |
+| Navegação | `NavigationStack` + enum de rotas tipado |
+| Persistência local | SwiftData (offline-first) |
+| Backend | Supabase (`supabase-swift`): Auth, Postgres, Edge Functions |
+| IA | Somente via Edge Functions `generate-plan` e `adjust-plan` — **nunca** chamar LLM direto do app |
+| Assinaturas | RevenueCat + RevenueCatUI (paywall) |
+| Saúde | HealthKit (fase posterior) |
+| Testes | Swift Testing (`import Testing`, `@Test`, `#expect`) |
+| Dependências | Swift Package Manager apenas |
 
-1. **v1 Núcleo** (fase atual): onboarding, geração do plano pela IA, execução do
-   treino e log local. Sem sync e sem ajuste automático.
-2. **v2 Nuvem**: Supabase com Auth, Postgres e Realtime, fila outbox e a Edge
-   Function `adjust-plan` com ajuste adaptativo automático.
-3. **v3 Sensor**: integração HealthKit alimentando o ajuste.
+## 3. Arquitetura
 
-## Comandos
+Organização **por feature**, com MVVM leve e camadas bem separadas:
 
-| Ação | Comando |
-| --- | --- |
-| Metro bundler | `npm start` |
-| Lint | `npm run lint` |
-| Checagem de tipos | `npm run typecheck` |
-| Testes | `npm test` |
+```
+Pulso/
+├── App/                    # PulsoApp.swift, AppContainer (injeção de dependências), RootView
+├── DesignSystem/           # Cores, tipografia, espaçamentos, componentes reutilizáveis
+│   ├── Theme.swift
+│   └── Components/         # PrimaryButton, SelectableChip, StepProgress...
+├── Domain/                 # Modelos puros e regras de negócio. SEM import SwiftUI/SwiftData
+│   ├── Onboarding/         # Objetivo, Nivel, Equipamento, OnboardingData, validação
+│   ├── Workout/            # Plano, Treino, Exercicio, Serie
+│   └── Entitlement.swift   # free | premium
+├── Data/                   # Implementações de acesso a dados
+│   ├── Repositories/       # Protocolos + implementações (ex: PlanRepository)
+│   ├── Local/              # @Model do SwiftData + mapeamento para Domain
+│   ├── Remote/             # SupabaseClient, DTOs Codable, chamadas às edge functions
+│   └── Sync/               # Fila outbox para sincronizar quando voltar a internet
+├── Services/               # EntitlementService (RevenueCat), HealthService, etc.
+├── Features/
+│   ├── Onboarding/         # Views + OnboardingViewModel
+│   ├── Plan/               # Geração e exibição do plano
+│   ├── Workout/            # Execução do treino e log de séries
+│   ├── Progress/           # Métricas e gráficos (Swift Charts)
+│   └── Paywall/            # Tela de paywall e gating de recursos
+└── Resources/              # Assets, Localizable, Info.plist
+PulsoTests/                 # Espelha a estrutura acima
+```
 
-Antes de abrir um PR: `npm run lint`, `npm run typecheck` e `npm test` precisam
-passar, todos com exit 0.
+### Regras de dependência (obrigatórias)
 
-## Estrutura
+- `Features` → `Domain`, `Services`, protocolos de `Data`. Nunca o contrário.
+- `Domain` não depende de nada (nem SwiftUI, nem SwiftData, nem Supabase).
+- Views **não** fazem chamadas de rede nem acessam SwiftData diretamente — sempre via ViewModel → Repository.
+- Todo Repository e Service tem um **protocolo** + implementação real + implementação mock (para Previews e testes).
+- Dependências são criadas no `AppContainer` e injetadas via `Environment` ou init. **Sem singletons** (`static let shared`) fora do `AppContainer`.
 
-Roteamento por arquivos do Expo Router fica em `app/`. O código de produto fica
-em `src/`, com o alias de import `@/*` apontando para `./src/*`.
+### ViewModels
 
-| Pasta | Responsabilidade |
-| --- | --- |
-| `src/domain` | Types e schemas Zod. Fonte única de verdade dos modelos. |
-| `src/db` | Schema SQLite, runner de migration, repositórios, mappers. |
-| `src/api` | Client Supabase e chamadas às Edge Functions. |
-| `src/state` | Zustand, estado de UI apenas. |
-| `src/hooks` | Hooks compartilhados entre features. |
-| `src/components` | Componentes de UI compartilhados. |
-| `src/features` | `onboarding`, `workout`, `progress`. |
-| `src/theme` | Tokens de cor, espaçamento, raio e tipografia. |
-| `supabase/functions` | Edge Functions `generate-plan` e, no v2, `adjust-plan`. |
+- `@MainActor @Observable final class XxxViewModel`.
+- Recebem dependências pelo `init` (protocolos, não tipos concretos).
+- Expõem estado simples para a View (`isLoading`, `errorMessage`, dados prontos para exibir).
+- Operações assíncronas com `async/await`; nada de callbacks ou Combine.
 
-## Convenções de código
+### Domínio (portado do projeto Expo)
 
-O domínio usa camelCase. O snake_case existe só na DDL do SQLite e nas colunas
-Postgres. A camada `src/db` é quem traduz entre as duas pegadas, nos dois
-sentidos. Nenhum módulo de domínio conhece snake_case.
+Os valores `rawValue` devem bater **exatamente** com o backend (snake_case):
 
-`src/domain/onboarding.ts` é a fonte única de verdade dos enums de produto
-(objetivo e nível). Outros módulos importam de lá, não redeclaram.
+```swift
+enum Objetivo: String, Codable, CaseIterable { case perdaPeso = "perda_peso", ganhoMassa = "ganho_massa", condicionamento, forca, saudeGeral = "saude_geral" }
+enum Nivel: String, Codable, CaseIterable { case iniciante, intermediario, avancado }
+enum Equipamento: String, Codable, CaseIterable { case nenhum, halteres, barraAnilhas = "barra_anilhas", maquinasAcademia = "maquinas_academia", elasticos, kettlebell }
 
-Validação nunca lança. Toda função de parsing devolve
-`Result<T> = { success: true; data: T } | { success: false; error: string }`,
-definido em `src/domain/result.ts`. Use `parseWithResult(schema, input)`, que
-envolve `safeParse` num try/catch de segurança e achata o `ZodError` numa string
-sempre não-vazia. Em caso de erro, o campo `error` nunca é vazio.
+struct OnboardingData: Codable, Equatable {
+    var objetivo: Objetivo
+    var nivel: Nivel
+    var diasDisponiveis: Int      // 1...7
+    var equipamento: [Equipamento] // mínimo 1
+}
+```
 
-Estado de servidor vai no TanStack Query. Estado de UI vai no Zustand. Não
-misture os dois.
+Validação fica no Domain (função pura por etapa, retornando erro com mensagem em português),
+equivalente ao `validateOnboardingStep` do projeto antigo:
+- "Selecione ao menos 1 dia por semana" / "No máximo 7 dias por semana"
+- "Selecione ao menos um equipamento"
 
-Cores, espaçamentos e tipografia vêm sempre dos tokens em `src/theme`. Não
-escreva valores de estilo à mão nos componentes.
+Labels de exibição ("Perda de peso", "Peso do corpo"...) ficam em uma extensão `displayName`
+na camada de Feature/DesignSystem, não no enum de domínio.
 
-## Saída da IA
+## 4. Offline-first
 
-A Edge Function `generate-plan` pede saída estruturada à Claude API. A resposta
-crua é validada por `parseAiPlan` em `src/domain/aiPlanResponse.ts`, que valida
-contra `AiPlanResponseSchema`, normaliza (ordena dias e exercícios, preenche
-defaults) e revalida contra `TrainingPlanSchema`. Se a resposta for inválida, a
-função faz retry até duas vezes. Se ainda assim falhar, cai num fixture de
-fallback, para o app nunca ficar sem plano num estado quebrado. A
-`ANTHROPIC_API_KEY` vive só na Edge Function, nunca no client.
+- A fonte da verdade na tela é sempre o **SwiftData local**.
+- Escritas vão primeiro para o local e entram na fila `Sync/Outbox`; um `SyncService` envia ao Supabase quando houver conexão.
+- O treino **nunca** pode travar por falta de internet.
+- Status premium fica em cache local (última resposta válida) para funcionar offline.
 
-## Testes
+## 5. Monetização / Paywall
 
-Jest com preset `jest-expo`. Todo schema de domínio precisa de uma matriz de
-testes que cubra payload válido, campo faltando, enum inválido e número fora de
-faixa, provando que o parsing nunca lança e sempre retorna
-`{ success: false, error }` com erro não-vazio. As fixtures compartilhadas ficam
-em `src/domain/__fixtures__`.
+- `EntitlementService` (protocolo) expõe `var isPremium: Bool` observável e `func refresh() async`.
+- Gating na UI: um único ponto (`PremiumGate` / modificador `.requiresPremium(feature:)`) que abre o paywall em sheet.
+- Momentos do paywall: (1) após gerar o primeiro plano, (2) ao tentar ajustar/gerar novo plano, (3) progresso detalhado, (4) substituir exercício com IA.
+- **Segurança:** o app nunca é a única verificação. As edge functions `generate-plan`/`adjust-plan`
+  checam a tabela `entitlements` no Supabase (alimentada pelo webhook do RevenueCat) antes de chamar a IA.
+- Paywall sempre com: benefícios, plano anual destacado, mensal, teste grátis, "Restaurar compras", Termos e Privacidade.
 
-## Mensagens de commit
+## 6. UI / Design
 
-A primeira linha de todo commit começa com `add:` seguido de uma descrição
-curta do que foi adicionado, por exemplo `add: persistência local SQLite`. O
-corpo do commit, quando houver, segue o estilo de escrita descrito abaixo.
+- Todo componente visual usa tokens do `Theme` (cores, espaçamento, raio, tipografia). Sem valores mágicos soltos.
+- Suportar Dark Mode e Dynamic Type desde o início.
+- Toda View tem `#Preview` usando mocks.
+- Textos visíveis ao usuário em português (pt-BR), via String Catalog.
+- Acessibilidade: `accessibilityLabel` em botões só com ícone.
 
-## Fluxo de trabalho com o time
+## 7. Convenções de código
 
-O time no canvas tem o Timoneiro (PM), a Lente (Frontend), a Forja (Backend e
-IA) e a Sentinela (QA e Infra). O Timoneiro fatia os blocos e delega. Cada
-especialista trabalha no seu próprio git worktree a partir do bloco B, e a
-Sentinela integra num worktree próprio. Nada de trabalhar direto no working tree
-principal em paralelo.
+- Termos de domínio em português, iguais ao backend (`Objetivo`, `Nivel`, `diasDisponiveis`). Infra e código genérico em inglês (`Repository`, `ViewModel`, `isLoading`).
+- Um tipo principal por arquivo; nome do arquivo = nome do tipo.
+- `final class` por padrão; `struct` para modelos.
+- Sem force unwrap (`!`) e sem `try!` fora de testes/previews.
+- Erros tipados (`enum PlanError: LocalizedError`) com mensagens em português.
+- Segredos (URL/chave do Supabase, chave RevenueCat) em `.xcconfig` fora do git — nunca hardcoded.
 
-Ordem de PRs do v1: A, B, C, D, E, F, G, H. Um bloco não começa antes de a sua
-dependência estar em `main`. Blocos B e C podem correr em paralelo depois de A.
+## 8. Definição de pronto
 
-## Estilo de comunicação e escrita
+Uma tarefa só está pronta quando:
+1. Compila sem warnings (incluindo concurrency).
+2. Regras de negócio novas têm testes em Swift Testing.
+3. Views novas têm `#Preview` funcionando com mocks.
+4. Respeita as regras de dependência da seção 3.
+5. Nada fora do escopo pedido foi alterado.
 
-Não use hifens nem travessões (`-`, `–`, `—`) como pontuação em texto corrido,
-em português ou inglês. No lugar de um travessão parentético, use vírgula,
-parênteses ou quebre em outra frase. Hifens só em palavra composta legítima
-(por exemplo `offline-first`) ou em identificador de código. Prefira parágrafos
-a listas. Quando a lista for necessária, mantenha curta. Isso vale para
-mensagens, comentários, mensagens de commit e qualquer documento gerado.
+## 9. Como trabalhar comigo (IA)
+
+- Antes de codar, apresente um **plano curto** (arquivos a criar/alterar) e espere aprovação em tarefas grandes.
+- Trabalhe em passos pequenos: uma feature ou camada por vez.
+- Não adicione bibliotecas novas sem perguntar.
+- Não invente endpoints ou tabelas: se faltar contrato do backend, pergunte ou crie um protocolo + mock.
+- Ao terminar, liste o que foi feito e o que ficou pendente.

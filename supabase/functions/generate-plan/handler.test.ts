@@ -1,11 +1,11 @@
 import { assert, assertEquals } from '@std/assert';
 
-import { TrainingPlanSchema } from '../../../src/domain/plan.ts';
+import { TrainingPlanSchema } from './domain/plan.ts';
 import {
   invalidEnumRawAiPlan,
   missingFieldRawAiPlan,
   validRawAiPlan,
-} from '../../../src/domain/__fixtures__/aiPlan.ts';
+} from './domain/__fixtures__/aiPlan.ts';
 import { FakeAiClient } from './aiClient.fake.ts';
 import { handleGeneratePlan } from './handler.ts';
 

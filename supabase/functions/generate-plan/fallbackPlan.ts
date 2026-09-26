@@ -1,7 +1,7 @@
-import type { TrainingPlan } from '../../../src/domain/plan.ts';
+import type { TrainingPlan } from './domain/plan.ts';
 
 /**
- * Plano fixo de fallback — premissa 6 do planejamento.md: "se os retries
+ * Plano fixo de fallback — "se os retries
  * falharem, um fixture de fallback garante que o app nunca fique sem plano
  * num estado quebrado".
  *

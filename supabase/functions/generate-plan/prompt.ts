@@ -1,4 +1,4 @@
-import type { OnboardingData } from '../../../src/domain/onboarding.ts';
+import type { OnboardingData } from './domain/onboarding.ts';
 
 const OBJETIVO_LABELS: Record<OnboardingData['objetivo'], string> = {
   perda_peso: 'perda de peso',
