@@ -1,0 +1,95 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import Pulso
+
+@MainActor
+struct RemotePlanRepositoryTests {
+    private struct FalhaGenerica: Error {}
+
+    private func makeContainer() throws -> ModelContainer {
+        try ModelContainer(
+            for: PlanRecord.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+    }
+
+    private func makeResponse() -> GeneratePlanResponseDTO {
+        GeneratePlanResponseDTO(
+            plan: TrainingPlanDTO(
+                version: 1, status: "active", generatedAt: "2026-09-27T10:00:00.000Z",
+                goal: "forca", level: "avancado", daysPerWeek: 1,
+                days: [PlanDayDTO(dayIndex: 1, focus: "Full body", exercises: [
+                    ExerciseDTO(id: nil, order: 1, name: "Agachamento", sets: 3, reps: "8", loadKg: 50, restSeconds: nil, notes: nil),
+                ])]
+            ),
+            meta: GeneratePlanMetaDTO(fallbackUsed: false, retries: 0, latencyMs: 100)
+        )
+    }
+
+    @Test func loadSemPlanoCacheadoDevolveNil() async throws {
+        let repository = RemotePlanRepository(
+            remote: MockGeneratePlanRemoteDataSource(), modelContainer: try makeContainer()
+        )
+        #expect(try await repository.load() == nil)
+    }
+
+    @Test func generateMapeiaSalvaEDevolveOPlano() async throws {
+        let remote = MockGeneratePlanRemoteDataSource()
+        remote.result = .success(makeResponse())
+        let repository = RemotePlanRepository(remote: remote, modelContainer: try makeContainer())
+
+        let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
+        let plano = try await repository.generate(from: onboarding)
+
+        #expect(plano.treinos.first?.exercicios.first?.nome == "Agachamento")
+        #expect(remote.callCount == 1)
+        #expect(try await repository.load() == plano)
+    }
+
+    @Test func generateDeNovoSubstituiOCacheEmVezDeDuplicar() async throws {
+        let remote = MockGeneratePlanRemoteDataSource()
+        remote.result = .success(makeResponse())
+        let container = try makeContainer()
+        let repository = RemotePlanRepository(remote: remote, modelContainer: container)
+        let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
+
+        _ = try await repository.generate(from: onboarding)
+        _ = try await repository.generate(from: onboarding)
+
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<PlanRecord>()) == 1)
+    }
+
+    @Test func erroDoTransportePropagaSemSalvarNada() async throws {
+        let remote = MockGeneratePlanRemoteDataSource()
+        remote.result = .failure(PlanoErro.semConexao)
+        let repository = RemotePlanRepository(remote: remote, modelContainer: try makeContainer())
+        let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
+
+        await #expect(throws: PlanoErro.semConexao) {
+            try await repository.generate(from: onboarding)
+        }
+        #expect(try await repository.load() == nil)
+    }
+
+    @Test func respostaComEnumInvalidoLancaRespostaInvalidaENaoSalva() async throws {
+        let remote = MockGeneratePlanRemoteDataSource()
+        var response = makeResponse()
+        response = GeneratePlanResponseDTO(
+            plan: TrainingPlanDTO(
+                version: 1, status: "status_desconhecido", generatedAt: response.plan.generatedAt,
+                goal: response.plan.goal, level: response.plan.level, daysPerWeek: response.plan.daysPerWeek,
+                days: response.plan.days
+            ),
+            meta: response.meta
+        )
+        remote.result = .success(response)
+        let repository = RemotePlanRepository(remote: remote, modelContainer: try makeContainer())
+        let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
+
+        await #expect(throws: PlanoErro.respostaInvalida) {
+            try await repository.generate(from: onboarding)
+        }
+        #expect(try await repository.load() == nil)
+    }
+}

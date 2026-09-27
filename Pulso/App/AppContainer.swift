@@ -1,3 +1,4 @@
+import Functions
 import Observation
 import SwiftData
 
@@ -8,21 +9,38 @@ import SwiftData
 @Observable
 final class AppContainer {
     let onboardingRepository: any OnboardingRepository
+    let planRepository: any PlanRepository
 
-    init(onboardingRepository: any OnboardingRepository) {
+    init(onboardingRepository: any OnboardingRepository, planRepository: any PlanRepository) {
         self.onboardingRepository = onboardingRepository
+        self.planRepository = planRepository
     }
 
-    /// Container de produção, com o SwiftData salvo em disco.
+    /// Container de produção, com o SwiftData salvo em disco e a Edge
+    /// Function real via `supabase-swift`.
     static func live() throws -> AppContainer {
-        let modelContainer = try ModelContainer(for: OnboardingRecord.self)
+        let modelContainer = try ModelContainer(for: OnboardingRecord.self, PlanRecord.self)
+        let functionsClient = FunctionsClient(
+            url: SupabaseEnvironment.functionsURL,
+            headers: [
+                "apikey": SupabaseEnvironment.anonKey,
+                "Authorization": "Bearer \(SupabaseEnvironment.anonKey)",
+            ]
+        )
         return AppContainer(
-            onboardingRepository: SwiftDataOnboardingRepository(modelContainer: modelContainer)
+            onboardingRepository: SwiftDataOnboardingRepository(modelContainer: modelContainer),
+            planRepository: RemotePlanRepository(
+                remote: SupabaseGeneratePlanRemoteDataSource(client: functionsClient),
+                modelContainer: modelContainer
+            )
         )
     }
 
     /// Container com mocks, para Previews.
-    static func preview(onboarding: OnboardingData? = nil) -> AppContainer {
-        AppContainer(onboardingRepository: MockOnboardingRepository(stored: onboarding))
+    static func preview(onboarding: OnboardingData? = nil, plano: Plano? = nil) -> AppContainer {
+        AppContainer(
+            onboardingRepository: MockOnboardingRepository(stored: onboarding),
+            planRepository: MockPlanRepository(stored: plano)
+        )
     }
 }

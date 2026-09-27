@@ -1,0 +1,79 @@
+import SwiftUI
+
+/// Tela de loading da geração do plano, seguida da semana 1 no sucesso, ou
+/// do erro amigável com "Tentar de novo".
+struct PlanGenerationView: View {
+    @State private var viewModel: PlanGenerationViewModel
+
+    init(onboarding: OnboardingData, repository: any PlanRepository) {
+        _viewModel = State(
+            initialValue: PlanGenerationViewModel(onboarding: onboarding, repository: repository)
+        )
+    }
+
+    var body: some View {
+        content
+            .task { await viewModel.gerar() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch viewModel.estado {
+        case .carregando:
+            loadingView
+        case .sucesso(let plano):
+            PlanWeekView(plano: plano)
+        case .erro(let mensagem):
+            errorView(mensagem)
+        }
+    }
+
+    private var loadingView: some View {
+        VStack(spacing: Theme.Spacing.md) {
+            ProgressView()
+                .tint(Theme.Colors.primary)
+            Text("Montando seu plano…")
+                .font(Theme.Typography.subtitle)
+                .foregroundStyle(Theme.Colors.textMuted)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.Colors.background)
+    }
+
+    private func errorView(_ mensagem: String) -> some View {
+        VStack(spacing: Theme.Spacing.lg) {
+            Spacer()
+            VStack(spacing: Theme.Spacing.sm) {
+                Text("Não foi dessa vez")
+                    .font(Theme.Typography.title)
+                    .foregroundStyle(Theme.Colors.text)
+                Text(mensagem)
+                    .font(Theme.Typography.subtitle)
+                    .foregroundStyle(Theme.Colors.textMuted)
+                    .multilineTextAlignment(.center)
+            }
+            Spacer()
+            PrimaryButton(title: "Tentar de novo") {
+                Task { await viewModel.gerar() }
+            }
+        }
+        .padding(Theme.Spacing.lg)
+        .background(Theme.Colors.background)
+    }
+}
+
+#Preview("Carregando") {
+    PlanGenerationView(
+        onboarding: OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 3, equipamento: [.halteres]),
+        repository: MockPlanRepository()
+    )
+}
+
+#Preview("Erro") {
+    let repository = MockPlanRepository()
+    repository.generateResult = PlanoErro.semConexao
+    return PlanGenerationView(
+        onboarding: OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 3, equipamento: [.halteres]),
+        repository: repository
+    )
+}

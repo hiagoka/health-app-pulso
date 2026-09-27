@@ -7,7 +7,8 @@ struct RootView: View {
     private enum Status {
         case loading
         case needsOnboarding
-        case completed
+        case generatingPlan(OnboardingData)
+        case planReady(Plano)
     }
 
     var body: some View {
@@ -18,20 +19,30 @@ struct RootView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Theme.Colors.background)
             case .needsOnboarding:
-                OnboardingFlowView(repository: container.onboardingRepository) { _ in
-                    status = .completed
+                OnboardingFlowView(repository: container.onboardingRepository) { onboarding in
+                    status = .generatingPlan(onboarding)
                 }
-            case .completed:
-                HomePlaceholderView()
+            case .generatingPlan(let onboarding):
+                PlanGenerationView(onboarding: onboarding, repository: container.planRepository)
+            case .planReady(let plano):
+                PlanWeekView(plano: plano)
             }
         }
         .task { await loadStatus() }
     }
 
-    /// Sem respostas salvas, ou com um registro inválido, o usuário refaz o onboarding.
+    /// A fonte da verdade é sempre o SwiftData local: um plano em cache pula
+    /// direto para a semana 1, sem tela de loading nem nova chamada de rede.
     private func loadStatus() async {
-        let saved = try? await container.onboardingRepository.load()
-        status = saved == nil ? .needsOnboarding : .completed
+        guard let onboarding = try? await container.onboardingRepository.load() else {
+            status = .needsOnboarding
+            return
+        }
+        if let plano = try? await container.planRepository.load() {
+            status = .planReady(plano)
+        } else {
+            status = .generatingPlan(onboarding)
+        }
     }
 }
 
@@ -40,9 +51,10 @@ struct RootView: View {
         .environment(AppContainer.preview())
 }
 
-#Preview("Onboarding concluído") {
+#Preview("Plano pronto") {
     RootView()
-        .environment(AppContainer.preview(onboarding: OnboardingData(
-            objetivo: .forca, nivel: .iniciante, diasDisponiveis: 3, equipamento: [.nenhum]
-        )))
+        .environment(AppContainer.preview(
+            onboarding: OnboardingData(objetivo: .forca, nivel: .iniciante, diasDisponiveis: 3, equipamento: [.nenhum]),
+            plano: .exemplo
+        ))
 }
