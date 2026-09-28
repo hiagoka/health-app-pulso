@@ -18,29 +18,20 @@ struct PrimaryButton: View {
                 .font(Theme.Typography.label)
                 .foregroundStyle(foreground)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, Theme.Spacing.md)
+                .frame(height: 56)
                 .background(background, in: RoundedRectangle(cornerRadius: Theme.Radius.md))
-                .overlay {
-                    RoundedRectangle(cornerRadius: Theme.Radius.md)
-                        .stroke(stroke, lineWidth: 1)
-                }
         }
         .buttonStyle(.plain)
     }
 
     private var foreground: Color {
-        guard isEnabled else { return Theme.Colors.textMuted }
-        return variant == .primary ? Theme.Colors.primaryText : Theme.Colors.text
+        guard isEnabled else { return Theme.Colors.textFaint }
+        return variant == .primary ? Theme.Colors.onPrimary : Theme.Colors.text
     }
 
     private var background: Color {
-        guard isEnabled else { return Theme.Colors.border }
-        return variant == .primary ? Theme.Colors.primary : Theme.Colors.surface
-    }
-
-    private var stroke: Color {
-        guard isEnabled else { return Theme.Colors.border }
-        return variant == .primary ? Theme.Colors.primary : Theme.Colors.border
+        guard isEnabled else { return Theme.Colors.surface }
+        return variant == .primary ? Theme.Colors.primary : Theme.Colors.surfaceElevated
     }
 }
 
