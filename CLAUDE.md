@@ -149,3 +149,5 @@ Uma tarefa só está pronta quando:
 - Não adicione bibliotecas novas sem perguntar.
 - Não invente endpoints ou tabelas: se faltar contrato do backend, pergunte ou crie um protocolo + mock.
 - Ao terminar, liste o que foi feito e o que ficou pendente.
+- Mensagens de commit inteiras em inglês, primeira linha no imperativo, sem dois pontos (`Add onboarding domain models`, `Fix validation for empty equipment`).
+- Divida em commits pequenos, um por componente ou por tela, em vez de um commit grande cobrindo várias telas de uma vez. Ordene do que é base (tokens, modelos) pro que depende deles, pra cada commit compilar sozinho quando der.
