@@ -10,6 +10,28 @@ extension Objetivo {
         case .saudeGeral: String(localized: "Saúde geral")
         }
     }
+
+    var subtitle: String {
+        switch self {
+        case .perdaPeso: String(localized: "Queimar gordura mantendo músculo")
+        case .ganhoMassa: String(localized: "Hipertrofia e mais volume muscular")
+        case .condicionamento: String(localized: "Fôlego, resistência e disposição")
+        case .forca: String(localized: "Levantar mais peso nos básicos")
+        case .saudeGeral: String(localized: "Mover o corpo com regularidade")
+        }
+    }
+
+    /// SF Symbol como substituto pragmático dos ícones desenhados à mão no
+    /// protótipo (o Claude Design gerou paths SVG próprios por objetivo).
+    var systemImage: String {
+        switch self {
+        case .perdaPeso: "flame.fill"
+        case .ganhoMassa: "dumbbell.fill"
+        case .condicionamento: "wind"
+        case .forca: "bolt.fill"
+        case .saudeGeral: "heart.fill"
+        }
+    }
 }
 
 extension Nivel {
@@ -31,6 +53,18 @@ extension Equipamento {
         case .maquinasAcademia: String(localized: "Máquinas de academia")
         case .elasticos: String(localized: "Elásticos")
         case .kettlebell: String(localized: "Kettlebell")
+        }
+    }
+}
+
+extension OnboardingStep {
+    /// Rótulo curto em caixa alta, mostrado ao lado de "PASSO X DE 4".
+    var kicker: String {
+        switch self {
+        case .objetivo: String(localized: "OBJETIVO")
+        case .nivel: String(localized: "NÍVEL")
+        case .diasDisponiveis: String(localized: "DIAS")
+        case .equipamento: String(localized: "EQUIPAMENTO")
         }
     }
 }

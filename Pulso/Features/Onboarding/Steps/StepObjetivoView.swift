@@ -12,6 +12,8 @@ struct StepObjetivoView: View {
             ForEach(Objetivo.allCases, id: \.self) { objetivo in
                 SelectableChip(
                     title: objetivo.displayName,
+                    subtitle: objetivo.subtitle,
+                    systemImage: objetivo.systemImage,
                     isSelected: selected == objetivo
                 ) { onSelect(objetivo) }
             }

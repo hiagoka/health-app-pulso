@@ -5,10 +5,22 @@ struct OnboardingWizardView: View {
 
     var body: some View {
         VStack(spacing: Theme.Spacing.lg) {
-            StepProgress(
-                total: OnboardingStep.allCases.count,
-                current: viewModel.currentStep.index
-            )
+            VStack(spacing: Theme.Spacing.sm) {
+                HStack {
+                    Text("PASSO \(viewModel.currentStep.index + 1) DE \(OnboardingStep.allCases.count)")
+                        .foregroundStyle(Theme.Colors.primaryText)
+                    Spacer()
+                    Text(viewModel.currentStep.kicker)
+                        .foregroundStyle(Theme.Colors.textMuted)
+                }
+                .font(Theme.Typography.caption)
+                .tracking(Theme.Typography.captionTracking)
+
+                StepProgress(
+                    total: OnboardingStep.allCases.count,
+                    current: viewModel.currentStep.index
+                )
+            }
 
             ScrollView {
                 stepContent
@@ -17,7 +29,7 @@ struct OnboardingWizardView: View {
 
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
-                    .font(Theme.Typography.caption)
+                    .font(Theme.Typography.subheadline)
                     .foregroundStyle(Theme.Colors.danger)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

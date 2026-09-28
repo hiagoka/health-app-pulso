@@ -35,7 +35,7 @@ struct OnboardingConfirmationView: View {
 
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
-                    .font(Theme.Typography.caption)
+                    .font(Theme.Typography.subheadline)
                     .foregroundStyle(Theme.Colors.danger)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -54,6 +54,8 @@ struct OnboardingConfirmationView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             Text(label)
                 .font(Theme.Typography.caption)
+                .tracking(Theme.Typography.captionTracking)
+                .textCase(.uppercase)
                 .foregroundStyle(Theme.Colors.textMuted)
             Text(value ?? "-")
                 .font(Theme.Typography.body)
