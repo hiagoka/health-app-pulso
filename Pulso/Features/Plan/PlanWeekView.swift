@@ -10,7 +10,7 @@ struct PlanWeekView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text("Semana 1")
-                        .font(Theme.Typography.title)
+                        .font(Theme.Typography.largeTitle)
                         .foregroundStyle(Theme.Colors.text)
                     Text("\(plano.diasPorSemana) dias por semana · \(plano.objetivo.displayName)")
                         .font(Theme.Typography.subtitle)
@@ -27,12 +27,18 @@ struct PlanWeekView: View {
     }
 
     private func treinoCard(_ treino: Treino) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            Text("Dia \(treino.diaIndex) · \(treino.foco)")
-                .font(Theme.Typography.label)
-                .foregroundStyle(Theme.Colors.text)
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("DIA \(treino.diaIndex)")
+                    .font(Theme.Typography.caption)
+                    .tracking(Theme.Typography.captionTracking)
+                    .foregroundStyle(Theme.Colors.primaryText)
+                Text(treino.foco)
+                    .font(Theme.Typography.title3)
+                    .foregroundStyle(Theme.Colors.text)
+            }
 
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
                 ForEach(treino.exercicios) { exercicio in
                     exercicioRow(exercicio)
                 }
@@ -40,11 +46,7 @@ struct PlanWeekView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Spacing.md)
-        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.lg))
-        .overlay {
-            RoundedRectangle(cornerRadius: Theme.Radius.lg)
-                .stroke(Theme.Colors.border, lineWidth: 1)
-        }
+        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
     }
 
     private func exercicioRow(_ exercicio: Exercicio) -> some View {
@@ -54,7 +56,7 @@ struct PlanWeekView: View {
                 .foregroundStyle(Theme.Colors.text)
             Spacer()
             Text("\(exercicio.series)×\(exercicio.repsAlvo) · \(formatted(exercicio.cargaAlvoKg)) kg")
-                .font(Theme.Typography.caption)
+                .font(Theme.Typography.subheadline)
                 .foregroundStyle(Theme.Colors.textMuted)
         }
     }
