@@ -1,8 +1,12 @@
 # generate-plan
 
-Edge Function (Deno) que recebe o payload de onboarding do app, gera um plano de treino pela Claude
-API com saída estruturada, valida a resposta e devolve um `TrainingPlan` em JSON. A chave da IA vive
-só aqui, nunca no app.
+Edge Function (Deno) que recebe o payload de onboarding do app, gera um plano de treino com saída
+estruturada, valida a resposta e devolve um `TrainingPlan` em JSON. A chave da IA vive só aqui,
+nunca no app.
+
+Dois provedores de IA, escolhidos por `AI_PROVIDER` no `.env`: `anthropic` (padrão, Claude API) ou
+`gemini` (Gemini API do Google, tem camada gratuita). `handler.ts` não sabe qual está em uso, os
+dois implementam a mesma interface `AiClient`.
 
 Não grava nada no Postgres nesta fase. O plano volta na resposta e quem persiste é o app, no
 SwiftData.
@@ -14,6 +18,7 @@ SwiftData.
 | `index.ts`         | Entry point (`Deno.serve`). CORS, parse do body e delegação ao `handler.ts`.                                      |
 | `handler.ts`       | Lógica pura, sem HTTP: valida o onboarding, monta o prompt, chama o `AiClient` com retry, cai no fallback e loga. |
 | `aiClient.ts`      | Interface `AiClient` e `AnthropicAiClient`, que chama a Messages API forçando saída estruturada via tool use.     |
+| `geminiClient.ts`  | `GeminiAiClient`, saída estruturada via `responseSchema` (schema escrito à mão, não vem do Zod).                  |
 | `aiClient.fake.ts` | `FakeAiClient` determinístico e offline, usado só nos testes.                                                     |
 | `prompt.ts`        | Monta o texto do prompt a partir do onboarding validado.                                                          |
 | `fallbackPlan.ts`  | Plano fixo devolvido quando os retries se esgotam.                                                                |
@@ -65,16 +70,29 @@ deno fmt --check
 O `--allow-net` do `deno task test` serve só para baixar `npm:zod` e `jsr:@std/assert` na primeira
 vez. Nenhum teste faz chamada de rede em runtime.
 
-## Configurar a ANTHROPIC_API_KEY (local)
+## Configurar uma key de IA (local)
 
 ```bash
 cd supabase/functions/generate-plan
 cp .env.example .env
-# preencha ANTHROPIC_API_KEY=sk-ant-...
+# preencha a key do provedor escolhido
 ```
 
-O `.env` está no `.gitignore`. Sem chave, a função não quebra: cada tentativa falha, os retries se
-esgotam e ela cai no plano de fallback.
+O `.env` está no `.gitignore`. Sem chave nenhuma, a função não quebra: cada tentativa falha, os
+retries se esgotam e ela cai no plano de fallback.
+
+### Testando com o Gemini
+
+O [Google AI Studio](https://aistudio.google.com) dá uma key gratuita, sem cartão. No `.env`:
+
+```
+AI_PROVIDER=gemini
+GEMINI_API_KEY=...
+```
+
+O modelo padrão é `gemini-3.1-flash-lite` (`geminiClient.ts`), configurável por `GEMINI_MODEL` — a
+Gemini API muda nome de modelo com frequência, então se o padrão devolver 404, é só trocar aqui sem
+mexer em código.
 
 ## Rodar localmente
 
@@ -105,6 +123,6 @@ curl -i -X POST http://127.0.0.1:54321/functions/v1/generate-plan \
 
 ## Pendências
 
-A verificação ponta a ponta com uma `ANTHROPIC_API_KEY` real ainda não foi feita. O que dá o verde
-hoje são os testes de contrato com `FakeAiClient`. O modelo padrão (`claude-sonnet-5`, em
-`aiClient.ts`) é configurável por `ANTHROPIC_MODEL`.
+A verificação ponta a ponta com uma key real, de qualquer um dos dois provedores, ainda não foi
+feita. O que dá o verde hoje são os testes de contrato com `FakeAiClient`. O modelo padrão da
+Anthropic (`claude-sonnet-5`, em `aiClient.ts`) é configurável por `ANTHROPIC_MODEL`.
