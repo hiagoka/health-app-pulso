@@ -42,6 +42,16 @@ extension Nivel {
         case .avancado: String(localized: "Avançado")
         }
     }
+
+    /// Exemplo concreto de frequência para ajudar a diferenciar os três
+    /// níveis, já que os nomes sozinhos são subjetivos.
+    var subtitle: String {
+        switch self {
+        case .iniciante: String(localized: "Treina 0 ou 1 vez por semana")
+        case .intermediario: String(localized: "Treina de 2 a 4 vezes por semana")
+        case .avancado: String(localized: "Treina 5 vezes ou mais por semana")
+        }
+    }
 }
 
 extension Equipamento {

@@ -12,6 +12,7 @@ struct StepNivelView: View {
             ForEach(Nivel.allCases, id: \.self) { nivel in
                 SelectableChip(
                     title: nivel.displayName,
+                    subtitle: nivel.subtitle,
                     isSelected: selected == nivel
                 ) { onSelect(nivel) }
             }
