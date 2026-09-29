@@ -26,6 +26,7 @@ struct OnboardingWizardView: View {
                 stepContent
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
 
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
