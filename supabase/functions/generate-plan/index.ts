@@ -1,16 +1,23 @@
+import type { AiClient } from './aiClient.ts';
 import { AnthropicAiClient } from './aiClient.ts';
 import { FALLBACK_HEADER, handleGeneratePlan } from './handler.ts';
+import { GeminiAiClient } from './geminiClient.ts';
 
 /**
  * Edge Function `generate-plan`.
  *
- * Recebe o payload de onboarding, gera o plano de treino via Claude API
- * (com retry e fallback — ver handler.ts) e devolve o `TrainingPlan` em
- * JSON. Nada é gravado no Postgres no v1.
+ * Recebe o payload de onboarding, gera o plano de treino via IA (com retry e
+ * fallback — ver handler.ts) e devolve o `TrainingPlan` em JSON. Nada é
+ * gravado no Postgres no v1.
  *
- * A key da IA (`ANTHROPIC_API_KEY`) só existe aqui — nunca no client. Ver
- * README.md para como configurá-la localmente.
+ * `AI_PROVIDER` escolhe o provedor: 'anthropic' (padrão) ou 'gemini'. A key
+ * da IA (`ANTHROPIC_API_KEY` ou `GEMINI_API_KEY`) só existe aqui — nunca no
+ * client. Ver README.md para como configurar.
  */
+
+function createAiClient(): AiClient {
+  return Deno.env.get('AI_PROVIDER') === 'gemini' ? new GeminiAiClient() : new AnthropicAiClient();
+}
 
 const CORS_HEADERS: Record<string, string> = {
   'access-control-allow-origin': '*',
@@ -30,7 +37,7 @@ function jsonResponse(status: number, body: unknown, extraHeaders: Record<string
   });
 }
 
-const aiClient = new AnthropicAiClient();
+const aiClient = createAiClient();
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
