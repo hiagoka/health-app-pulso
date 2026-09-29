@@ -3,7 +3,7 @@ import Foundation
 /// Um exercício dentro de um `Treino`. `series` é a contagem de séries
 /// prescritas (equivalente a `sets` no backend); `seriesPlanejadas` expande
 /// essa contagem em `Serie` individuais para a tela de execução do treino.
-struct Exercicio: Codable, Equatable, Identifiable {
+struct Exercicio: Codable, Equatable, Hashable, Identifiable {
     var id: String
     var ordem: Int
     var nome: String
