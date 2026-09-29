@@ -4,6 +4,7 @@ import SwiftUI
 /// exercícios.
 struct PlanWeekView: View {
     let plano: Plano
+    var onComecarTreino: (Treino) -> Void = { _ in }
 
     var body: some View {
         ScrollView {
@@ -42,6 +43,10 @@ struct PlanWeekView: View {
                 ForEach(treino.exercicios) { exercicio in
                     exercicioRow(exercicio)
                 }
+            }
+
+            PrimaryButton(title: "Começar treino", variant: .secondary) {
+                onComecarTreino(treino)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

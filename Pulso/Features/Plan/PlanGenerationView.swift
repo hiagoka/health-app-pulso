@@ -4,11 +4,13 @@ import SwiftUI
 /// do erro amigável com "Tentar de novo".
 struct PlanGenerationView: View {
     @State private var viewModel: PlanGenerationViewModel
+    private let workoutRepository: any WorkoutSessionRepository
 
-    init(onboarding: OnboardingData, repository: any PlanRepository) {
+    init(onboarding: OnboardingData, repository: any PlanRepository, workoutRepository: any WorkoutSessionRepository) {
         _viewModel = State(
             initialValue: PlanGenerationViewModel(onboarding: onboarding, repository: repository)
         )
+        self.workoutRepository = workoutRepository
     }
 
     var body: some View {
@@ -22,7 +24,7 @@ struct PlanGenerationView: View {
         case .carregando:
             loadingView
         case .sucesso(let plano):
-            PlanWeekView(plano: plano)
+            PlanFlowView(plano: plano, workoutRepository: workoutRepository)
         case .erro(let mensagem):
             errorView(mensagem)
         }
@@ -65,7 +67,8 @@ struct PlanGenerationView: View {
 #Preview("Carregando") {
     PlanGenerationView(
         onboarding: OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 3, equipamento: [.halteres]),
-        repository: MockPlanRepository()
+        repository: MockPlanRepository(),
+        workoutRepository: MockWorkoutSessionRepository()
     )
 }
 
@@ -74,6 +77,7 @@ struct PlanGenerationView: View {
     repository.generateResult = PlanoErro.semConexao
     return PlanGenerationView(
         onboarding: OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 3, equipamento: [.halteres]),
-        repository: repository
+        repository: repository,
+        workoutRepository: MockWorkoutSessionRepository()
     )
 }

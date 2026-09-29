@@ -23,12 +23,19 @@ struct RootView: View {
                     status = .generatingPlan(onboarding)
                 }
             case .generatingPlan(let onboarding):
-                PlanGenerationView(onboarding: onboarding, repository: container.planRepository)
+                PlanGenerationView(
+                    onboarding: onboarding,
+                    repository: container.planRepository,
+                    workoutRepository: container.workoutSessionRepository
+                )
             case .planReady(let plano):
-                PlanWeekView(plano: plano)
+                PlanFlowView(plano: plano, workoutRepository: container.workoutSessionRepository)
             }
         }
-        .task { await loadStatus() }
+        .task {
+            container.syncService.start()
+            await loadStatus()
+        }
     }
 
     /// A fonte da verdade é sempre o SwiftData local: um plano em cache pula
