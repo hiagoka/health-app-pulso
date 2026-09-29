@@ -1,0 +1,114 @@
+import Foundation
+import Testing
+@testable import Pulso
+
+@MainActor
+struct WorkoutSessionViewModelTests {
+    private var treino: Treino { .exemplo }
+
+    @Test func carregarSemSessaoAtivaIniciaUmaNova() async {
+        let repository = MockWorkoutSessionRepository()
+        let viewModel = WorkoutSessionViewModel(treino: treino, repository: repository)
+        await viewModel.carregar()
+
+        #expect(viewModel.estado == .pronto)
+        #expect(viewModel.sessao?.diaIndex == treino.diaIndex)
+        #expect(viewModel.seriesFeitas == 0)
+    }
+
+    @Test func carregarComSessaoAtivaRetomaAsSeriesJaFeitas() async {
+        let repository = MockWorkoutSessionRepository(active: .exemploEmAndamento)
+        let viewModel = WorkoutSessionViewModel(treino: treino, repository: repository)
+        await viewModel.carregar()
+
+        #expect(viewModel.sessao?.id == SessaoTreino.exemploEmAndamento.id)
+        #expect(viewModel.seriesFeitas == 1)
+    }
+
+    @Test func primeiroExercicioComecaComoAtualOsDemaisPendentes() async {
+        let repository = MockWorkoutSessionRepository()
+        let viewModel = WorkoutSessionViewModel(treino: treino, repository: repository)
+        await viewModel.carregar()
+
+        let exercicios = viewModel.exercicios
+        #expect(viewModel.status(for: exercicios[0]) == .atual)
+        for restante in exercicios.dropFirst() {
+            #expect(viewModel.status(for: restante) == .pendente)
+        }
+    }
+
+    @Test func logSerieAtualizaStatusQuandoExercicioFicaCompleto() async {
+        let repository = MockWorkoutSessionRepository()
+        let viewModel = WorkoutSessionViewModel(treino: treino, repository: repository)
+        await viewModel.carregar()
+
+        let primeiro = viewModel.exercicios[0]
+        for numero in 1...primeiro.series {
+            await viewModel.logSerie(exercicio: primeiro, numero: numero, cargaKg: 40, repeticoes: 10, rpe: 7)
+        }
+
+        #expect(viewModel.status(for: primeiro) == .concluido)
+        #expect(viewModel.registros(for: primeiro).count == primeiro.series)
+    }
+
+    @Test func logSerieIniciaODescanso() async {
+        let repository = MockWorkoutSessionRepository()
+        let viewModel = WorkoutSessionViewModel(treino: treino, repository: repository)
+        await viewModel.carregar()
+
+        let exercicio = viewModel.exercicios[0]
+        #expect(viewModel.restRemaining() == nil)
+        await viewModel.logSerie(exercicio: exercicio, numero: 1, cargaKg: 40, repeticoes: 10, rpe: 7)
+
+        let agora = Date()
+        #expect(viewModel.restRemaining(at: agora) != nil)
+        let depoisDoDescanso = agora.addingTimeInterval(TimeInterval(viewModel.restTotal(for: exercicio) + 1))
+        #expect(viewModel.restRemaining(at: depoisDoDescanso) == nil)
+    }
+
+    @Test func pularDescansoLimpaOContador() async {
+        let repository = MockWorkoutSessionRepository()
+        let viewModel = WorkoutSessionViewModel(treino: treino, repository: repository)
+        await viewModel.carregar()
+        let exercicio = viewModel.exercicios[0]
+        await viewModel.logSerie(exercicio: exercicio, numero: 1, cargaKg: 40, repeticoes: 10, rpe: 7)
+
+        #expect(viewModel.restRemaining() != nil)
+        viewModel.pularDescanso()
+        #expect(viewModel.restRemaining() == nil)
+    }
+
+    @Test func treinoConcluidoQuandoTodasAsSeriesDeTodosOsExerciciosForamFeitas() async {
+        let repository = MockWorkoutSessionRepository()
+        let viewModel = WorkoutSessionViewModel(treino: treino, repository: repository)
+        await viewModel.carregar()
+
+        #expect(viewModel.treinoConcluido == false)
+        for exercicio in viewModel.exercicios {
+            for numero in 1...exercicio.series {
+                await viewModel.logSerie(exercicio: exercicio, numero: numero, cargaKg: exercicio.cargaAlvoKg, repeticoes: 10, rpe: 7)
+            }
+        }
+        #expect(viewModel.treinoConcluido)
+        #expect(viewModel.exercicioAtual == nil)
+    }
+
+    @Test func concluirTreinoMarcaASessaoComoConcluida() async {
+        let repository = MockWorkoutSessionRepository()
+        let viewModel = WorkoutSessionViewModel(treino: treino, repository: repository)
+        await viewModel.carregar()
+
+        let concluida = await viewModel.concluirTreino()
+        #expect(concluida?.concluida == true)
+        #expect(viewModel.sessao?.concluida == true)
+    }
+
+    @Test func elapsedCrescComOTempoAntesDeConcluir() async {
+        let repository = MockWorkoutSessionRepository()
+        let viewModel = WorkoutSessionViewModel(treino: treino, repository: repository)
+        await viewModel.carregar()
+
+        let inicio = viewModel.sessao!.iniciadaEm
+        #expect(viewModel.elapsed(at: inicio.addingTimeInterval(90)) == 90)
+    }
+}

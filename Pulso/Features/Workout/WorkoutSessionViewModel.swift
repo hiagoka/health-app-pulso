@@ -1,0 +1,129 @@
+import Foundation
+import Observation
+
+enum ExercicioExecucaoStatus {
+    case concluido
+    case atual
+    case pendente
+}
+
+@MainActor
+@Observable
+final class WorkoutSessionViewModel {
+    enum Estado: Equatable {
+        case carregando
+        case pronto
+        case erro(String)
+    }
+
+    let treino: Treino
+    private(set) var estado: Estado = .carregando
+    private(set) var sessao: SessaoTreino?
+    /// Quando o descanso atual termina, ou `nil` se não há descanso rodando.
+    /// A View lê isso via `TimelineView` para contar regressivamente sem
+    /// nenhum Timer/Task manual.
+    private(set) var restEndsAt: Date?
+
+    private let repository: any WorkoutSessionRepository
+
+    init(treino: Treino, repository: any WorkoutSessionRepository) {
+        self.treino = treino
+        self.repository = repository
+    }
+
+    func carregar() async {
+        estado = .carregando
+        do {
+            if let existente = try await repository.activeSession(diaIndex: treino.diaIndex) {
+                sessao = existente
+            } else {
+                sessao = try await repository.start(diaIndex: treino.diaIndex)
+            }
+            estado = .pronto
+        } catch {
+            estado = .erro(String(localized: "Não foi possível abrir o treino. Tente de novo."))
+        }
+    }
+
+    var exercicios: [Exercicio] {
+        treino.exercicios.sorted { $0.ordem < $1.ordem }
+    }
+
+    func registros(for exercicio: Exercicio) -> [RegistroSerie] {
+        (sessao?.registros(para: exercicio.id) ?? []).sorted { $0.numero < $1.numero }
+    }
+
+    private func registrosCount(for exercicio: Exercicio) -> Int {
+        registros(for: exercicio).count
+    }
+
+    var exercicioAtual: Exercicio? {
+        exercicios.first { registrosCount(for: $0) < $0.series }
+    }
+
+    func status(for exercicio: Exercicio) -> ExercicioExecucaoStatus {
+        if registrosCount(for: exercicio) >= exercicio.series { return .concluido }
+        if exercicio.id == exercicioAtual?.id { return .atual }
+        return .pendente
+    }
+
+    var totalSeries: Int {
+        exercicios.reduce(0) { $0 + $1.series }
+    }
+
+    var seriesFeitas: Int {
+        sessao?.registros.count ?? 0
+    }
+
+    var treinoConcluido: Bool {
+        sessao != nil && exercicioAtual == nil
+    }
+
+    /// Segundos restantes de descanso, ou `nil` se não há descanso rodando
+    /// ou se já terminou.
+    func restRemaining(at now: Date = .now) -> Int? {
+        guard let restEndsAt else { return nil }
+        let remaining = Int(restEndsAt.timeIntervalSince(now).rounded(.up))
+        return remaining > 0 ? remaining : nil
+    }
+
+    func restTotal(for exercicio: Exercicio) -> Int {
+        exercicio.descansoSegundos ?? 60
+    }
+
+    /// Tempo total de treino até agora, sessão em andamento ou concluída.
+    func elapsed(at now: Date = .now) -> TimeInterval {
+        guard let sessao else { return 0 }
+        return (sessao.concluidaEm ?? now).timeIntervalSince(sessao.iniciadaEm)
+    }
+
+    func pularDescanso() {
+        restEndsAt = nil
+    }
+
+    func logSerie(exercicio: Exercicio, numero: Int, cargaKg: Double, repeticoes: Int, rpe: Int?) async {
+        guard let sessaoAtual = sessao else { return }
+        let registro = RegistroSerie(
+            id: UUID().uuidString, exercicioId: exercicio.id, numero: numero,
+            cargaKg: cargaKg, repeticoes: repeticoes, rpe: rpe, completedAt: .now
+        )
+        do {
+            sessao = try await repository.logSerie(registro, in: sessaoAtual.id)
+            restEndsAt = Date().addingTimeInterval(TimeInterval(restTotal(for: exercicio)))
+        } catch {
+            estado = .erro(String(localized: "Não foi possível salvar a série. Tente de novo."))
+        }
+    }
+
+    func concluirTreino() async -> SessaoTreino? {
+        guard let sessaoAtual = sessao else { return nil }
+        do {
+            let concluida = try await repository.completeSession(sessaoAtual.id)
+            sessao = concluida
+            return concluida
+        } catch {
+            estado = .erro(String(localized: "Não foi possível concluir o treino. Tente de novo."))
+            return nil
+        }
+    }
+}
