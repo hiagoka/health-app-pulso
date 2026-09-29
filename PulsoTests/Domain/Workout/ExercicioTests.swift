@@ -18,4 +18,17 @@ struct ExercicioTests {
         exercicio.series = 0
         #expect(exercicio.seriesPlanejadas.isEmpty)
     }
+
+    @Test func repsAlvoComNumerosEhContadoEmRepeticoes() {
+        #expect(exemplo.alvoEmSegundos == false)
+    }
+
+    @Test func repsAlvoTerminadoEmSEhContadoEmSegundos() {
+        var exercicio = exemplo
+        exercicio.repsAlvo = "30-45s"
+        #expect(exercicio.alvoEmSegundos)
+
+        exercicio.repsAlvo = "45s"
+        #expect(exercicio.alvoEmSegundos)
+    }
 }

@@ -21,4 +21,11 @@ extension Exercicio {
             Serie(numero: numero, repsAlvo: repsAlvo, cargaAlvoKg: cargaAlvoKg)
         }
     }
+
+    /// `true` para exercícios isométricos, com alvo em tempo (ex.: prancha,
+    /// `repsAlvo` "30-45s") em vez de repetições. A IA e o plano de fallback
+    /// usam essa convenção: um sufixo "s" em `repsAlvo` é tempo, não reps.
+    var alvoEmSegundos: Bool {
+        repsAlvo.trimmingCharacters(in: .whitespaces).hasSuffix("s")
+    }
 }

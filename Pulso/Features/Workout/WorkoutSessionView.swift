@@ -331,7 +331,7 @@ private struct ActiveExerciseCard: View {
                 .font(Theme.Typography.body)
                 .foregroundStyle(Theme.Colors.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text("\(registro.repeticoes) reps")
+            Text(exercicio.alvoEmSegundos ? "\(registro.repeticoes)s" : "\(registro.repeticoes) reps")
                 .font(Theme.Typography.subheadline)
                 .foregroundStyle(Theme.Colors.textMuted)
             if let rpe = registro.rpe {
