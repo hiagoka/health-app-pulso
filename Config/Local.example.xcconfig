@@ -2,3 +2,8 @@
 // // dentro de uma URL precisa do escape $() para o xcconfig não ler como comentário.
 SUPABASE_URL = http:/$()/127.0.0.1:54321
 SUPABASE_ANON_KEY = local-dev-placeholder-anon-key
+
+// API key pública do RevenueCat (painel > Project Settings > API keys).
+// Sem uma key real, o app sobe normalmente, só o paywall não carrega a
+// offering (mostra o próprio estado de erro do RevenueCatUI).
+REVENUECAT_API_KEY = local-dev-placeholder-revenuecat-key
