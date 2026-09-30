@@ -26,7 +26,8 @@ struct RootView: View {
                 PlanGenerationView(
                     onboarding: onboarding,
                     repository: container.planRepository,
-                    workoutRepository: container.workoutSessionRepository
+                    workoutRepository: container.workoutSessionRepository,
+                    entitlementService: container.entitlementService
                 )
             case .planReady(let plano):
                 PlanFlowView(plano: plano, workoutRepository: container.workoutSessionRepository)

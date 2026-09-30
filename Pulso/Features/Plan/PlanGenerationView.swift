@@ -5,17 +5,36 @@ import SwiftUI
 struct PlanGenerationView: View {
     @State private var viewModel: PlanGenerationViewModel
     private let workoutRepository: any WorkoutSessionRepository
+    private let entitlementService: any EntitlementService
 
-    init(onboarding: OnboardingData, repository: any PlanRepository, workoutRepository: any WorkoutSessionRepository) {
+    @State private var showPaywall = false
+
+    init(
+        onboarding: OnboardingData,
+        repository: any PlanRepository,
+        workoutRepository: any WorkoutSessionRepository,
+        entitlementService: any EntitlementService
+    ) {
         _viewModel = State(
             initialValue: PlanGenerationViewModel(onboarding: onboarding, repository: repository)
         )
         self.workoutRepository = workoutRepository
+        self.entitlementService = entitlementService
     }
 
     var body: some View {
         content
-            .task { await viewModel.gerar() }
+            .task {
+                await viewModel.gerar()
+                // RootView só mostra esta tela quando ainda não existe plano
+                // em cache, ou seja, isto é sempre a primeira geração.
+                if case .sucesso = viewModel.estado, !entitlementService.isPremium {
+                    showPaywall = true
+                }
+            }
+            .sheet(isPresented: $showPaywall) {
+                PaywallSheetView { showPaywall = false }
+            }
     }
 
     @ViewBuilder
@@ -68,7 +87,8 @@ struct PlanGenerationView: View {
     PlanGenerationView(
         onboarding: OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 3, equipamento: [.halteres]),
         repository: MockPlanRepository(),
-        workoutRepository: MockWorkoutSessionRepository()
+        workoutRepository: MockWorkoutSessionRepository(),
+        entitlementService: MockEntitlementService.free
     )
 }
 
@@ -78,6 +98,7 @@ struct PlanGenerationView: View {
     return PlanGenerationView(
         onboarding: OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 3, equipamento: [.halteres]),
         repository: repository,
-        workoutRepository: MockWorkoutSessionRepository()
+        workoutRepository: MockWorkoutSessionRepository(),
+        entitlementService: MockEntitlementService.free
     )
 }
