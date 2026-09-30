@@ -43,7 +43,7 @@ export function buildPrompt(onboarding: OnboardingData): string {
     `- Dias disponíveis por semana: ${onboarding.diasDisponiveis}`,
     `- Equipamento disponível: ${equipamentoList}`,
     '',
-    `O plano deve ter exatamente ${onboarding.diasDisponiveis} dia(s) de treino, um dia por sessão semanal, com foco muscular coerente entre os dias (ex.: divisão por grupo muscular, push/pull/legs, ou full body — escolha a divisão mais adequada ao nível e à quantidade de dias).`,
+    `O plano deve ter exatamente ${onboarding.diasDisponiveis} dia(s) de treino, um dia por sessão semanal, com foco muscular coerente entre os dias (ex.: divisão por grupo muscular, como "Peito e Tríceps" ou "Costas e Bíceps", ou full body — escolha a divisão mais adequada ao nível e à quantidade de dias). Não use nomenclatura de push/pull/legs (empurrar, puxar) nos nomes dos dias.`,
     'Cada dia deve ter exercícios adequados ao equipamento disponível listado acima — nunca proponha um exercício que exija equipamento fora dessa lista.',
     'Séries, repetições, carga inicial (em kg; 0 para exercícios de peso corporal) e descanso entre séries devem ser realistas para o nível de experiência informado.',
     'Responda emitindo o plano estruturado através da ferramenta fornecida — não escreva o plano como texto corrido.',
