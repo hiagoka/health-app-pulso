@@ -2,6 +2,7 @@
   "$comment": "Import map da função. `zod` aponta para npm:zod, mesma major do backend antigo, porque o domínio em domain/ importa 'zod' como bare specifier.",
   "imports": {
     "zod": "npm:zod@^4.4.3",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2",
     "@std/assert": "jsr:@std/assert@^1.0.9"
   },
   "compilerOptions": {
@@ -20,7 +21,7 @@
   },
   "tasks": {
     "test": "deno test --allow-env --allow-net",
-    "check": "deno check index.ts handler.ts aiClient.ts geminiClient.ts prompt.ts fallbackPlan.ts logger.ts",
+    "check": "deno check index.ts handler.ts aiClient.ts geminiClient.ts entitlementGateway.ts prompt.ts fallbackPlan.ts logger.ts",
     "lint": "deno lint"
   }
 }
