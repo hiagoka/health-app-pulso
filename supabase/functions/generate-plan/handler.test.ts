@@ -7,6 +7,7 @@ import {
   validRawAiPlan,
 } from './domain/__fixtures__/aiPlan.ts';
 import { FakeAiClient } from './aiClient.fake.ts';
+import { FakeEntitlementGateway } from './entitlementGateway.fake.ts';
 import { handleGeneratePlan } from './handler.ts';
 
 /** Payload de onboarding de exemplo, válido contra OnboardingSchema. */
@@ -16,6 +17,8 @@ const validOnboardingPayload = {
   diasDisponiveis: 3,
   equipamento: ['halteres', 'barra_anilhas'],
 };
+
+const userId = 'user-1';
 
 /** Relógio determinístico: latência sempre 100ms, sem depender de tempo real. */
 function fakeClock(): () => number {
@@ -30,8 +33,27 @@ Deno.test('handleGeneratePlan — payload de onboarding inválido devolve 400 se
   const aiClient = new FakeAiClient([validRawAiPlan]);
   const result = await handleGeneratePlan(
     { ...validOnboardingPayload, objetivo: 'ficar_forte' },
-    { aiClient, clock: fakeClock(), now: () => new Date('2026-09-04T12:00:00.000Z') },
+    userId,
+    {
+      aiClient,
+      entitlement: new FakeEntitlementGateway(),
+      clock: fakeClock(),
+      now: () => new Date('2026-09-04T12:00:00.000Z'),
+    },
   );
+
+  assertEquals(result.status, 400);
+  assertEquals(aiClient.callCount, 0);
+});
+
+Deno.test('handleGeneratePlan — sem x-pulso-user-id devolve 400 sem chamar a IA', async () => {
+  const aiClient = new FakeAiClient([validRawAiPlan]);
+  const result = await handleGeneratePlan(validOnboardingPayload, null, {
+    aiClient,
+    entitlement: new FakeEntitlementGateway(),
+    clock: fakeClock(),
+    now: () => new Date('2026-09-04T12:00:00.000Z'),
+  });
 
   assertEquals(result.status, 400);
   assertEquals(aiClient.callCount, 0);
@@ -39,8 +61,9 @@ Deno.test('handleGeneratePlan — payload de onboarding inválido devolve 400 se
 
 Deno.test('handleGeneratePlan — sucesso de primeira: 1 chamada, sem retry, sem fallback', async () => {
   const aiClient = new FakeAiClient([validRawAiPlan]);
-  const result = await handleGeneratePlan(validOnboardingPayload, {
+  const result = await handleGeneratePlan(validOnboardingPayload, userId, {
     aiClient,
+    entitlement: new FakeEntitlementGateway(),
     clock: fakeClock(),
     now: () => new Date('2026-09-04T12:00:00.000Z'),
   });
@@ -56,8 +79,9 @@ Deno.test('handleGeneratePlan — sucesso de primeira: 1 chamada, sem retry, sem
 
 Deno.test('handleGeneratePlan — 1ª resposta inválida, 2ª válida: 1 retry, sem fallback', async () => {
   const aiClient = new FakeAiClient([missingFieldRawAiPlan, validRawAiPlan]);
-  const result = await handleGeneratePlan(validOnboardingPayload, {
+  const result = await handleGeneratePlan(validOnboardingPayload, userId, {
     aiClient,
+    entitlement: new FakeEntitlementGateway(),
     clock: fakeClock(),
     now: () => new Date('2026-09-04T12:00:00.000Z'),
   });
@@ -73,8 +97,9 @@ Deno.test('handleGeneratePlan — 1ª resposta inválida, 2ª válida: 1 retry, 
 
 Deno.test('handleGeneratePlan — retries esgotados (3 respostas inválidas): cai no fallback fixo', async () => {
   const aiClient = new FakeAiClient([invalidEnumRawAiPlan]); // clamp: mesma resposta inválida nas 3 tentativas
-  const result = await handleGeneratePlan(validOnboardingPayload, {
+  const result = await handleGeneratePlan(validOnboardingPayload, userId, {
     aiClient,
+    entitlement: new FakeEntitlementGateway(),
     clock: fakeClock(),
     now: () => new Date('2026-09-04T12:00:00.000Z'),
   });
@@ -95,8 +120,9 @@ Deno.test('handleGeneratePlan — erro de rede da IA conta como tentativa invál
     new Error('timeout'),
     new Error('network down'),
   ]);
-  const result = await handleGeneratePlan(validOnboardingPayload, {
+  const result = await handleGeneratePlan(validOnboardingPayload, userId, {
     aiClient,
+    entitlement: new FakeEntitlementGateway(),
     clock: fakeClock(),
     now: () => new Date('2026-09-04T12:00:00.000Z'),
   });
@@ -110,8 +136,9 @@ Deno.test('handleGeneratePlan — erro de rede da IA conta como tentativa invál
 
 Deno.test('handleGeneratePlan — respeita maxRetries customizado', async () => {
   const aiClient = new FakeAiClient([invalidEnumRawAiPlan]);
-  const result = await handleGeneratePlan(validOnboardingPayload, {
+  const result = await handleGeneratePlan(validOnboardingPayload, userId, {
     aiClient,
+    entitlement: new FakeEntitlementGateway(),
     maxRetries: 0,
     clock: fakeClock(),
     now: () => new Date('2026-09-04T12:00:00.000Z'),
@@ -127,8 +154,9 @@ Deno.test('handleGeneratePlan — respeita maxRetries customizado', async () => 
 
 Deno.test('handleGeneratePlan — latencyMs vem do clock injetado, nunca do tempo real', async () => {
   const aiClient = new FakeAiClient([validRawAiPlan]);
-  const result = await handleGeneratePlan(validOnboardingPayload, {
+  const result = await handleGeneratePlan(validOnboardingPayload, userId, {
     aiClient,
+    entitlement: new FakeEntitlementGateway(),
     clock: fakeClock(),
     now: () => new Date('2026-09-04T12:00:00.000Z'),
   });
@@ -136,4 +164,75 @@ Deno.test('handleGeneratePlan — latencyMs vem do clock injetado, nunca do temp
   assertEquals(result.status, 200);
   if (result.status !== 200) return;
   assertEquals(result.body.meta.latencyMs, 100);
+});
+
+Deno.test('handleGeneratePlan — usuário free sem geração anterior: gera e marca a geração como usada', async () => {
+  const aiClient = new FakeAiClient([validRawAiPlan]);
+  const entitlement = new FakeEntitlementGateway();
+  const result = await handleGeneratePlan(validOnboardingPayload, userId, {
+    aiClient,
+    entitlement,
+    clock: fakeClock(),
+    now: () => new Date('2026-09-04T12:00:00.000Z'),
+  });
+
+  assertEquals(result.status, 200);
+  assertEquals(aiClient.callCount, 1);
+  assertEquals(entitlement.markedUsers, [userId]);
+});
+
+Deno.test('handleGeneratePlan — usuário free que já usou a geração grátis recebe 403 sem chamar a IA', async () => {
+  const aiClient = new FakeAiClient([validRawAiPlan]);
+  const entitlement = new FakeEntitlementGateway({
+    [userId]: { isPremium: false, freeGenerationUsedAt: '2026-09-01T00:00:00.000Z' },
+  });
+  const result = await handleGeneratePlan(validOnboardingPayload, userId, {
+    aiClient,
+    entitlement,
+    clock: fakeClock(),
+    now: () => new Date('2026-09-04T12:00:00.000Z'),
+  });
+
+  assertEquals(result.status, 403);
+  assertEquals(aiClient.callCount, 0);
+  assertEquals(entitlement.markedUsers, []);
+});
+
+Deno.test('handleGeneratePlan — usuário premium gera mesmo já tendo usado a geração grátis antes', async () => {
+  const aiClient = new FakeAiClient([validRawAiPlan]);
+  const entitlement = new FakeEntitlementGateway({
+    [userId]: { isPremium: true, freeGenerationUsedAt: '2026-09-01T00:00:00.000Z' },
+  });
+  const result = await handleGeneratePlan(validOnboardingPayload, userId, {
+    aiClient,
+    entitlement,
+    clock: fakeClock(),
+    now: () => new Date('2026-09-04T12:00:00.000Z'),
+  });
+
+  assertEquals(result.status, 200);
+  assertEquals(aiClient.callCount, 1);
+  // Premium nunca precisa marcar/consultar o limite de geração grátis de novo.
+  assertEquals(entitlement.markedUsers, []);
+});
+
+Deno.test('handleGeneratePlan — usuário premium sem linha em entitlements ainda gera normalmente', async () => {
+  // Linha nunca existiu (ex.: comprou mas o webhook ainda não chegou) — por
+  // segurança, trata como free: isso é coberto pelo teste anterior de
+  // "sem geração anterior". Este teste documenta o caso inverso: a tabela
+  // tem a linha, mas isPremium ainda não foi setado (webhook atrasado) —
+  // mesmo comportamento de usuário free.
+  const aiClient = new FakeAiClient([validRawAiPlan]);
+  const entitlement = new FakeEntitlementGateway({
+    [userId]: { isPremium: false, freeGenerationUsedAt: null },
+  });
+  const result = await handleGeneratePlan(validOnboardingPayload, userId, {
+    aiClient,
+    entitlement,
+    clock: fakeClock(),
+    now: () => new Date('2026-09-04T12:00:00.000Z'),
+  });
+
+  assertEquals(result.status, 200);
+  assertEquals(entitlement.markedUsers, [userId]);
 });

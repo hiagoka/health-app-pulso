@@ -9,6 +9,30 @@ import type { TrainingPlan } from './domain/plan.ts';
 import type { AiClient } from './aiClient.ts';
 
 /**
+ * Status de assinatura de um usuário, visto do Postgres (tabela
+ * `entitlements`, alimentada pelo webhook `revenuecat-webhook`).
+ * `freeGenerationUsedAt` é preenchido por esta própria função na primeira
+ * geração bem-sucedida de um usuário free — `null` quando a tabela não tem
+ * linha nenhuma pra esse usuário ainda (nunca gerou, nunca comprou).
+ */
+export interface EntitlementRecord {
+  isPremium: boolean;
+  freeGenerationUsedAt: string | null;
+}
+
+/**
+ * Fronteira com a tabela `entitlements`. `index.ts` injeta a implementação
+ * real sobre o Postgres (service role); os testes injetam um fake em
+ * memória — ver `entitlementGateway.fake.ts`.
+ */
+export interface EntitlementGateway {
+  /** `null` quando o usuário nunca apareceu na tabela. */
+  get(userId: string): Promise<EntitlementRecord | null>;
+  /** Chamado só depois de uma geração bem-sucedida de um usuário free. */
+  markFreeGenerationUsed(userId: string): Promise<void>;
+}
+
+/**
  * Lógica de negócio da função — pura em relação a HTTP (recebe o body já
  * desserializado, devolve status + body). `index.ts` é a única camada que
  * conhece `Deno.serve`/CORS; isto aqui é o que o teste de contrato exercita
@@ -17,6 +41,7 @@ import type { AiClient } from './aiClient.ts';
 export interface GeneratePlanDeps {
   /** Injetado: `AnthropicAiClient` em produção, `FakeAiClient` em teste. */
   aiClient: AiClient;
+  entitlement: EntitlementGateway;
   /** Máximo de retries APÓS a 1ª tentativa. Default 2 (até 3 tentativas no total). */
   maxRetries?: number;
   /** Relógio de parede, injetável para testes determinísticos. Default `() => new Date()`. */
@@ -37,13 +62,15 @@ export interface GeneratePlanResponseBody {
 
 export type GeneratePlanResult =
   | { status: 200; body: GeneratePlanResponseBody }
-  | { status: 400; body: { error: string } };
+  | { status: 400; body: { error: string } }
+  | { status: 403; body: { error: string } };
 
 /** Cabeçalho espelhando `meta.fallbackUsed`, exposto via CORS em index.ts. */
 export const FALLBACK_HEADER = 'x-generate-plan-fallback';
 
 export async function handleGeneratePlan(
   rawBody: unknown,
+  userId: string | null,
   deps: GeneratePlanDeps,
 ): Promise<GeneratePlanResult> {
   const clock = deps.clock ?? (() => performance.now());
@@ -52,6 +79,18 @@ export async function handleGeneratePlan(
   const totalAttempts = maxRetries + 1;
 
   const start = clock();
+
+  if (!userId) {
+    logInvocation({
+      event: 'generate_plan_invocation',
+      latencyMs: Math.round(clock() - start),
+      retries: 0,
+      fallbackUsed: false,
+      success: false,
+      errorReason: 'header x-pulso-user-id ausente',
+    });
+    return { status: 400, body: { error: 'Header x-pulso-user-id ausente.' } };
+  }
 
   const onboardingResult = parseWithResult(OnboardingSchema, rawBody);
   if (!onboardingResult.success) {
@@ -64,6 +103,27 @@ export async function handleGeneratePlan(
       errorReason: `payload de onboarding inválido: ${onboardingResult.error}`,
     });
     return { status: 400, body: { error: onboardingResult.error } };
+  }
+
+  const entitlement = await deps.entitlement.get(userId);
+  const isPremium = entitlement?.isPremium === true;
+  const freeGenerationJaUsada = entitlement?.freeGenerationUsedAt != null;
+
+  if (!isPremium && freeGenerationJaUsada) {
+    logInvocation({
+      event: 'generate_plan_invocation',
+      latencyMs: Math.round(clock() - start),
+      retries: 0,
+      fallbackUsed: false,
+      success: false,
+      errorReason: 'geração grátis já utilizada, usuário não é premium',
+    });
+    return {
+      status: 403,
+      body: {
+        error: 'Você já usou sua geração grátis. Assine o Pulso Premium para gerar um novo plano.',
+      },
+    };
   }
 
   const prompt = buildPrompt(onboardingResult.data);
@@ -91,6 +151,10 @@ export async function handleGeneratePlan(
 
   if (!plan) {
     plan = buildFallbackPlan(now);
+  }
+
+  if (!isPremium) {
+    await deps.entitlement.markFreeGenerationUsed(userId);
   }
 
   const latencyMs = Math.round(clock() - start);
