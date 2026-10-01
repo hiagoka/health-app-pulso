@@ -32,8 +32,10 @@ final class AppContainer {
     /// Container de produção, com o SwiftData salvo em disco e a Edge
     /// Function real via `supabase-swift`.
     static func live() throws -> AppContainer {
+        let appUserID = AppUserID.current()
+
         Purchases.logLevel = .warn
-        Purchases.configure(withAPIKey: RevenueCatEnvironment.apiKey)
+        Purchases.configure(withAPIKey: RevenueCatEnvironment.apiKey, appUserID: appUserID)
 
         let modelContainer = try ModelContainer(
             for: OnboardingRecord.self, PlanRecord.self, WorkoutSessionRecord.self, OutboxEntry.self
@@ -54,7 +56,7 @@ final class AppContainer {
         return AppContainer(
             onboardingRepository: SwiftDataOnboardingRepository(modelContainer: modelContainer),
             planRepository: RemotePlanRepository(
-                remote: SupabaseGeneratePlanRemoteDataSource(client: functionsClient),
+                remote: SupabaseGeneratePlanRemoteDataSource(client: functionsClient, appUserID: appUserID),
                 modelContainer: modelContainer
             ),
             workoutSessionRepository: SwiftDataWorkoutSessionRepository(
