@@ -65,6 +65,19 @@ extension Equipamento {
         case .kettlebell: String(localized: "Kettlebell")
         }
     }
+
+    /// Mesmo tratamento pragmático do `Objetivo.systemImage`: um SF Symbol
+    /// por opção, só pra dar uma pista visual rápida do que cada equipamento é.
+    var systemImage: String {
+        switch self {
+        case .nenhum: "figure.core.training"
+        case .halteres: "dumbbell.fill"
+        case .barraAnilhas: "figure.strengthtraining.traditional"
+        case .maquinasAcademia: "building.2.fill"
+        case .elasticos: "waveform.path"
+        case .kettlebell: "scalemass.fill"
+        }
+    }
 }
 
 extension OnboardingStep {

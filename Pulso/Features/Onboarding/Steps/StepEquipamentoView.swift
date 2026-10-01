@@ -13,6 +13,7 @@ struct StepEquipamentoView: View {
             ForEach(Equipamento.allCases, id: \.self) { item in
                 SelectableChip(
                     title: item.displayName,
+                    systemImage: item.systemImage,
                     isSelected: selected.contains(item)
                 ) { onToggle(item) }
             }
