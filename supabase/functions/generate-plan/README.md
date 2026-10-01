@@ -8,30 +8,50 @@ Dois provedores de IA, escolhidos por `AI_PROVIDER` no `.env`: `anthropic` (padr
 `gemini` (Gemini API do Google, tem camada gratuita). `handler.ts` não sabe qual está em uso, os
 dois implementam a mesma interface `AiClient`.
 
-Não grava nada no Postgres nesta fase. O plano volta na resposta e quem persiste é o app, no
-SwiftData.
+O plano em si não é gravado no Postgres — volta na resposta e quem persiste é o app, no SwiftData. A
+função só grava no Postgres o status de entitlement do usuário (tabela `entitlements`, ver
+`entitlementGateway.ts`), pra saber se ele já usou a geração grátis.
+
+## Entitlement (quem não é premium só gera uma vez)
+
+Toda chamada precisa do header `x-pulso-user-id` — hoje, o `appUserID` anônimo do RevenueCat, gerado
+e persistido no Keychain pelo app (`AppUserID.swift`), já que ainda não existe Supabase Auth. Sem o
+header, 400.
+
+Antes de chamar a IA, a função consulta `entitlements` por esse `user_id`:
+
+- Premium (`is_premium: true`): sempre gera, sem limite.
+- Free, nunca gerou (`free_generation_used_at` nulo): gera normalmente, e a função marca
+  `free_generation_used_at` ao final.
+- Free, já gerou antes: 403, sem chamar a IA.
+
+A tabela `entitlements` é alimentada pela Edge Function `revenuecat-webhook` (ver o README dela) a
+partir dos eventos de assinatura da RevenueCat.
 
 ## Arquivos
 
-| Arquivo            | Papel                                                                                                             |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `index.ts`         | Entry point (`Deno.serve`). CORS, parse do body e delegação ao `handler.ts`.                                      |
-| `handler.ts`       | Lógica pura, sem HTTP: valida o onboarding, monta o prompt, chama o `AiClient` com retry, cai no fallback e loga. |
-| `aiClient.ts`      | Interface `AiClient` e `AnthropicAiClient`, que chama a Messages API forçando saída estruturada via tool use.     |
-| `geminiClient.ts`  | `GeminiAiClient`, saída estruturada via `responseSchema` (schema escrito à mão, não vem do Zod).                  |
-| `aiClient.fake.ts` | `FakeAiClient` determinístico e offline, usado só nos testes.                                                     |
-| `prompt.ts`        | Monta o texto do prompt a partir do onboarding validado.                                                          |
-| `fallbackPlan.ts`  | Plano fixo devolvido quando os retries se esgotam.                                                                |
-| `logger.ts`        | Log estruturado, uma linha JSON por invocação.                                                                    |
-| `domain/`          | Schemas Zod do contrato (onboarding, plano, resposta da IA) e a função `parseAiPlan`.                             |
-| `handler.test.ts`  | Teste de contrato com `FakeAiClient`. Nunca chama a Anthropic de verdade.                                         |
+| Arquivo                      | Papel                                                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `index.ts`                   | Entry point (`Deno.serve`). CORS, parse do body e delegação ao `handler.ts`.                                      |
+| `handler.ts`                 | Lógica pura, sem HTTP: valida o onboarding, monta o prompt, chama o `AiClient` com retry, cai no fallback e loga. |
+| `aiClient.ts`                | Interface `AiClient` e `AnthropicAiClient`, que chama a Messages API forçando saída estruturada via tool use.     |
+| `geminiClient.ts`            | `GeminiAiClient`, saída estruturada via `responseSchema` (schema escrito à mão, não vem do Zod).                  |
+| `aiClient.fake.ts`           | `FakeAiClient` determinístico e offline, usado só nos testes.                                                     |
+| `prompt.ts`                  | Monta o texto do prompt a partir do onboarding validado.                                                          |
+| `fallbackPlan.ts`            | Plano fixo devolvido quando os retries se esgotam.                                                                |
+| `logger.ts`                  | Log estruturado, uma linha JSON por invocação.                                                                    |
+| `domain/`                    | Schemas Zod do contrato (onboarding, plano, resposta da IA) e a função `parseAiPlan`.                             |
+| `entitlementGateway.ts`      | `EntitlementGateway` real, sobre a tabela `entitlements` via service role.                                        |
+| `entitlementGateway.fake.ts` | `FakeEntitlementGateway` em memória, usado só nos testes.                                                         |
+| `handler.test.ts`            | Teste de contrato com `FakeAiClient`/`FakeEntitlementGateway`. Nunca chama a Anthropic nem o Postgres de verdade. |
 
 ## Contrato com o app
 
 Os valores dos enums em `domain/onboarding.ts` (por exemplo `perda_peso`, `barra_anilhas`) são o
 contrato com o app iOS. Os `rawValue` dos enums em Swift precisam bater exatamente com eles.
 
-Requisição: o `OnboardingData` em JSON.
+Requisição: header `x-pulso-user-id` (obrigatório — ver "Entitlement" acima) e o `OnboardingData` em
+JSON no body.
 
 ```json
 {
@@ -45,8 +65,9 @@ Requisição: o `OnboardingData` em JSON.
 Resposta 200:
 `{ "plan": TrainingPlan, "meta": { "fallbackUsed": bool, "retries": number,
 "latencyMs": number } }`.
-O header `x-generate-plan-fallback` espelha `meta.fallbackUsed`. Resposta 400 só quando o onboarding
-é inválido.
+O header `x-generate-plan-fallback` espelha `meta.fallbackUsed`. Resposta 400 quando falta o header
+`x-pulso-user-id` ou o onboarding é inválido. Resposta 403 quando o usuário é free e já usou a
+geração grátis.
 
 ## Retry e fallback
 
@@ -96,16 +117,19 @@ mexer em código.
 
 ## Rodar localmente
 
-Precisa do Supabase CLI e do Docker.
+Precisa do Supabase CLI e do Docker. Sem `--env-file`: assim, o CLI carrega o `.env` de cada
+function automaticamente (este e o de `revenuecat-webhook`), em vez de um só por cima de todas.
 
 ```bash
 supabase start
-supabase functions serve --no-verify-jwt --env-file supabase/functions/generate-plan/.env
+supabase migration up
+supabase functions serve --no-verify-jwt
 ```
 
 ```bash
 curl -i -X POST http://127.0.0.1:54321/functions/v1/generate-plan \
   -H "Content-Type: application/json" \
+  -H "x-pulso-user-id: usuario-de-teste" \
   -d '{"objetivo":"ganho_massa","nivel":"intermediario","diasDisponiveis":3,"equipamento":["halteres"]}'
 ```
 
@@ -123,6 +147,6 @@ curl -i -X POST http://127.0.0.1:54321/functions/v1/generate-plan \
 
 ## Pendências
 
-A verificação ponta a ponta com uma key real, de qualquer um dos dois provedores, ainda não foi
-feita. O que dá o verde hoje são os testes de contrato com `FakeAiClient`. O modelo padrão da
-Anthropic (`claude-sonnet-5`, em `aiClient.ts`) é configurável por `ANTHROPIC_MODEL`.
+O modelo padrão da Anthropic (`claude-sonnet-5`, em `aiClient.ts`) é configurável por
+`ANTHROPIC_MODEL`. A verificação ponta a ponta com a Anthropic de verdade (hoje só o Gemini foi
+testado contra a API real) ainda não foi feita.
