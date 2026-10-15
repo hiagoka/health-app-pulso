@@ -6,8 +6,9 @@ final class MockWorkoutSessionRepository: WorkoutSessionRepository {
     private var sessions: [String: SessaoTreino] = [:]
     var startResult: SessaoTreino?
 
-    init(active: SessaoTreino? = nil) {
+    init(active: SessaoTreino? = nil, concluidas: [SessaoTreino] = []) {
         if let active { sessions[active.id] = active }
+        for sessao in concluidas { sessions[sessao.id] = sessao }
     }
 
     func activeSession(diaIndex: Int) async throws -> SessaoTreino? {
