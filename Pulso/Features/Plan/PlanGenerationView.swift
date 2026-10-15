@@ -45,7 +45,7 @@ struct PlanGenerationView: View {
         case .carregando:
             loadingView
         case .sucesso(let plano):
-            PlanFlowView(
+            MainTabView(
                 plano: plano,
                 planRepository: planRepository,
                 workoutRepository: workoutRepository,

@@ -30,7 +30,7 @@ struct RootView: View {
                     entitlementService: container.entitlementService
                 )
             case .planReady(let plano):
-                PlanFlowView(
+                MainTabView(
                     plano: plano,
                     planRepository: container.planRepository,
                     workoutRepository: container.workoutSessionRepository,

@@ -1,9 +1,10 @@
 /// Identifica um recurso bloqueado para usuários free, usado por
 /// `.requiresPremium(feature:)` (ver `Features/Paywall/PremiumGate.swift`).
 ///
-/// Só `ajustarPlano` tem tela hoje (o botão "Ajustar plano" em `PlanFlowView`).
-/// Gerar novo plano e progresso detalhado ainda não existem no app, e o
-/// modificador já fica pronto para o dia em que existirem.
+/// `ajustarPlano` tem o botão "Ajustar plano" em `PlanFlowView` e
+/// `progressoDetalhado` os gráficos e recordes de `ProgressoView`. Gerar novo
+/// plano ainda não existe no app, e o modificador já fica pronto para o dia
+/// em que existir.
 enum PremiumFeature: String, CaseIterable {
     case ajustarPlano
     case gerarNovoPlano
