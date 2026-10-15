@@ -58,6 +58,9 @@ final class AppContainer {
             planRepository: RemotePlanRepository(
                 remote: SupabaseGeneratePlanRemoteDataSource(client: functionsClient, appUserID: appUserID),
                 adjustRemote: SupabaseAdjustPlanRemoteDataSource(client: functionsClient, appUserID: appUserID),
+                substituteRemote: SupabaseSubstituteExerciseRemoteDataSource(
+                    client: functionsClient, appUserID: appUserID
+                ),
                 modelContainer: modelContainer
             ),
             workoutSessionRepository: SwiftDataWorkoutSessionRepository(

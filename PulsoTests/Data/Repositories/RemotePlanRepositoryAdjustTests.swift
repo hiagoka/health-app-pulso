@@ -18,7 +18,8 @@ struct RemotePlanRepositoryAdjustTests {
         adjust: MockAdjustPlanRemoteDataSource, container: ModelContainer
     ) -> RemotePlanRepository {
         RemotePlanRepository(
-            remote: MockGeneratePlanRemoteDataSource(), adjustRemote: adjust, modelContainer: container
+            remote: MockGeneratePlanRemoteDataSource(), adjustRemote: adjust, substituteRemote: MockSubstituteExerciseRemoteDataSource(),
+            modelContainer: container
         )
     }
 

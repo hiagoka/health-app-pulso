@@ -30,7 +30,7 @@ struct RemotePlanRepositoryTests {
     @Test func loadSemPlanoCacheadoDevolveNil() async throws {
         let repository = RemotePlanRepository(
             remote: MockGeneratePlanRemoteDataSource(),
-            adjustRemote: MockAdjustPlanRemoteDataSource(),
+            adjustRemote: MockAdjustPlanRemoteDataSource(), substituteRemote: MockSubstituteExerciseRemoteDataSource(),
             modelContainer: try makeContainer()
         )
         #expect(try await repository.load() == nil)
@@ -40,7 +40,7 @@ struct RemotePlanRepositoryTests {
         let remote = MockGeneratePlanRemoteDataSource()
         remote.result = .success(makeResponse())
         let repository = RemotePlanRepository(
-            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), modelContainer: try makeContainer()
+            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), substituteRemote: MockSubstituteExerciseRemoteDataSource(), modelContainer: try makeContainer()
         )
 
         let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
@@ -56,7 +56,7 @@ struct RemotePlanRepositoryTests {
         remote.result = .success(makeResponse())
         let container = try makeContainer()
         let repository = RemotePlanRepository(
-            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), modelContainer: container
+            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), substituteRemote: MockSubstituteExerciseRemoteDataSource(), modelContainer: container
         )
         let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
 
@@ -70,7 +70,7 @@ struct RemotePlanRepositoryTests {
         let remote = MockGeneratePlanRemoteDataSource()
         remote.result = .failure(PlanoErro.semConexao)
         let repository = RemotePlanRepository(
-            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), modelContainer: try makeContainer()
+            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), substituteRemote: MockSubstituteExerciseRemoteDataSource(), modelContainer: try makeContainer()
         )
         let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
 
@@ -93,7 +93,7 @@ struct RemotePlanRepositoryTests {
         )
         remote.result = .success(response)
         let repository = RemotePlanRepository(
-            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), modelContainer: try makeContainer()
+            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), substituteRemote: MockSubstituteExerciseRemoteDataSource(), modelContainer: try makeContainer()
         )
         let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
 

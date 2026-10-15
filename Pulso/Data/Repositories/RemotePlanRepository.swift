@@ -4,6 +4,7 @@ import SwiftData
 final class RemotePlanRepository: PlanRepository {
     private let remote: any GeneratePlanRemoteDataSource
     private let adjustRemote: any AdjustPlanRemoteDataSource
+    private let substituteRemote: any SubstituteExerciseRemoteDataSource
     /// Guardar o container, não só o context: um `ModelContext` não mantém o
     /// `ModelContainer` vivo sozinho (mesma lição do Bloco de Onboarding).
     private let modelContainer: ModelContainer
@@ -12,10 +13,12 @@ final class RemotePlanRepository: PlanRepository {
     init(
         remote: any GeneratePlanRemoteDataSource,
         adjustRemote: any AdjustPlanRemoteDataSource,
+        substituteRemote: any SubstituteExerciseRemoteDataSource,
         modelContainer: ModelContainer
     ) {
         self.remote = remote
         self.adjustRemote = adjustRemote
+        self.substituteRemote = substituteRemote
         self.modelContainer = modelContainer
     }
 
@@ -40,6 +43,28 @@ final class RemotePlanRepository: PlanRepository {
         let comIdsPreservados = ajustado.reaproveitandoIds(de: plano)
         try save(comIdsPreservados)
         return AjustePlanoResultado(plano: comIdsPreservados, aplicado: true)
+    }
+
+    func substituir(
+        exercicioId: String, equipamento: [Equipamento], motivo: String?
+    ) async throws -> TrocaExercicioResultado {
+        guard !equipamento.isEmpty else { throw TrocaExercicioErro.semEquipamento }
+        guard let plano = try await load(),
+              let treino = plano.treinos.first(where: { $0.exercicios.contains { $0.id == exercicioId } }),
+              let original = treino.exercicios.first(where: { $0.id == exercicioId })
+        else { throw TrocaExercicioErro.exercicioNaoEncontrado }
+
+        let request = SubstituteExerciseRequestDTO(
+            plano: plano, treino: treino, exercicio: original, equipamento: equipamento, motivo: motivo
+        )
+        let response = try await substituteRemote.substituteExercise(request)
+        // `toDomain` gera o id do exercício novo; calcular uma vez só.
+        let substituto = response.exercise.toDomain
+        guard let atualizado = plano.substituindo(exercicioId: exercicioId, por: substituto),
+              let novo = atualizado.treinos.flatMap(\.exercicios).first(where: { $0.id == substituto.id })
+        else { throw TrocaExercicioErro.respostaInvalida }
+        try save(atualizado)
+        return TrocaExercicioResultado(plano: atualizado, exercicio: novo)
     }
 
     private func save(_ plano: Plano) throws {
