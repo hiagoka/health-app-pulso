@@ -40,7 +40,11 @@ struct PlanFlowView: View {
             .navigationDestination(for: WorkoutRoute.self) { route in
                 switch route {
                 case .session(let treino):
-                    WorkoutSessionView(treino: treino, repository: workoutRepository) { treino, sessao in
+                    WorkoutSessionView(
+                        treino: treino,
+                        repository: workoutRepository,
+                        onPlanoAtualizado: { plano = $0 }
+                    ) { treino, sessao in
                         path.append(.summary(treino, sessao))
                     }
                 case .summary(let treino, let sessao):

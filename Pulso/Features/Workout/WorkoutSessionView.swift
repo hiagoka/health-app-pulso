@@ -5,15 +5,20 @@ import SwiftUI
 /// recolhidos, e o descanso entre séries.
 struct WorkoutSessionView: View {
     @State private var viewModel: WorkoutSessionViewModel
+    @State private var exercicioParaTrocar: Exercicio?
+    private let onPlanoAtualizado: (Plano) -> Void
     private let onConcluido: (Treino, SessaoTreino) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppContainer.self) private var container
 
     init(
         treino: Treino,
         repository: any WorkoutSessionRepository,
+        onPlanoAtualizado: @escaping (Plano) -> Void = { _ in },
         onConcluido: @escaping (Treino, SessaoTreino) -> Void
     ) {
         _viewModel = State(initialValue: WorkoutSessionViewModel(treino: treino, repository: repository))
+        self.onPlanoAtualizado = onPlanoAtualizado
         self.onConcluido = onConcluido
     }
 
@@ -21,6 +26,16 @@ struct WorkoutSessionView: View {
         content
             .task { await viewModel.carregar() }
             .toolbar(.hidden)
+            .sheet(item: $exercicioParaTrocar) { exercicio in
+                ExerciseSwapView(
+                    exercicio: exercicio,
+                    planRepository: container.planRepository,
+                    onboardingRepository: container.onboardingRepository
+                ) { resultado in
+                    viewModel.aplicarPlano(resultado.plano)
+                    onPlanoAtualizado(resultado.plano)
+                }
+            }
     }
 
     @ViewBuilder
@@ -203,6 +218,10 @@ struct WorkoutSessionView: View {
             ActiveExerciseCard(
                 exercicio: exercicio,
                 registros: viewModel.registros(for: exercicio),
+                entitlement: container.entitlementService,
+                // Só dá pra trocar antes da primeira série: depois, o histórico
+                // do exercício ficaria pela metade.
+                onTrocar: viewModel.registros(for: exercicio).isEmpty ? { exercicioParaTrocar = exercicio } : nil,
                 onLogSerie: { numero, kg, reps, rpe in
                     Task { await viewModel.logSerie(exercicio: exercicio, numero: numero, cargaKg: kg, repeticoes: reps, rpe: rpe) }
                 }
@@ -285,6 +304,8 @@ private struct CompactExercicioRow: View {
 private struct ActiveExerciseCard: View {
     let exercicio: Exercicio
     let registros: [RegistroSerie]
+    let entitlement: any EntitlementService
+    let onTrocar: (() -> Void)?
     let onLogSerie: (Int, Double, Int, Int?) -> Void
 
     var body: some View {
@@ -300,6 +321,16 @@ private struct ActiveExerciseCard: View {
                 Text("Alvo \(exercicio.series)×\(exercicio.repsAlvo) · \(exercicio.cargaAlvoKg.formatted()) kg")
                     .font(Theme.Typography.subheadline)
                     .foregroundStyle(Theme.Colors.textMuted)
+                if let onTrocar {
+                    Button(action: onTrocar) {
+                        Label("Trocar exercício", systemImage: "arrow.triangle.2.circlepath")
+                            .font(Theme.Typography.subheadline)
+                            .foregroundStyle(Theme.Colors.ai)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, Theme.Spacing.xs)
+                    .requiresPremium(feature: .substituirExercicio, entitlement: entitlement)
+                }
             }
 
             VStack(spacing: 6) {
@@ -433,12 +464,23 @@ private struct SetInputRow: View {
         repository: MockWorkoutSessionRepository(active: .exemploEmAndamento),
         onConcluido: { _, _ in }
     )
+    .environment(AppContainer.preview(plano: .exemplo, isPremium: true))
 }
 
-#Preview("Recém iniciado") {
+#Preview("Recém iniciado, premium") {
     WorkoutSessionView(
         treino: .exemplo,
         repository: MockWorkoutSessionRepository(),
         onConcluido: { _, _ in }
     )
+    .environment(AppContainer.preview(plano: .exemplo, isPremium: true))
+}
+
+#Preview("Recém iniciado, free") {
+    WorkoutSessionView(
+        treino: .exemplo,
+        repository: MockWorkoutSessionRepository(),
+        onConcluido: { _, _ in }
+    )
+    .environment(AppContainer.preview(plano: .exemplo, isPremium: false))
 }
