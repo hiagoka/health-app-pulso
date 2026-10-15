@@ -1,0 +1,27 @@
+{
+  "$comment": "Import map da função. Reaproveita domain/, os clients de IA e o gateway de entitlement de ../generate-plan por import relativo; os bare specifiers abaixo precisam bater com os de lá.",
+  "imports": {
+    "zod": "npm:zod@^4.4.3",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2",
+    "@std/assert": "jsr:@std/assert@^1.0.9"
+  },
+  "compilerOptions": {
+    "strict": true
+  },
+  "lint": {
+    "rules": {
+      "tags": [
+        "recommended"
+      ]
+    }
+  },
+  "fmt": {
+    "singleQuote": true,
+    "lineWidth": 100
+  },
+  "tasks": {
+    "test": "deno test --allow-env --allow-net",
+    "check": "deno check index.ts handler.ts prompt.ts logger.ts domain/adjustRequest.ts handler.test.ts",
+    "lint": "deno lint"
+  }
+}

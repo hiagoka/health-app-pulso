@@ -1,0 +1,72 @@
+import { AnthropicAiClient } from '../generate-plan/aiClient.ts';
+import { GeminiAiClient } from '../generate-plan/geminiClient.ts';
+import { createSupabaseEntitlementGateway } from '../generate-plan/entitlementGateway.ts';
+import { FALLBACK_HEADER, handleAdjustPlan } from './handler.ts';
+
+import type { AiClient } from '../generate-plan/aiClient.ts';
+
+/**
+ * Edge Function `adjust-plan`.
+ *
+ * Recebe o plano atual, o resumo da semana de treinos e um feedback livre
+ * opcional, e devolve o plano ajustado pela IA (premium apenas). Reaproveita
+ * os clients de IA e o gateway de entitlement de `generate-plan`. A key da IA
+ * (`AI_PROVIDER` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY`) vem do `.env`
+ * DESTA função, nunca do client. Ver README.md.
+ *
+ * O header `x-pulso-user-id` identifica o usuário, igual ao `generate-plan`.
+ */
+
+function createAiClient(): AiClient {
+  return Deno.env.get('AI_PROVIDER') === 'gemini' ? new GeminiAiClient() : new AnthropicAiClient();
+}
+
+const CORS_HEADERS: Record<string, string> = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers':
+    'authorization, x-client-info, apikey, content-type, x-pulso-user-id',
+  'access-control-allow-methods': 'POST, OPTIONS',
+  'access-control-expose-headers': FALLBACK_HEADER,
+};
+
+function jsonResponse(status: number, body: unknown, extraHeaders: Record<string, string> = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'content-type': 'application/json',
+      ...CORS_HEADERS,
+      ...extraHeaders,
+    },
+  });
+}
+
+const aiClient = createAiClient();
+const entitlement = createSupabaseEntitlementGateway();
+
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: CORS_HEADERS });
+  }
+
+  if (req.method !== 'POST') {
+    return jsonResponse(405, { error: 'Método não suportado — use POST.' });
+  }
+
+  let rawBody: unknown;
+  try {
+    rawBody = await req.json();
+  } catch {
+    return jsonResponse(400, { error: 'Body precisa ser um JSON válido.' });
+  }
+
+  const userId = req.headers.get('x-pulso-user-id');
+  const result = await handleAdjustPlan(rawBody, userId, { aiClient, entitlement });
+
+  if (result.status === 200) {
+    return jsonResponse(200, result.body, {
+      [FALLBACK_HEADER]: String(result.body.meta.fallbackUsed),
+    });
+  }
+
+  return jsonResponse(result.status, result.body);
+});
