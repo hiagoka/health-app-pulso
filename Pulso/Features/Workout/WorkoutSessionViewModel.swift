@@ -16,7 +16,7 @@ final class WorkoutSessionViewModel {
         case erro(String)
     }
 
-    let treino: Treino
+    private(set) var treino: Treino
     private(set) var estado: Estado = .carregando
     private(set) var sessao: SessaoTreino?
     /// Quando o descanso atual termina, ou `nil` se não há descanso rodando.
@@ -29,6 +29,15 @@ final class WorkoutSessionViewModel {
     init(treino: Treino, repository: any WorkoutSessionRepository) {
         self.treino = treino
         self.repository = repository
+    }
+
+    /// Depois de trocar um exercício o plano mudou: adota o treino deste dia
+    /// da versão nova. As séries já registradas dos outros exercícios seguem
+    /// valendo, porque a troca não mexe nos ids deles.
+    func aplicarPlano(_ plano: Plano) {
+        if let atualizado = plano.treinos.first(where: { $0.diaIndex == treino.diaIndex }) {
+            treino = atualizado
+        }
     }
 
     func carregar() async {
