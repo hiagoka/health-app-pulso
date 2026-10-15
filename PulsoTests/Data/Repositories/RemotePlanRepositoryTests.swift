@@ -29,7 +29,9 @@ struct RemotePlanRepositoryTests {
 
     @Test func loadSemPlanoCacheadoDevolveNil() async throws {
         let repository = RemotePlanRepository(
-            remote: MockGeneratePlanRemoteDataSource(), modelContainer: try makeContainer()
+            remote: MockGeneratePlanRemoteDataSource(),
+            adjustRemote: MockAdjustPlanRemoteDataSource(),
+            modelContainer: try makeContainer()
         )
         #expect(try await repository.load() == nil)
     }
@@ -37,7 +39,9 @@ struct RemotePlanRepositoryTests {
     @Test func generateMapeiaSalvaEDevolveOPlano() async throws {
         let remote = MockGeneratePlanRemoteDataSource()
         remote.result = .success(makeResponse())
-        let repository = RemotePlanRepository(remote: remote, modelContainer: try makeContainer())
+        let repository = RemotePlanRepository(
+            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), modelContainer: try makeContainer()
+        )
 
         let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
         let plano = try await repository.generate(from: onboarding)
@@ -51,7 +55,9 @@ struct RemotePlanRepositoryTests {
         let remote = MockGeneratePlanRemoteDataSource()
         remote.result = .success(makeResponse())
         let container = try makeContainer()
-        let repository = RemotePlanRepository(remote: remote, modelContainer: container)
+        let repository = RemotePlanRepository(
+            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), modelContainer: container
+        )
         let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
 
         _ = try await repository.generate(from: onboarding)
@@ -63,7 +69,9 @@ struct RemotePlanRepositoryTests {
     @Test func erroDoTransportePropagaSemSalvarNada() async throws {
         let remote = MockGeneratePlanRemoteDataSource()
         remote.result = .failure(PlanoErro.semConexao)
-        let repository = RemotePlanRepository(remote: remote, modelContainer: try makeContainer())
+        let repository = RemotePlanRepository(
+            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), modelContainer: try makeContainer()
+        )
         let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
 
         await #expect(throws: PlanoErro.semConexao) {
@@ -84,7 +92,9 @@ struct RemotePlanRepositoryTests {
             meta: response.meta
         )
         remote.result = .success(response)
-        let repository = RemotePlanRepository(remote: remote, modelContainer: try makeContainer())
+        let repository = RemotePlanRepository(
+            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), modelContainer: try makeContainer()
+        )
         let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
 
         await #expect(throws: PlanoErro.respostaInvalida) {

@@ -3,13 +3,19 @@ import SwiftData
 @MainActor
 final class RemotePlanRepository: PlanRepository {
     private let remote: any GeneratePlanRemoteDataSource
+    private let adjustRemote: any AdjustPlanRemoteDataSource
     /// Guardar o container, não só o context: um `ModelContext` não mantém o
     /// `ModelContainer` vivo sozinho (mesma lição do Bloco de Onboarding).
     private let modelContainer: ModelContainer
     private var context: ModelContext { modelContainer.mainContext }
 
-    init(remote: any GeneratePlanRemoteDataSource, modelContainer: ModelContainer) {
+    init(
+        remote: any GeneratePlanRemoteDataSource,
+        adjustRemote: any AdjustPlanRemoteDataSource,
+        modelContainer: ModelContainer
+    ) {
         self.remote = remote
+        self.adjustRemote = adjustRemote
         self.modelContainer = modelContainer
     }
 
@@ -22,6 +28,18 @@ final class RemotePlanRepository: PlanRepository {
         let plano = try response.plan.toDomain()
         try save(plano)
         return plano
+    }
+
+    func adjust(_ plano: Plano, resumo: ResumoSemana, feedback: String?) async throws -> AjustePlanoResultado {
+        let request = AdjustPlanRequestDTO(plano: plano, resumo: resumo, feedback: feedback)
+        let response = try await adjustRemote.adjustPlan(request)
+        guard !response.meta.fallbackUsed else {
+            return AjustePlanoResultado(plano: plano, aplicado: false)
+        }
+        guard let ajustado = try? response.plan.toDomain() else { throw AjusteErro.respostaInvalida }
+        let comIdsPreservados = ajustado.reaproveitandoIds(de: plano)
+        try save(comIdsPreservados)
+        return AjustePlanoResultado(plano: comIdsPreservados, aplicado: true)
     }
 
     private func save(_ plano: Plano) throws {
