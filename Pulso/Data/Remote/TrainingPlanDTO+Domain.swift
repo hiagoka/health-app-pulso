@@ -27,7 +27,7 @@ private extension PlanDayDTO {
     }
 }
 
-private extension ExerciseDTO {
+extension ExerciseDTO {
     var toDomain: Exercicio {
         Exercicio(
             id: id ?? UUID().uuidString,
