@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
-import { AiPlanResponseSchema } from './domain/aiPlanResponse.ts';
+import { PLAN_OUTPUT_SPEC } from './planOutputSpec.ts';
+
+import type { StructuredOutputSpec } from './outputSpec.ts';
 
 /**
  * Client de IA injetável. `handler.ts` só conhece esta interface — nunca o
@@ -18,6 +20,13 @@ export interface AiClient {
    * malformado etc.) — cabe ao caller decidir o retry.
    */
   generatePlan(prompt: string): Promise<unknown>;
+
+  /**
+   * Mesma ideia de `generatePlan`, para qualquer saída estruturada descrita
+   * por `spec` (ex.: um exercício só, em `substitute-exercise`). Também
+   * devolve o JSON cru e pode rejeitar.
+   */
+  generateStructured(prompt: string, spec: StructuredOutputSpec): Promise<unknown>;
 }
 
 const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages';
@@ -25,17 +34,14 @@ const ANTHROPIC_VERSION = '2023-06-01';
 const DEFAULT_MODEL = 'claude-sonnet-5';
 const DEFAULT_MAX_TOKENS = 4096;
 
-/** Nome da tool forçada — usada tanto no request quanto para achar o bloco de resposta. */
-const TOOL_NAME = 'emit_training_plan';
-
 /**
- * `input_schema` da tool é derivado de `AiPlanResponseSchema` via
+ * `input_schema` da tool é derivado do schema Zod da saída via
  * `z.toJSONSchema` (Zod 4) — fonte única de verdade do shape esperado, sem
  * duplicar o schema à mão aqui. `$schema` é removido porque a Anthropic API
  * não usa essa chave.
  */
-function buildToolInputSchema(): Record<string, unknown> {
-  const jsonSchema = z.toJSONSchema(AiPlanResponseSchema) as Record<string, unknown>;
+function buildToolInputSchema(schema: z.ZodType): Record<string, unknown> {
+  const jsonSchema = z.toJSONSchema(schema) as Record<string, unknown>;
   const { $schema: _$schema, ...rest } = jsonSchema;
   return rest;
 }
@@ -51,7 +57,7 @@ interface AnthropicAiClientOptions {
 
 /**
  * Implementação real: chama a Messages API da Anthropic forçando o uso de
- * uma tool (`tool_choice: { type: 'tool', name: TOOL_NAME }`) cujo
+ * uma tool (`tool_choice: { type: 'tool', name: spec.toolName }`) cujo
  * `input_schema` é o próprio `AiPlanResponseSchema`. Isso pede saída
  * estruturada da IA sem depender do modelo "se comportar" e devolver JSON
  * cru em texto.
@@ -69,7 +75,11 @@ export class AnthropicAiClient implements AiClient {
     this.timeoutMs = options.timeoutMs ?? 30_000;
   }
 
-  async generatePlan(prompt: string): Promise<unknown> {
+  generatePlan(prompt: string): Promise<unknown> {
+    return this.generateStructured(prompt, PLAN_OUTPUT_SPEC);
+  }
+
+  async generateStructured(prompt: string, spec: StructuredOutputSpec): Promise<unknown> {
     const apiKey = Deno.env.get(this.apiKeyEnvVar);
     if (!apiKey) {
       throw new Error(
@@ -96,12 +106,12 @@ export class AnthropicAiClient implements AiClient {
           messages: [{ role: 'user', content: prompt }],
           tools: [
             {
-              name: TOOL_NAME,
-              description: 'Emite o plano de treino estruturado gerado para o usuário.',
-              input_schema: buildToolInputSchema(),
+              name: spec.toolName,
+              description: spec.toolDescription,
+              input_schema: buildToolInputSchema(spec.schema),
             },
           ],
-          tool_choice: { type: 'tool', name: TOOL_NAME },
+          tool_choice: { type: 'tool', name: spec.toolName },
         }),
       });
     } finally {
@@ -124,7 +134,9 @@ export class AnthropicAiClient implements AiClient {
       : undefined;
 
     if (!toolUseBlock) {
-      throw new Error('Resposta da Anthropic API não trouxe um bloco tool_use com o plano.');
+      throw new Error(
+        'Resposta da Anthropic API não trouxe um bloco tool_use com a saída estruturada.',
+      );
     }
 
     return toolUseBlock.input;

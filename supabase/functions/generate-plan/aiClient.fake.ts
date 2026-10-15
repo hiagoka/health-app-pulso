@@ -1,4 +1,5 @@
 import type { AiClient } from './aiClient.ts';
+import type { StructuredOutputSpec } from './outputSpec.ts';
 
 /**
  * Client de IA fake, determinístico e offline — para os testes de contrato
@@ -23,7 +24,23 @@ export class FakeAiClient implements AiClient {
     return this.calls;
   }
 
-  generatePlan(_prompt: string): Promise<unknown> {
+  generatePlan(prompt: string): Promise<unknown> {
+    return this.next(prompt);
+  }
+
+  generateStructured(prompt: string, _spec: StructuredOutputSpec): Promise<unknown> {
+    return this.next(prompt);
+  }
+
+  /** Último prompt recebido, para os testes inspecionarem. */
+  get lastPrompt(): string | undefined {
+    return this.prompts.at(-1);
+  }
+
+  private readonly prompts: string[] = [];
+
+  private next(prompt: string): Promise<unknown> {
+    this.prompts.push(prompt);
     const index = Math.min(this.calls, this.responses.length - 1);
     this.calls += 1;
     const response = this.responses[index];

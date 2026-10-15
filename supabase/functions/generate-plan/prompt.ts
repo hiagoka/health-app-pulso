@@ -1,6 +1,6 @@
 import type { OnboardingData } from './domain/onboarding.ts';
 
-const OBJETIVO_LABELS: Record<OnboardingData['objetivo'], string> = {
+export const OBJETIVO_LABELS: Record<OnboardingData['objetivo'], string> = {
   perda_peso: 'perda de peso',
   ganho_massa: 'ganho de massa muscular',
   condicionamento: 'condicionamento físico geral',
@@ -8,13 +8,13 @@ const OBJETIVO_LABELS: Record<OnboardingData['objetivo'], string> = {
   saude_geral: 'saúde geral / manutenção',
 };
 
-const NIVEL_LABELS: Record<OnboardingData['nivel'], string> = {
+export const NIVEL_LABELS: Record<OnboardingData['nivel'], string> = {
   iniciante: 'iniciante',
   intermediario: 'intermediário',
   avancado: 'avançado',
 };
 
-const EQUIPAMENTO_LABELS: Record<OnboardingData['equipamento'][number], string> = {
+export const EQUIPAMENTO_LABELS: Record<OnboardingData['equipamento'][number], string> = {
   nenhum: 'nenhum equipamento (peso corporal)',
   halteres: 'halteres',
   barra_anilhas: 'barra e anilhas',

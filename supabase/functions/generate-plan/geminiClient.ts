@@ -1,4 +1,7 @@
+import { PLAN_OUTPUT_SPEC } from './planOutputSpec.ts';
+
 import type { AiClient } from './aiClient.ts';
+import type { StructuredOutputSpec } from './outputSpec.ts';
 
 /**
  * Implementação alternativa de `AiClient` sobre a Gemini API do Google —
@@ -22,60 +25,6 @@ const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models
  */
 const DEFAULT_MODEL = 'gemini-3.1-flash-lite';
 
-/**
- * Schema de saída estruturada no formato que a Gemini API aceita — um
- * subconjunto do OpenAPI 3.0, NÃO o JSON Schema completo que `z.toJSONSchema`
- * gera para a Anthropic (sem `$ref`, `nullable` funciona diferente). Por
- * isso é escrito à mão aqui, espelhando `AiPlanResponseSchema`
- * (domain/aiPlanResponse.ts) campo a campo, em vez de derivado do Zod.
- *
- * `version`, `status` e `generatedAt` ficam de fora de propósito — são
- * opcionais em `AiPlanResponseSchema` e `parseAiPlan` já preenche default;
- * pedir menos campos reduz a chance de o modelo errar algum.
- */
-const RESPONSE_SCHEMA = {
-  type: 'OBJECT',
-  properties: {
-    goal: {
-      type: 'STRING',
-      enum: ['perda_peso', 'ganho_massa', 'condicionamento', 'forca', 'saude_geral'],
-    },
-    level: {
-      type: 'STRING',
-      enum: ['iniciante', 'intermediario', 'avancado'],
-    },
-    daysPerWeek: { type: 'INTEGER' },
-    days: {
-      type: 'ARRAY',
-      items: {
-        type: 'OBJECT',
-        properties: {
-          dayIndex: { type: 'INTEGER' },
-          focus: { type: 'STRING' },
-          exercises: {
-            type: 'ARRAY',
-            items: {
-              type: 'OBJECT',
-              properties: {
-                order: { type: 'INTEGER' },
-                name: { type: 'STRING' },
-                sets: { type: 'INTEGER' },
-                reps: { type: 'STRING' },
-                loadKg: { type: 'NUMBER' },
-                restSeconds: { type: 'INTEGER' },
-                notes: { type: 'STRING' },
-              },
-              required: ['order', 'name', 'sets', 'reps', 'loadKg'],
-            },
-          },
-        },
-        required: ['dayIndex', 'focus', 'exercises'],
-      },
-    },
-  },
-  required: ['goal', 'level', 'daysPerWeek', 'days'],
-} as const;
-
 interface GeminiAiClientOptions {
   /** Nome da env var com a key. Default: 'GEMINI_API_KEY'. */
   apiKeyEnvVar?: string;
@@ -95,7 +44,11 @@ export class GeminiAiClient implements AiClient {
     this.timeoutMs = options.timeoutMs ?? 30_000;
   }
 
-  async generatePlan(prompt: string): Promise<unknown> {
+  generatePlan(prompt: string): Promise<unknown> {
+    return this.generateStructured(prompt, PLAN_OUTPUT_SPEC);
+  }
+
+  async generateStructured(prompt: string, spec: StructuredOutputSpec): Promise<unknown> {
     const apiKey = Deno.env.get(this.apiKeyEnvVar);
     if (!apiKey) {
       throw new Error(
@@ -119,7 +72,7 @@ export class GeminiAiClient implements AiClient {
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
             responseMimeType: 'application/json',
-            responseSchema: RESPONSE_SCHEMA,
+            responseSchema: spec.geminiSchema,
           },
         }),
       });
