@@ -13,7 +13,7 @@ qualquer tarefa.
 | --- | --- |
 | `Pulso/` | Código do app, organizado por feature (`App`, `DesignSystem`, `Domain`, `Data`, `Services`, `Features`, `Resources`) |
 | `PulsoTests/` | Testes com Swift Testing |
-| `supabase/functions/` | Edge Functions em Deno (`generate-plan`). A chave da IA vive só aqui |
+| `supabase/functions/` | Edge Functions em Deno (`generate-plan`, `adjust-plan`, e as de sync e webhook). A chave da IA vive só aqui |
 | `project.yml` | Especificação do projeto Xcode, usada pelo XcodeGen |
 
 ## Como abrir
@@ -33,7 +33,7 @@ xcodebuild test -project Pulso.xcodeproj -scheme Pulso \
   -destination 'platform=iOS Simulator,name=iPhone 16 Pro'
 ```
 
-Os testes da Edge Function rodam com Deno. Veja o README em `supabase/functions/generate-plan`.
+Os testes da Edge Function rodam com Deno. Veja o README de cada uma em `supabase/functions/`.
 
 ## Status
 
