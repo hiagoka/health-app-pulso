@@ -30,20 +30,21 @@ partir dos eventos de assinatura da RevenueCat.
 
 ## Arquivos
 
-| Arquivo                      | Papel                                                                                                             |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `index.ts`                   | Entry point (`Deno.serve`). CORS, parse do body e delegação ao `handler.ts`.                                      |
-| `handler.ts`                 | Lógica pura, sem HTTP: valida o onboarding, monta o prompt, chama o `AiClient` com retry, cai no fallback e loga. |
-| `aiClient.ts`                | Interface `AiClient` e `AnthropicAiClient`, que chama a Messages API forçando saída estruturada via tool use.     |
-| `geminiClient.ts`            | `GeminiAiClient`, saída estruturada via `responseSchema` (schema escrito à mão, não vem do Zod).                  |
-| `aiClient.fake.ts`           | `FakeAiClient` determinístico e offline, usado só nos testes.                                                     |
-| `prompt.ts`                  | Monta o texto do prompt a partir do onboarding validado.                                                          |
-| `fallbackPlan.ts`            | Plano fixo devolvido quando os retries se esgotam.                                                                |
-| `logger.ts`                  | Log estruturado, uma linha JSON por invocação.                                                                    |
-| `domain/`                    | Schemas Zod do contrato (onboarding, plano, resposta da IA) e a função `parseAiPlan`.                             |
-| `entitlementGateway.ts`      | `EntitlementGateway` real, sobre a tabela `entitlements` via service role.                                        |
-| `entitlementGateway.fake.ts` | `FakeEntitlementGateway` em memória, usado só nos testes.                                                         |
-| `handler.test.ts`            | Teste de contrato com `FakeAiClient`/`FakeEntitlementGateway`. Nunca chama a Anthropic nem o Postgres de verdade. |
+| Arquivo                              | Papel                                                                                                                                                 |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`                           | Entry point (`Deno.serve`). CORS, parse do body e delegação ao `handler.ts`.                                                                          |
+| `handler.ts`                         | Lógica pura, sem HTTP: valida o onboarding, monta o prompt, chama o `AiClient` com retry, cai no fallback e loga.                                     |
+| `aiClient.ts`                        | Interface `AiClient` (`generatePlan` e `generateStructured`) e `AnthropicAiClient`, que chama a Messages API forçando saída estruturada via tool use. |
+| `outputSpec.ts`, `planOutputSpec.ts` | `StructuredOutputSpec`, a descrição da saída pedida à IA, e a do plano. Outras functions definem a própria.                                           |
+| `geminiClient.ts`                    | `GeminiAiClient`, saída estruturada via `responseSchema` (schema escrito à mão, não vem do Zod).                                                      |
+| `aiClient.fake.ts`                   | `FakeAiClient` determinístico e offline, usado só nos testes.                                                                                         |
+| `prompt.ts`                          | Monta o texto do prompt a partir do onboarding validado.                                                                                              |
+| `fallbackPlan.ts`                    | Plano fixo devolvido quando os retries se esgotam.                                                                                                    |
+| `logger.ts`                          | Log estruturado, uma linha JSON por invocação.                                                                                                        |
+| `domain/`                            | Schemas Zod do contrato (onboarding, plano, resposta da IA) e a função `parseAiPlan`.                                                                 |
+| `entitlementGateway.ts`              | `EntitlementGateway` real, sobre a tabela `entitlements` via service role.                                                                            |
+| `entitlementGateway.fake.ts`         | `FakeEntitlementGateway` em memória, usado só nos testes.                                                                                             |
+| `handler.test.ts`                    | Teste de contrato com `FakeAiClient`/`FakeEntitlementGateway`. Nunca chama a Anthropic nem o Postgres de verdade.                                     |
 
 ## Contrato com o app
 

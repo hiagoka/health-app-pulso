@@ -1,0 +1,101 @@
+# substitute-exercise
+
+Edge Function (Deno) que sugere uma alternativa para um exercício do plano, **só para premium**.
+Recebe o exercício a trocar, o contexto do dia e o equipamento do usuário, pede um exercício à IA e
+devolve esse exercício na mesma posição do original. A chave da IA vive só aqui, nunca no app.
+
+Reaproveita por import relativo o `domain/`, os clients de IA e o `EntitlementGateway` real de
+`../generate-plan`. A saída estruturada (um exercício, não um plano inteiro) usa
+`AiClient.generateStructured`, com o schema em `outputSpec.ts`. O plano não é gravado no Postgres,
+quem persiste é o app, no SwiftData.
+
+## Entitlement
+
+Igual ao `adjust-plan`: header `x-pulso-user-id` obrigatório (400 sem ele) e consulta a
+`entitlements`. Só `is_premium: true` segue. Free, ou usuário sem linha na tabela: 403, sem chamar a
+IA. A função não escreve nada em `entitlements`.
+
+## Contrato com o app
+
+Requisição, `POST` com o header `x-pulso-user-id`:
+
+```json
+{
+  "exercise": {
+    "order": 2,
+    "name": "Supino reto",
+    "sets": 4,
+    "reps": "8-10",
+    "loadKg": 40,
+    "restSeconds": 90,
+    "notes": null
+  },
+  "dayFocus": "Peito e tríceps",
+  "otherExercises": ["Tríceps corda"],
+  "equipment": ["halteres"],
+  "goal": "ganho_massa",
+  "level": "intermediario",
+  "reason": "Dor no ombro"
+}
+```
+
+- `equipment` é obrigatório (ao menos um item): sem ele a IA poderia sugerir uma barra para quem só
+  tem halteres. O app tem esse dado no onboarding salvo.
+- `otherExercises` são os nomes dos outros exercícios do mesmo dia, para a IA não repetir.
+- `reason` é opcional (`null` ou ausente), com no máximo 300 caracteres. Entra no prompt delimitado
+  por `<motivo>` e tratado como dado, nunca como instrução.
+
+Resposta 200: `{ "exercise": Exercise, "meta": { "retries": number, "latencyMs": number } }`. O
+`exercise` vem com o mesmo `order` do original e sem `id` (quem atribui é o app). 400 para header
+ausente ou payload inválido, 403 para quem não é premium.
+
+## Retry e erro
+
+Até 2 retries (3 tentativas). Conta como tentativa inválida: resposta que falha o schema, erro de
+rede/HTTP/timeout, ou um exercício igual ao original ou a outro que já está no dia (comparação sem
+diferenciar maiúsculas). Se as 3 falharem, **502**, sem inventar um exercício: diferente do
+`adjust-plan`, aqui não existe "manter como está" que faça sentido para o usuário, que pediu uma
+troca.
+
+## Arquivos
+
+| Arquivo                       | Papel                                                                             |
+| ----------------------------- | --------------------------------------------------------------------------------- |
+| `index.ts`                    | Entry point (`Deno.serve`). CORS, parse do body e delegação ao `handler.ts`.      |
+| `handler.ts`                  | Lógica pura: valida, checa premium, chama a IA com retry e valida a alternativa.  |
+| `prompt.ts`                   | Monta o prompt a partir do request.                                               |
+| `outputSpec.ts`               | Saída estruturada pedida à IA (schema Zod e schema do Gemini).                    |
+| `domain/substituteRequest.ts` | Schemas Zod do request e da saída da IA.                                          |
+| `logger.ts`                   | Log estruturado, uma linha JSON por invocação (`substitute_exercise_invocation`). |
+| `handler.test.ts`             | Teste de contrato com `FakeAiClient` e `FakeEntitlementGateway`.                  |
+
+## Testes
+
+Não precisam de Docker nem de chave.
+
+```bash
+cd supabase/functions/substitute-exercise
+deno task test
+deno task check
+deno lint
+deno fmt --check
+```
+
+## Rodar localmente
+
+Copie o `.env.example` para `.env` e repita o provedor e a key que você usa no `generate-plan`: o
+CLI carrega o `.env` de cada function separadamente. Sem key, toda chamada termina em 502.
+
+```bash
+supabase start
+supabase migration up
+supabase functions serve --no-verify-jwt
+```
+
+Para testar o caminho premium, insira uma linha em `entitlements` com `is_premium = true` para o
+`user_id` usado no header.
+
+## Pendências
+
+Como no `adjust-plan`, o `supabase functions deploy substitute-exercise` ainda não foi testado com o
+import relativo de `../generate-plan`.

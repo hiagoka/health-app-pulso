@@ -13,7 +13,7 @@ qualquer tarefa.
 | --- | --- |
 | `Pulso/` | Código do app, organizado por feature (`App`, `DesignSystem`, `Domain`, `Data`, `Services`, `Features`, `Resources`) |
 | `PulsoTests/` | Testes com Swift Testing |
-| `supabase/functions/` | Edge Functions em Deno (`generate-plan`, `adjust-plan`, e as de sync e webhook). A chave da IA vive só aqui |
+| `supabase/functions/` | Edge Functions em Deno (`generate-plan`, `adjust-plan`, `substitute-exercise`, e as de sync e webhook). A chave da IA vive só aqui |
 | `project.yml` | Especificação do projeto Xcode, usada pelo XcodeGen |
 
 ## Como abrir
