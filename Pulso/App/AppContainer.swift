@@ -57,6 +57,7 @@ final class AppContainer {
             onboardingRepository: SwiftDataOnboardingRepository(modelContainer: modelContainer),
             planRepository: RemotePlanRepository(
                 remote: SupabaseGeneratePlanRemoteDataSource(client: functionsClient, appUserID: appUserID),
+                adjustRemote: SupabaseAdjustPlanRemoteDataSource(client: functionsClient, appUserID: appUserID),
                 modelContainer: modelContainer
             ),
             workoutSessionRepository: SwiftDataWorkoutSessionRepository(

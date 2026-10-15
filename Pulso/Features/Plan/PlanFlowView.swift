@@ -1,17 +1,41 @@
 import SwiftUI
 
 /// `NavigationStack` da semana do plano: a lista de dias, a execução do
-/// treino, e o resumo ao concluir.
+/// treino, e o resumo ao concluir. Também abre o ajuste semanal (premium).
 struct PlanFlowView: View {
-    let plano: Plano
-    let workoutRepository: any WorkoutSessionRepository
+    private let planRepository: any PlanRepository
+    private let workoutRepository: any WorkoutSessionRepository
+    private let entitlementService: any EntitlementService
 
+    @State private var plano: Plano
     @State private var path: [WorkoutRoute] = []
+    @State private var mostrandoAjuste = false
+
+    init(
+        plano: Plano,
+        planRepository: any PlanRepository,
+        workoutRepository: any WorkoutSessionRepository,
+        entitlementService: any EntitlementService
+    ) {
+        _plano = State(initialValue: plano)
+        self.planRepository = planRepository
+        self.workoutRepository = workoutRepository
+        self.entitlementService = entitlementService
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
             PlanWeekView(plano: plano) { treino in
                 path.append(.session(treino))
+            }
+            .safeAreaInset(edge: .bottom) {
+                PrimaryButton(title: "Ajustar plano", variant: .secondary) {
+                    mostrandoAjuste = true
+                }
+                .requiresPremium(feature: .ajustarPlano, entitlement: entitlementService)
+                .padding(.horizontal, Theme.Spacing.lg)
+                .padding(.vertical, Theme.Spacing.sm)
+                .background(Theme.Colors.background)
             }
             .navigationDestination(for: WorkoutRoute.self) { route in
                 switch route {
@@ -26,6 +50,15 @@ struct PlanFlowView: View {
                 }
             }
         }
+        .sheet(isPresented: $mostrandoAjuste) {
+            PlanAdjustmentView(
+                plano: plano,
+                planRepository: planRepository,
+                workoutRepository: workoutRepository
+            ) { ajustado in
+                plano = ajustado
+            }
+        }
     }
 }
 
@@ -34,6 +67,20 @@ enum WorkoutRoute: Hashable {
     case summary(Treino, SessaoTreino)
 }
 
-#Preview {
-    PlanFlowView(plano: .exemplo, workoutRepository: MockWorkoutSessionRepository())
+#Preview("Premium") {
+    PlanFlowView(
+        plano: .exemplo,
+        planRepository: MockPlanRepository(stored: .exemplo),
+        workoutRepository: MockWorkoutSessionRepository(),
+        entitlementService: MockEntitlementService.premium
+    )
+}
+
+#Preview("Free") {
+    PlanFlowView(
+        plano: .exemplo,
+        planRepository: MockPlanRepository(stored: .exemplo),
+        workoutRepository: MockWorkoutSessionRepository(),
+        entitlementService: MockEntitlementService.free
+    )
 }

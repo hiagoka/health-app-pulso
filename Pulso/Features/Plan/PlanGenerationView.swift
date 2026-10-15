@@ -4,6 +4,7 @@ import SwiftUI
 /// do erro amigável com "Tentar de novo".
 struct PlanGenerationView: View {
     @State private var viewModel: PlanGenerationViewModel
+    private let planRepository: any PlanRepository
     private let workoutRepository: any WorkoutSessionRepository
     private let entitlementService: any EntitlementService
 
@@ -18,6 +19,7 @@ struct PlanGenerationView: View {
         _viewModel = State(
             initialValue: PlanGenerationViewModel(onboarding: onboarding, repository: repository)
         )
+        self.planRepository = repository
         self.workoutRepository = workoutRepository
         self.entitlementService = entitlementService
     }
@@ -43,7 +45,12 @@ struct PlanGenerationView: View {
         case .carregando:
             loadingView
         case .sucesso(let plano):
-            PlanFlowView(plano: plano, workoutRepository: workoutRepository)
+            PlanFlowView(
+                plano: plano,
+                planRepository: planRepository,
+                workoutRepository: workoutRepository,
+                entitlementService: entitlementService
+            )
         case .erro(let mensagem):
             errorView(mensagem)
         }
