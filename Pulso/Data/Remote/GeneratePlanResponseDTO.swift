@@ -15,7 +15,7 @@ struct GeneratePlanMetaDTO: Decodable, Sendable {
     var latencyMs: Int
 }
 
-struct TrainingPlanDTO: Decodable, Sendable {
+struct TrainingPlanDTO: Codable, Sendable {
     var version: Int
     var status: String
     /// ISO 8601, com ou sem milissegundos — ver `ISO8601DateParser`.
@@ -26,13 +26,13 @@ struct TrainingPlanDTO: Decodable, Sendable {
     var days: [PlanDayDTO]
 }
 
-struct PlanDayDTO: Decodable, Sendable {
+struct PlanDayDTO: Codable, Sendable {
     var dayIndex: Int
     var focus: String
     var exercises: [ExerciseDTO]
 }
 
-struct ExerciseDTO: Decodable, Sendable {
+struct ExerciseDTO: Codable, Sendable {
     /// A IA nunca devolve id — atribuído aqui na camada de Data, ao mapear
     /// para `Exercicio` (mesma convenção do Bloco B em TypeScript).
     var id: String?

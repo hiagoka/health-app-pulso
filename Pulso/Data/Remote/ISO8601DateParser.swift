@@ -17,4 +17,10 @@ enum ISO8601DateParser {
     static func parse(_ value: String) -> Date? {
         comFracionarios.date(from: value) ?? semFracionarios.date(from: value)
     }
+
+    /// O caminho inverso, para enviar datas ao backend (`z.iso.datetime()`
+    /// exige o `Z` final).
+    static func string(from date: Date) -> String {
+        comFracionarios.string(from: date)
+    }
 }
