@@ -22,7 +22,7 @@ Antes de chamar a IA, a função consulta `entitlements` por esse `user_id`:
 
 - Premium (`is_premium: true`): sempre gera, sem limite.
 - Free, nunca gerou (`free_generation_used_at` nulo): gera normalmente, e a função marca
-  `free_generation_used_at` ao final.
+  `free_generation_used_at` ao final. O plano de fallback não conta como geração.
 - Free, já gerou antes: 403, sem chamar a IA.
 
 A tabela `entitlements` é alimentada pela Edge Function `revenuecat-webhook` (ver o README dela) a
@@ -76,7 +76,7 @@ Até 2 retries (3 tentativas no total) quando a resposta da IA falha o schema ou
 não traz exatamente a quantidade de dias pedida no onboarding. Erro de rede, HTTP ou
 timeout também consome uma tentativa. Se as 3 falharem, devolve o plano fixo de `fallbackPlan.ts`
 com `meta.fallbackUsed: true`, status 200, nunca erro. O app usa essa flag para avisar o usuário e
-oferecer regenerar.
+oferecer tentar de novo, e a geração grátis continua disponível.
 
 ## Testes
 

@@ -155,7 +155,9 @@ export async function handleGeneratePlan(
     plan = buildFallbackPlan(now);
   }
 
-  if (!isPremium) {
+  // O plano reserva não é uma geração de verdade: não gasta a geração grátis,
+  // para o usuário poder tentar de novo.
+  if (!isPremium && !fallbackUsed) {
     await deps.entitlement.markFreeGenerationUsed(userId);
   }
 

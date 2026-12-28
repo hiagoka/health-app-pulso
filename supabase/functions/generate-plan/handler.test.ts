@@ -271,3 +271,19 @@ Deno.test('handleGeneratePlan — plano com menos dias que o pedido conta como t
   assertEquals(result.body.meta.retries, 1);
   assertEquals(result.body.plan.days.length, 3);
 });
+
+Deno.test('handleGeneratePlan — fallback não gasta a geração grátis de um usuário free', async () => {
+  const aiClient = new FakeAiClient([invalidEnumRawAiPlan]);
+  const entitlement = new FakeEntitlementGateway();
+  const result = await handleGeneratePlan(validOnboardingPayload, userId, {
+    aiClient,
+    entitlement,
+    clock: fakeClock(),
+  });
+
+  assertEquals(result.status, 200);
+  if (result.status !== 200) return;
+
+  assertEquals(result.body.meta.fallbackUsed, true);
+  assertEquals(entitlement.markedUsers, []);
+});
