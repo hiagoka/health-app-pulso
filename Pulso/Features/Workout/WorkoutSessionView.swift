@@ -1,11 +1,13 @@
 import SwiftUI
 
 /// Tela do treino do dia: cronômetro, progresso e a série atual em
-/// destaque. O resto do treino fica recolhido, e o descanso no rodapé.
+/// destaque. O resto do treino fica recolhido, e o descanso ocupa o
+/// lugar da série.
 struct WorkoutSessionView: View {
     @State private var viewModel: WorkoutSessionViewModel
     @State private var exercicioParaTrocar: Exercicio?
     @State private var mostrandoDetalhes = false
+    @State private var descansosTerminados = 0
     private let onPlanoAtualizado: (Plano) -> Void
     private let onConcluido: (Treino, SessaoTreino) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -74,7 +76,16 @@ struct WorkoutSessionView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
                 progresso
                 if let atual = viewModel.exercicioAtual {
-                    exercicioAtual(atual)
+                    VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                        frase(atual)
+                        if let terminaEm = viewModel.restEndsAt {
+                            descanso(atual, terminaEm: terminaEm)
+                                .transition(.scale(scale: 0.94).combined(with: .opacity))
+                        } else {
+                            exercicioAtual(atual)
+                                .transition(.scale(scale: 0.94).combined(with: .opacity))
+                        }
+                    }
                     detalhes(atual)
                 } else {
                     tudoFeito
@@ -82,12 +93,15 @@ struct WorkoutSessionView: View {
             }
             .padding(.horizontal, Theme.Spacing.lg)
             .padding(.bottom, Theme.Spacing.lg)
+            .animation(.snappy, value: viewModel.restEndsAt)
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) { header }
         .safeAreaInset(edge: .bottom, spacing: 0) { rodape }
         .background(Theme.Colors.background)
         .sensoryFeedback(.success, trigger: viewModel.seriesFeitas)
+        .sensoryFeedback(.impact(weight: .heavy), trigger: descansosTerminados)
+        .task(id: viewModel.restEndsAt) { await esperarDescanso() }
     }
 
     // MARK: Header
@@ -165,6 +179,44 @@ struct WorkoutSessionView: View {
         .id("\(exercicio.id)-\(numero)")
     }
 
+    private func frase(_ exercicio: Exercicio) -> some View {
+        let faltam = viewModel.totalSeries - viewModel.seriesFeitas
+        let texto = viewModel.restEndsAt == nil
+            ? WorkoutVoice.serie(
+                numero: viewModel.registros(for: exercicio).count + 1, de: exercicio.series,
+                feitas: viewModel.seriesFeitas, total: viewModel.totalSeries
+            )
+            : WorkoutVoice.descanso(faltam: faltam)
+        return Text(texto)
+            .font(Theme.Typography.title)
+            .foregroundStyle(Theme.Colors.text)
+            .fixedSize(horizontal: false, vertical: true)
+            .contentTransition(.opacity)
+    }
+
+    // MARK: Descanso
+
+    private func descanso(_ exercicio: Exercicio, terminaEm: Date) -> some View {
+        let numero = viewModel.registros(for: exercicio).count + 1
+        return RestCard(
+            terminaEm: terminaEm,
+            total: viewModel.restTotal(for: exercicio),
+            proxima: numero == 1
+                ? String(localized: "Depois: \(exercicio.nome)")
+                : String(localized: "Depois: série \(numero) de \(exercicio.nome)"),
+            onPular: { viewModel.pularDescanso() }
+        )
+    }
+
+    /// Quando o tempo acaba, avisa com uma vibração e traz a série de volta.
+    private func esperarDescanso() async {
+        guard let terminaEm = viewModel.restEndsAt else { return }
+        try? await Task.sleep(for: .seconds(max(0, terminaEm.timeIntervalSinceNow)))
+        guard !Task.isCancelled else { return }
+        descansosTerminados += 1
+        viewModel.pularDescanso()
+    }
+
     // MARK: Detalhes
 
     /// Uma linha com o que vem depois; o resto do treino só aparece ao tocar.
@@ -225,20 +277,18 @@ struct WorkoutSessionView: View {
 
     private var tudoFeito: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            Text("TUDO FEITO")
+            Text("TREINO COMPLETO")
                 .font(Theme.Typography.caption)
                 .tracking(Theme.Typography.captionTracking)
-                .foregroundStyle(Theme.Colors.success)
-            Text("Todas as séries registradas")
-                .font(Theme.Typography.title2)
-                .foregroundStyle(Theme.Colors.text)
+            Text("Acabou. Mandou bem.")
+                .font(Theme.Typography.title)
             Text("Conclua o treino para ver o resumo.")
                 .font(Theme.Typography.subtitle)
-                .foregroundStyle(Theme.Colors.textMuted)
         }
+        .foregroundStyle(Theme.Colors.onPrimary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Spacing.lg)
-        .background(Theme.Colors.successSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .background(Theme.Colors.successFill, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
     }
 
     // MARK: Outros exercícios
@@ -279,17 +329,7 @@ struct WorkoutSessionView: View {
 
     @ViewBuilder
     private var rodape: some View {
-        if let exercicio = viewModel.exercicioAtual {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                if let restante = viewModel.restRemaining(at: context.date) {
-                    RestBar(
-                        restante: restante,
-                        total: viewModel.restTotal(for: exercicio),
-                        onPular: { viewModel.pularDescanso() }
-                    )
-                }
-            }
-        } else {
+        if viewModel.exercicioAtual == nil {
             PrimaryButton(title: "Concluir treino", action: concluir)
                 .padding(.horizontal, Theme.Spacing.lg)
                 .padding(.vertical, Theme.Spacing.md)
