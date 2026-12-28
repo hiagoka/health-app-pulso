@@ -1,15 +1,22 @@
-import { parseAiPlan } from '../generate-plan/domain/aiPlanResponse.ts';
 import { parseWithResult } from '../generate-plan/domain/result.ts';
 import { AdjustRequestSchema } from './domain/adjustRequest.ts';
-import { buildAdjustPrompt } from './prompt.ts';
+import {
+  FEEDBACK_OUTPUT_SPEC,
+  FeedbackReadingSchema,
+  mentionsPain,
+} from './domain/feedbackReading.ts';
+import { adjustDays } from './domain/progression.ts';
+import { buildFeedbackPrompt } from './prompt.ts';
 import { logInvocation } from './logger.ts';
 
 import type { AiClient } from '../generate-plan/aiClient.ts';
 import type { EntitlementGateway } from '../generate-plan/handler.ts';
 import type { TrainingPlan } from '../generate-plan/domain/plan.ts';
+import type { FeedbackReading } from './domain/feedbackReading.ts';
 
 /**
- * Ajuste semanal do plano, só para premium. Lógica pura em relação a HTTP,
+ * Ajuste semanal do plano, só para premium. A IA interpreta o feedback e
+ * `domain/progression.ts` calcula as mudanças. Lógica pura em relação a HTTP,
  * no mesmo molde de `generate-plan/handler.ts`: `index.ts` é a única camada
  * que conhece `Deno.serve`/CORS.
  */
@@ -26,7 +33,7 @@ export interface AdjustPlanDeps {
 export interface AdjustPlanResponseBody {
   plan: TrainingPlan;
   meta: {
-    /** true quando os retries se esgotaram e o plano devolvido é o atual, sem mudanças. */
+    /** true quando não deu para ler o feedback e o plano devolvido é o atual, sem mudanças. */
     fallbackUsed: boolean;
     retries: number;
     latencyMs: number;
@@ -84,43 +91,44 @@ export async function handleAdjustPlan(
     );
   }
 
-  const prompt = buildAdjustPrompt(request);
   const current = request.plan;
+  const feedback = request.feedback ? request.feedback : null;
 
-  let adjusted: TrainingPlan | undefined;
+  // Sem feedback não há o que interpretar: o ajuste sai só das regras.
+  let reading: FeedbackReading | null = null;
   let attemptsUsed = 0;
 
-  for (let attempt = 0; attempt < totalAttempts; attempt += 1) {
-    attemptsUsed = attempt + 1;
-    try {
-      const raw = await deps.aiClient.generatePlan(prompt);
-      const parsed = parseAiPlan(raw);
-      // Um ajuste não pode mudar a quantidade de dias: o app e o histórico de
-      // sessões referenciam os treinos por `dayIndex`.
-      if (parsed.success && parsed.data.days.length === current.days.length) {
-        adjusted = parsed.data;
-        break;
+  if (feedback !== null) {
+    const prompt = buildFeedbackPrompt(request, feedback);
+    while (reading === null && attemptsUsed < totalAttempts) {
+      attemptsUsed += 1;
+      try {
+        const raw = await deps.aiClient.generateStructured(prompt, FEEDBACK_OUTPUT_SPEC);
+        const parsed = parseWithResult(FeedbackReadingSchema, raw);
+        if (parsed.success && pointsToPlan(parsed.data, current)) reading = parsed.data;
+      } catch {
+        // Erro de rede/HTTP/timeout conta como tentativa inválida, igual ao generate-plan.
       }
-    } catch {
-      // Erro de rede/HTTP/timeout conta como tentativa inválida, igual ao generate-plan.
     }
   }
 
-  const fallbackUsed = adjusted === undefined;
-  const retries = fallbackUsed ? totalAttempts - 1 : attemptsUsed - 1;
+  // Com um feedback que não deu para ler, ajustar só pelos números poderia
+  // subir a carga de quem relatou dor. Nesse caso, nada muda.
+  const fallbackUsed = feedback !== null && reading === null;
+  const retries = Math.max(0, attemptsUsed - 1);
 
-  const plan: TrainingPlan = adjusted
-    ? {
-      ...adjusted,
-      version: current.version + 1,
-      status: 'active',
-      generatedAt: now().toISOString(),
-      // Perfil não muda num ajuste, mesmo que a IA devolva outro valor.
-      goal: current.goal,
-      level: current.level,
-      daysPerWeek: current.daysPerWeek,
-    }
-    : current;
+  const plan: TrainingPlan = fallbackUsed ? current : {
+    ...current,
+    version: current.version + 1,
+    status: 'active',
+    generatedAt: now().toISOString(),
+    days: adjustDays(
+      current,
+      request.summary,
+      reading,
+      feedback !== null && mentionsPain(feedback),
+    ),
+  };
 
   const latencyMs = Math.round(clock() - start);
 
@@ -133,4 +141,13 @@ export async function handleAdjustPlan(
   });
 
   return { status: 200, body: { plan, meta: { fallbackUsed, retries, latencyMs } } };
+}
+
+/** Um exercício que não está no plano indica que a IA se perdeu. */
+function pointsToPlan(reading: FeedbackReading, plan: TrainingPlan): boolean {
+  return reading.exercises.every((noted) =>
+    plan.days.some((day) =>
+      day.dayIndex === noted.dayIndex && day.exercises.some((e) => e.order === noted.order)
+    )
+  );
 }

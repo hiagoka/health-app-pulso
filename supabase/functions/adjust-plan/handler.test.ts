@@ -2,14 +2,11 @@ import { assert, assertEquals, assertStringIncludes } from '@std/assert';
 
 import { FakeAiClient } from '../generate-plan/aiClient.fake.ts';
 import { FakeEntitlementGateway } from '../generate-plan/entitlementGateway.fake.ts';
-import {
-  missingFieldRawAiPlan,
-  validRawAiPlan,
-} from '../generate-plan/domain/__fixtures__/aiPlan.ts';
+import { validRawAiPlan } from '../generate-plan/domain/__fixtures__/aiPlan.ts';
 import { parseAiPlan } from '../generate-plan/domain/aiPlanResponse.ts';
 import { TrainingPlanSchema } from '../generate-plan/domain/plan.ts';
 import { handleAdjustPlan } from './handler.ts';
-import { buildAdjustPrompt } from './prompt.ts';
+import { buildFeedbackPrompt } from './prompt.ts';
 import { AdjustRequestSchema } from './domain/adjustRequest.ts';
 
 import type { EntitlementRecord } from '../generate-plan/handler.ts';
@@ -28,6 +25,10 @@ if (!parsed.success) throw new Error('fixture validRawAiPlan deveria ser válida
 /** Plano "atual" do usuário: a fixture válida, já na versão 3. */
 const currentPlan: TrainingPlan = { ...parsed.data, version: 3 };
 
+/** Leituras do feedback que a IA devolveria. */
+const leve = { overall: 'leve', pain: false, exercises: [] };
+const respostaInvalida = { overall: 'leve' };
+
 function requestBody(overrides: Record<string, unknown> = {}) {
   return {
     plan: currentPlan,
@@ -41,10 +42,10 @@ function requestBody(overrides: Record<string, unknown> = {}) {
           exercises: [
             {
               name: currentPlan.days[0].exercises[0].name,
-              plannedSets: 3,
-              completedSets: 3,
-              avgLoadKg: 20,
-              avgReps: 10,
+              plannedSets: 4,
+              completedSets: 4,
+              avgLoadKg: 60,
+              avgReps: 7,
               avgRpe: 6.5,
             },
           ],
@@ -77,21 +78,21 @@ function deps(aiClient: FakeAiClient, seed = premium, extra: { maxRetries?: numb
 }
 
 Deno.test('handleAdjustPlan — sem x-pulso-user-id devolve 400 sem chamar a IA', async () => {
-  const ai = new FakeAiClient([validRawAiPlan]);
+  const ai = new FakeAiClient([leve]);
   const result = await handleAdjustPlan(requestBody(), null, deps(ai));
   assertEquals(result.status, 400);
   assertEquals(ai.callCount, 0);
 });
 
 Deno.test('handleAdjustPlan — payload inválido devolve 400 sem chamar a IA', async () => {
-  const ai = new FakeAiClient([validRawAiPlan]);
+  const ai = new FakeAiClient([leve]);
   const result = await handleAdjustPlan({ plan: currentPlan }, userId, deps(ai));
   assertEquals(result.status, 400);
   assertEquals(ai.callCount, 0);
 });
 
 Deno.test('handleAdjustPlan — feedback acima de 500 caracteres devolve 400', async () => {
-  const ai = new FakeAiClient([validRawAiPlan]);
+  const ai = new FakeAiClient([leve]);
   const result = await handleAdjustPlan(
     requestBody({ feedback: 'a'.repeat(501) }),
     userId,
@@ -102,21 +103,21 @@ Deno.test('handleAdjustPlan — feedback acima de 500 caracteres devolve 400', a
 });
 
 Deno.test('handleAdjustPlan — usuário free recebe 403 sem chamar a IA', async () => {
-  const ai = new FakeAiClient([validRawAiPlan]);
+  const ai = new FakeAiClient([leve]);
   const result = await handleAdjustPlan(requestBody(), userId, deps(ai, freeUsed));
   assertEquals(result.status, 403);
   assertEquals(ai.callCount, 0);
 });
 
 Deno.test('handleAdjustPlan — usuário sem linha em entitlements recebe 403', async () => {
-  const ai = new FakeAiClient([validRawAiPlan]);
+  const ai = new FakeAiClient([leve]);
   const result = await handleAdjustPlan(requestBody(), userId, deps(ai, {}));
   assertEquals(result.status, 403);
   assertEquals(ai.callCount, 0);
 });
 
 Deno.test('handleAdjustPlan — premium: ajusta, sobe a versão e usa o relógio injetado', async () => {
-  const ai = new FakeAiClient([validRawAiPlan]);
+  const ai = new FakeAiClient([leve]);
   const result = await handleAdjustPlan(requestBody(), userId, deps(ai));
   assertEquals(result.status, 200);
   if (result.status !== 200) return;
@@ -129,17 +130,8 @@ Deno.test('handleAdjustPlan — premium: ajusta, sobe a versão e usa o relógio
   assert(TrainingPlanSchema.safeParse(result.body.plan).success);
 });
 
-Deno.test('handleAdjustPlan — perfil do plano atual prevalece sobre o que a IA devolver', async () => {
-  const ai = new FakeAiClient([{ ...validRawAiPlan, goal: 'forca', level: 'avancado' }]);
-  const result = await handleAdjustPlan(requestBody(), userId, deps(ai));
-  assertEquals(result.status, 200);
-  if (result.status !== 200) return;
-  assertEquals(result.body.plan.goal, currentPlan.goal);
-  assertEquals(result.body.plan.level, currentPlan.level);
-});
-
 Deno.test('handleAdjustPlan — 1ª resposta inválida, 2ª válida: 1 retry, sem fallback', async () => {
-  const ai = new FakeAiClient([missingFieldRawAiPlan, validRawAiPlan]);
+  const ai = new FakeAiClient([respostaInvalida, leve]);
   const result = await handleAdjustPlan(requestBody(), userId, deps(ai));
   assertEquals(result.status, 200);
   if (result.status !== 200) return;
@@ -148,21 +140,49 @@ Deno.test('handleAdjustPlan — 1ª resposta inválida, 2ª válida: 1 retry, se
   assertEquals(result.body.meta.fallbackUsed, false);
 });
 
-Deno.test('handleAdjustPlan — IA que muda a quantidade de dias conta como tentativa inválida', async () => {
-  const menosDias = {
-    ...validRawAiPlan,
-    days: (validRawAiPlan as { days: unknown[] }).days.slice(0, -1),
-  };
-  const ai = new FakeAiClient([menosDias, validRawAiPlan]);
+Deno.test('handleAdjustPlan — IA que cita exercício fora do plano conta como tentativa inválida', async () => {
+  const perdida = { ...leve, exercises: [{ dayIndex: 1, order: 99, feeling: 'dor' }] };
+  const ai = new FakeAiClient([perdida, leve]);
   const result = await handleAdjustPlan(requestBody(), userId, deps(ai));
   assertEquals(result.status, 200);
   if (result.status !== 200) return;
   assertEquals(ai.callCount, 2);
-  assertEquals(result.body.plan.days.length, currentPlan.days.length);
+  assertEquals(result.body.meta.fallbackUsed, false);
+});
+
+Deno.test('handleAdjustPlan — sem feedback ajusta pelas regras, sem chamar a IA', async () => {
+  for (const feedback of [null, undefined, '   ']) {
+    const ai = new FakeAiClient([new Error('não deveria ser chamada')]);
+    const result = await handleAdjustPlan(requestBody({ feedback }), userId, deps(ai));
+    assertEquals(result.status, 200);
+    if (result.status !== 200) return;
+    assertEquals(ai.callCount, 0);
+    assertEquals(result.body.meta.fallbackUsed, false);
+    assertEquals(result.body.meta.retries, 0);
+    assertEquals(result.body.plan.version, 4);
+    // 60 kg com esforço 6,5 e todas as séries feitas.
+    assertEquals(result.body.plan.days[0].exercises[0].loadKg, 61.5);
+  }
+});
+
+Deno.test('handleAdjustPlan — dor no texto impede aumento e troca, mesmo que a IA não perceba', async () => {
+  const distraida = {
+    ...leve,
+    exercises: [{ dayIndex: 1, order: 1, feeling: 'leve', swapFor: 'Supino com pausa' }],
+  };
+  const ai = new FakeAiClient([distraida]);
+  const result = await handleAdjustPlan(
+    requestBody({ feedback: 'Foi leve, mas senti dor no ombro.' }),
+    userId,
+    deps(ai),
+  );
+  assertEquals(result.status, 200);
+  if (result.status !== 200) return;
+  assertEquals(result.body.plan.days, currentPlan.days);
 });
 
 Deno.test('handleAdjustPlan — retries esgotados: devolve o plano atual intacto com fallbackUsed', async () => {
-  const ai = new FakeAiClient([missingFieldRawAiPlan]);
+  const ai = new FakeAiClient([respostaInvalida]);
   const result = await handleAdjustPlan(requestBody(), userId, deps(ai));
   assertEquals(result.status, 200);
   if (result.status !== 200) return;
@@ -182,7 +202,7 @@ Deno.test('handleAdjustPlan — erro de rede da IA conta como tentativa e cai no
 });
 
 Deno.test('handleAdjustPlan — respeita maxRetries customizado', async () => {
-  const ai = new FakeAiClient([missingFieldRawAiPlan]);
+  const ai = new FakeAiClient([respostaInvalida]);
   const result = await handleAdjustPlan(
     requestBody(),
     userId,
@@ -193,36 +213,17 @@ Deno.test('handleAdjustPlan — respeita maxRetries customizado', async () => {
 });
 
 Deno.test('handleAdjustPlan — latencyMs vem do clock injetado', async () => {
-  const ai = new FakeAiClient([validRawAiPlan]);
+  const ai = new FakeAiClient([leve]);
   const result = await handleAdjustPlan(requestBody(), userId, deps(ai));
   assertEquals(result.status, 200);
   if (result.status !== 200) return;
   assertEquals(result.body.meta.latencyMs, 100);
 });
 
-Deno.test('buildAdjustPrompt — inclui o feedback delimitado e o resumo da semana', () => {
+Deno.test('buildFeedbackPrompt — delimita o feedback e não manda cargas à IA', () => {
   const request = AdjustRequestSchema.parse(requestBody());
-  const prompt = buildAdjustPrompt(request);
+  const prompt = buildFeedbackPrompt(request, 'Senti o treino leve.');
   assertStringIncludes(prompt, '<feedback>\nSenti o treino leve.\n</feedback>');
-  assertStringIncludes(prompt, '1 de 3 treino(s) concluído(s)');
-});
-
-Deno.test('buildAdjustPrompt — sem feedback não abre o bloco <feedback>', () => {
-  const request = AdjustRequestSchema.parse(requestBody({ feedback: null }));
-  const prompt = buildAdjustPrompt(request);
-  assertStringIncludes(prompt, 'não deixou feedback');
-  assert(!prompt.includes('<feedback>'));
-});
-
-Deno.test('buildAdjustPrompt — as faixas de RPE não deixam intervalo sem regra', () => {
-  const prompt = buildAdjustPrompt(AdjustRequestSchema.parse(requestBody()));
-  assertStringIncludes(prompt, 'RPE médio até 7,');
-  assertStringIncludes(prompt, 'RPE médio ficar acima de 7 e abaixo de 9');
-  assertStringIncludes(prompt, 'RPE médio for 9 ou mais');
-});
-
-Deno.test('buildAdjustPrompt — sem RPE, diz à IA para não supor o esforço', () => {
-  const prompt = buildAdjustPrompt(AdjustRequestSchema.parse(requestBody()));
-  assertStringIncludes(prompt, 'Com "avgRpe" nulo');
-  assertStringIncludes(prompt, 'não suponha que foi leve nem pesado');
+  assert(!prompt.includes('loadKg'));
+  assert(!prompt.includes('avgRpe'));
 });
