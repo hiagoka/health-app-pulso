@@ -4,34 +4,51 @@ struct PrimaryButton: View {
     enum Variant {
         case primary
         case secondary
+        /// Escuro, para uso sobre um fundo na cor primária.
+        case onPrimary
     }
 
     @Environment(\.isEnabled) private var isEnabled
 
     let title: LocalizedStringKey
     var variant: Variant = .primary
+    var systemImage: String?
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(Theme.Typography.label)
-                .foregroundStyle(foreground)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(background, in: RoundedRectangle(cornerRadius: Theme.Radius.md))
+            HStack(spacing: Theme.Spacing.sm) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .accessibilityHidden(true)
+                }
+                Text(title)
+            }
+            .font(Theme.Typography.label)
+            .foregroundStyle(foreground)
+            .frame(maxWidth: .infinity)
+            .frame(height: 56)
+            .background(background, in: RoundedRectangle(cornerRadius: Theme.Radius.md))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private var foreground: Color {
         guard isEnabled else { return Theme.Colors.textFaint }
-        return variant == .primary ? Theme.Colors.onPrimary : Theme.Colors.text
+        return switch variant {
+        case .primary: Theme.Colors.onPrimary
+        case .secondary: Theme.Colors.text
+        case .onPrimary: Theme.Colors.textOnDark
+        }
     }
 
     private var background: Color {
         guard isEnabled else { return Theme.Colors.surface }
-        return variant == .primary ? Theme.Colors.primary : Theme.Colors.surfaceElevated
+        return switch variant {
+        case .primary: Theme.Colors.primary
+        case .secondary: Theme.Colors.surfaceElevated
+        case .onPrimary: Theme.Colors.onPrimary
+        }
     }
 }
 

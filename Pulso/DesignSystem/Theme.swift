@@ -26,6 +26,8 @@ enum Theme {
         static let primaryPressed = Color(hex: 0xD1104A)
         /// Texto/ícone sobre um preenchimento primário — sempre escuro, nos dois temas.
         static let onPrimary = Color(hex: 0x0B0A12)
+        /// Texto sobre um preenchimento `onPrimary` — sempre claro, nos dois temas.
+        static let textOnDark = Color(hex: 0xF6F2F7)
         static let primarySoft = Color(hex: 0xFF2E63).opacity(0.14)
 
         // Acentos semânticos.

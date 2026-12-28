@@ -34,8 +34,8 @@ struct StepProgress: View {
 }
 
 /// Uma "onda" (subida curta, pico duplo, descida) por batida, repetida ao
-/// longo da largura disponível.
-private struct PulseLine: Shape {
+/// longo da largura disponível. Também usada na semana do plano.
+struct PulseLine: Shape {
     let beats: Int
 
     func path(in rect: CGRect) -> Path {
