@@ -123,6 +123,67 @@ Deno.test('handleRevenueCatWebhook — CANCELLATION só atualiza a expiração, 
   assertEquals(chamadas[0].expires_at, '2026-10-30T12:00:00.000Z');
 });
 
+Deno.test('handleRevenueCatWebhook — BILLING_ISSUE estende o acesso até o fim da carência', async () => {
+  const { chamadas, upsertEntitlement } = coletorDeUpserts();
+  const payload = evento({
+    type: 'BILLING_ISSUE',
+    grace_period_expiration_at_ms: new Date('2026-11-15T12:00:00.000Z').getTime(),
+  });
+  await handleRevenueCatWebhook(payload, SECRET, { upsertEntitlement, authorize, now: fixedNow });
+
+  assertEquals(chamadas, [
+    {
+      user_id: 'user-1',
+      expires_at: '2026-11-15T12:00:00.000Z',
+      updated_at: '2026-09-30T12:00:00.000Z',
+    },
+  ]);
+});
+
+Deno.test('handleRevenueCatWebhook — BILLING_ISSUE sem carência mantém a data da assinatura', async () => {
+  const { chamadas, upsertEntitlement } = coletorDeUpserts();
+  const payload = evento({ type: 'BILLING_ISSUE', grace_period_expiration_at_ms: null });
+  await handleRevenueCatWebhook(payload, SECRET, { upsertEntitlement, authorize, now: fixedNow });
+
+  assertEquals(chamadas[0]?.expires_at, '2026-10-30T12:00:00.000Z');
+});
+
+Deno.test('handleRevenueCatWebhook — CANCELLATION por erro de cobrança não apaga a carência', async () => {
+  const { chamadas, upsertEntitlement } = coletorDeUpserts();
+  const payload = evento({ type: 'CANCELLATION', cancel_reason: 'BILLING_ERROR' });
+  const result = await handleRevenueCatWebhook(payload, SECRET, {
+    upsertEntitlement,
+    authorize,
+    now: fixedNow,
+  });
+
+  assertEquals(result.status, 200);
+  assertEquals(chamadas.length, 0);
+});
+
+Deno.test('handleRevenueCatWebhook — CANCELLATION por outro motivo continua atualizando a data', async () => {
+  for (const cancel_reason of ['UNSUBSCRIBE', 'CUSTOMER_SUPPORT']) {
+    const { chamadas, upsertEntitlement } = coletorDeUpserts();
+    const payload = evento({ type: 'CANCELLATION', cancel_reason });
+    await handleRevenueCatWebhook(payload, SECRET, { upsertEntitlement, authorize, now: fixedNow });
+    assertEquals(chamadas[0]?.expires_at, '2026-10-30T12:00:00.000Z');
+  }
+});
+
+Deno.test('handleRevenueCatWebhook — evento que só atualiza a data, sem data, não grava nada', async () => {
+  for (const type of ['CANCELLATION', 'BILLING_ISSUE', 'SUBSCRIPTION_PAUSED']) {
+    const { chamadas, upsertEntitlement } = coletorDeUpserts();
+    const payload = evento({ type, expiration_at_ms: null });
+    const result = await handleRevenueCatWebhook(payload, SECRET, {
+      upsertEntitlement,
+      authorize,
+      now: fixedNow,
+    });
+    assertEquals(result.status, 200);
+    assertEquals(chamadas.length, 0);
+  }
+});
+
 Deno.test('handleRevenueCatWebhook — evento de um entitlement diferente é ignorado (200, sem gravar)', async () => {
   const { chamadas, upsertEntitlement } = coletorDeUpserts();
   const result = await handleRevenueCatWebhook(

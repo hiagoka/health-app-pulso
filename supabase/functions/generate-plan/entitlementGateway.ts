@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { TrainingPlanSchema } from './domain/plan.ts';
+import { isPremiumActive } from './premium.ts';
 
 import type { TrainingPlan } from './domain/plan.ts';
 import type { EntitlementGateway, EntitlementRecord } from './handler.ts';
@@ -34,7 +35,7 @@ export function createSupabaseEntitlementGateway(): EntitlementGateway {
     async get(userId: string): Promise<EntitlementRecord | null> {
       const { data, error } = await client()
         .from('entitlements')
-        .select('is_premium, free_generation_used_at')
+        .select('is_premium, expires_at, free_generation_used_at')
         .eq('user_id', userId)
         .maybeSingle();
       if (error) {
@@ -42,7 +43,7 @@ export function createSupabaseEntitlementGateway(): EntitlementGateway {
       }
       if (!data) return null;
       return {
-        isPremium: data.is_premium === true,
+        isPremium: isPremiumActive(data, new Date()),
         freeGenerationUsedAt: data.free_generation_used_at,
       };
     },

@@ -21,7 +21,7 @@
   },
   "tasks": {
     "test": "deno test --allow-env --allow-net",
-    "check": "deno check index.ts handler.ts aiClient.ts geminiClient.ts entitlementGateway.ts prompt.ts fallbackPlan.ts logger.ts",
+    "check": "deno check index.ts handler.ts aiClient.ts geminiClient.ts entitlementGateway.ts premium.ts prompt.ts fallbackPlan.ts logger.ts",
     "lint": "deno lint"
   }
 }
