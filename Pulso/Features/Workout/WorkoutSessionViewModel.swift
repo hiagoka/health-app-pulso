@@ -23,6 +23,7 @@ final class WorkoutSessionViewModel {
     /// A View lê isso via `TimelineView` para contar regressivamente sem
     /// nenhum Timer/Task manual.
     private(set) var restEndsAt: Date?
+    private var serieRecenteId: String?
 
     private let repository: any WorkoutSessionRepository
 
@@ -110,7 +111,24 @@ final class WorkoutSessionViewModel {
         restEndsAt = nil
     }
 
-    func logSerie(exercicio: Exercicio, numero: Int, cargaKg: Double, repeticoes: Int, rpe: Int?) async {
+    /// A série que acabou de ser registrada nesta abertura da tela, para
+    /// perguntar como foi.
+    var serieRecente: RegistroSerie? {
+        sessao?.registros.first { $0.id == serieRecenteId }
+    }
+
+    /// Anota o esforço da série recente; repetir o mesmo valor limpa. Se não
+    /// der pra salvar, a escolha só não aparece: é um dado opcional e não vale
+    /// interromper o treino com uma tela de erro.
+    func anotarEsforco(_ rpe: Int) async {
+        guard let sessaoAtual = sessao, var serie = serieRecente else { return }
+        serie.rpe = serie.rpe == rpe ? nil : rpe
+        if let atualizada = try? await repository.logSerie(serie, in: sessaoAtual.id) {
+            sessao = atualizada
+        }
+    }
+
+    func logSerie(exercicio: Exercicio, numero: Int, cargaKg: Double, repeticoes: Int, rpe: Int? = nil) async {
         guard let sessaoAtual = sessao else { return }
         let registro = RegistroSerie(
             id: UUID().uuidString, exercicioId: exercicio.id, numero: numero,
@@ -118,6 +136,7 @@ final class WorkoutSessionViewModel {
         )
         do {
             sessao = try await repository.logSerie(registro, in: sessaoAtual.id)
+            serieRecenteId = registro.id
             restEndsAt = Date().addingTimeInterval(TimeInterval(restTotal(for: exercicio)))
         } catch {
             estado = .erro(String(localized: "Não foi possível salvar a série. Tente de novo."))

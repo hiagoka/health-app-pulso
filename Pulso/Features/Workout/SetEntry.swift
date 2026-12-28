@@ -7,7 +7,6 @@ struct SetEntry: Equatable {
 
     var cargaText: String
     var repeticoesText = ""
-    var rpe: Int?
 
     private let cargaAlvoKg: Double
     private let repsAlvo: String
@@ -31,9 +30,6 @@ struct SetEntry: Equatable {
     mutating func diminuirCarga() { ajustarCarga(-Self.passoCargaKg) }
     mutating func aumentarRepeticoes() { ajustarRepeticoes(passoRepeticoes) }
     mutating func diminuirRepeticoes() { ajustarRepeticoes(-passoRepeticoes) }
-
-    /// Tocar de novo no valor escolhido limpa: o RPE é opcional.
-    mutating func alternarRPE(_ valor: Int) { rpe = rpe == valor ? nil : valor }
 
     private mutating func ajustarCarga(_ passo: Double) {
         guard let cargaKg else {

@@ -88,7 +88,11 @@ struct WorkoutSessionView: View {
                     }
                     detalhes(atual)
                 } else {
-                    tudoFeito
+                    VStack(spacing: Theme.Spacing.md) {
+                        tudoFeito
+                        // A última série não tem descanso, então pergunta aqui.
+                        esforco
+                    }
                 }
             }
             .padding(.horizontal, Theme.Spacing.lg)
@@ -174,10 +178,10 @@ struct WorkoutSessionView: View {
     private func exercicioAtual(_ exercicio: Exercicio) -> some View {
         let registros = viewModel.registros(for: exercicio)
         let numero = registros.count + 1
-        return SetEntryCard(exercicio: exercicio, numero: numero, anterior: registros.last) { kg, reps, rpe in
+        return SetEntryCard(exercicio: exercicio, numero: numero, anterior: registros.last) { kg, reps in
             Task {
                 await viewModel.logSerie(
-                    exercicio: exercicio, numero: numero, cargaKg: kg, repeticoes: reps, rpe: rpe
+                    exercicio: exercicio, numero: numero, cargaKg: kg, repeticoes: reps
                 )
             }
         }
@@ -204,13 +208,26 @@ struct WorkoutSessionView: View {
 
     private func descanso(_ exercicio: Exercicio, terminaEm: Date) -> some View {
         let numero = viewModel.registros(for: exercicio).count + 1
-        return RestCard(
-            terminaEm: terminaEm,
-            proxima: numero == 1
-                ? String(localized: "Depois: \(exercicio.nome)")
-                : String(localized: "Depois: série \(numero) de \(exercicio.nome)"),
-            onPular: { viewModel.pularDescanso() }
-        )
+        return VStack(spacing: Theme.Spacing.md) {
+            RestCard(
+                terminaEm: terminaEm,
+                proxima: numero == 1
+                    ? String(localized: "Depois: \(exercicio.nome)")
+                    : String(localized: "Depois: série \(numero) de \(exercicio.nome)"),
+                onPular: { viewModel.pularDescanso() }
+            )
+            esforco
+        }
+    }
+
+    /// Opcional: quem não responde segue o treino normalmente.
+    @ViewBuilder
+    private var esforco: some View {
+        if let serie = viewModel.serieRecente {
+            EffortPicker(valor: serie.rpe) { valor in
+                Task { await viewModel.anotarEsforco(valor) }
+            }
+        }
     }
 
     /// Quando o tempo acaba, avisa com uma vibração e traz a série de volta.

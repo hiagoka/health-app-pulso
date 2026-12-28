@@ -14,7 +14,6 @@ struct SetEntryTests {
         let entrada = SetEntry(exercicio: exercicio(cargaAlvoKg: 42.5))
         #expect(entrada.cargaKg == 42.5)
         #expect(entrada.repeticoes == 8)
-        #expect(entrada.rpe == nil)
     }
 
     @Test func repeteASerieAnterior() {
@@ -24,7 +23,6 @@ struct SetEntryTests {
         let entrada = SetEntry(exercicio: exercicio(), anterior: anterior)
         #expect(entrada.cargaKg == 45)
         #expect(entrada.repeticoes == 9)
-        #expect(entrada.rpe == nil)
     }
 
     @Test func cargaAcimaDeMilNaoGanhaSeparadorDeMilhar() {
@@ -74,14 +72,5 @@ struct SetEntryTests {
         entrada.diminuirRepeticoes()
         entrada.diminuirRepeticoes()
         #expect(entrada.repeticoes == 1)
-    }
-
-    @Test func tocarDeNovoNoRPELimpa() {
-        var entrada = SetEntry(exercicio: exercicio())
-        entrada.alternarRPE(7)
-        entrada.alternarRPE(8)
-        #expect(entrada.rpe == 8)
-        entrada.alternarRPE(8)
-        #expect(entrada.rpe == nil)
     }
 }

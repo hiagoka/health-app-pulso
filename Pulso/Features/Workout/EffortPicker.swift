@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Esforço da série (RPE) de 1 a 10, numa linha só, com um rosto
 /// que vai do tranquilo ao exausto. É opcional: tocar de novo
-/// no número escolhido limpa. Um cartão à parte, abaixo do da série.
+/// no número escolhido limpa. Aparece
+/// depois da série, quando a pessoa acabou de sentir o esforço.
 struct EffortPicker: View {
     let valor: Int?
     let onEscolher: (Int) -> Void
@@ -33,7 +34,7 @@ struct EffortPicker: View {
         return HStack(spacing: Theme.Spacing.md) {
             EffortFace(intensidade: nivel?.intensidade)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Esforço")
+                Text("Como foi essa?")
                     .font(Theme.Typography.subheadline)
                     .foregroundStyle(Theme.Colors.textMuted)
                 Text(nivel?.nome ?? String(localized: "1 leve, 10 máximo"))

@@ -1,12 +1,11 @@
 import SwiftUI
 
 /// Destaque do treino: a série que está sendo feita agora, com carga
-/// e repetições já preenchidas e o botão de registrar. O esforço, opcional,
-/// fica num cartão logo abaixo.
+/// e repetições já preenchidas e o botão de registrar.
 struct SetEntryCard: View {
     let exercicio: Exercicio
     let numero: Int
-    let onRegistrar: (Double, Int, Int?) -> Void
+    let onRegistrar: (Double, Int) -> Void
 
     private enum Campo: Hashable { case carga, repeticoes }
 
@@ -19,7 +18,7 @@ struct SetEntryCard: View {
         exercicio: Exercicio,
         numero: Int,
         anterior: RegistroSerie?,
-        onRegistrar: @escaping (Double, Int, Int?) -> Void
+        onRegistrar: @escaping (Double, Int) -> Void
     ) {
         self.exercicio = exercicio
         self.numero = numero
@@ -28,25 +27,6 @@ struct SetEntryCard: View {
     }
 
     var body: some View {
-        VStack(spacing: Theme.Spacing.md) {
-            cartao
-            EffortPicker(valor: entrada.rpe) { entrada.alternarRPE($0) }
-        }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Button("Diminuir", systemImage: "minus") {
-                    if campo == .carga { entrada.diminuirCarga() } else { entrada.diminuirRepeticoes() }
-                }
-                Button("Aumentar", systemImage: "plus") {
-                    if campo == .carga { entrada.aumentarCarga() } else { entrada.aumentarRepeticoes() }
-                }
-                Spacer()
-                Button("Pronto") { campo = nil }
-            }
-        }
-    }
-
-    private var cartao: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Text("SÉRIE \(numero) DE \(exercicio.series)")
@@ -86,6 +66,18 @@ struct SetEntryCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Spacing.lg)
         .background(Theme.Colors.primary, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Button("Diminuir", systemImage: "minus") {
+                    if campo == .carga { entrada.diminuirCarga() } else { entrada.diminuirRepeticoes() }
+                }
+                Button("Aumentar", systemImage: "plus") {
+                    if campo == .carga { entrada.aumentarCarga() } else { entrada.aumentarRepeticoes() }
+                }
+                Spacer()
+                Button("Pronto") { campo = nil }
+            }
+        }
     }
 
     private var tituloBotao: LocalizedStringKey {
@@ -109,7 +101,7 @@ struct SetEntryCard: View {
         guard !registrada else { return }
         registrada = true
         campo = nil
-        onRegistrar(carga, repeticoes, entrada.rpe)
+        onRegistrar(carga, repeticoes)
     }
 }
 
@@ -118,14 +110,14 @@ struct SetEntryCard: View {
         VStack(spacing: Theme.Spacing.lg) {
             SetEntryCard(
                 exercicio: Treino.exemplo.exercicios[0],
-                numero: 2, anterior: nil, onRegistrar: { _, _, _ in }
+                numero: 2, anterior: nil, onRegistrar: { _, _ in }
             )
             SetEntryCard(
                 exercicio: Exercicio(
                     id: "p", ordem: 2, nome: "Prancha", series: 3, repsAlvo: "30-45s",
                     cargaAlvoKg: 0, descansoSegundos: 45, observacoes: nil
                 ),
-                numero: 1, anterior: nil, onRegistrar: { _, _, _ in }
+                numero: 1, anterior: nil, onRegistrar: { _, _ in }
             )
         }
         .padding(Theme.Spacing.lg)

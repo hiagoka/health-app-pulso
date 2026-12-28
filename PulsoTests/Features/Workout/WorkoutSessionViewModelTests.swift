@@ -51,6 +51,39 @@ struct WorkoutSessionViewModelTests {
         #expect(viewModel.registros(for: primeiro).count == primeiro.series)
     }
 
+    @Test func anotarEsforcoMarcaASerieRecenteSemMexerNoDescanso() async throws {
+        let repository = MockWorkoutSessionRepository()
+        let viewModel = WorkoutSessionViewModel(treino: treino, repository: repository)
+        await viewModel.carregar()
+        #expect(viewModel.serieRecente == nil)
+
+        let primeiro = viewModel.exercicios[0]
+        await viewModel.logSerie(exercicio: primeiro, numero: 1, cargaKg: 40, repeticoes: 10)
+        await viewModel.logSerie(exercicio: primeiro, numero: 2, cargaKg: 40, repeticoes: 9)
+        let descanso = viewModel.restEndsAt
+        await viewModel.anotarEsforco(8)
+
+        #expect(viewModel.registros(for: primeiro).map(\.rpe) == [nil, 8])
+        #expect(viewModel.registros(for: primeiro).last?.repeticoes == 9)
+        #expect(viewModel.seriesFeitas == 2)
+        #expect(viewModel.restEndsAt == descanso)
+        let salva = try await repository.activeSession(diaIndex: treino.diaIndex)
+        #expect(salva == viewModel.sessao)
+
+        await viewModel.anotarEsforco(8)
+        #expect(viewModel.serieRecente?.rpe == nil)
+    }
+
+    @Test func retomarOTreinoNaoPerguntaDeUmaSerieAntiga() async {
+        let repository = MockWorkoutSessionRepository(active: .exemploEmAndamento)
+        let viewModel = WorkoutSessionViewModel(treino: treino, repository: repository)
+        await viewModel.carregar()
+        await viewModel.anotarEsforco(3)
+
+        #expect(viewModel.serieRecente == nil)
+        #expect(viewModel.sessao?.registros.first?.rpe == 7)
+    }
+
     @Test func logSerieIniciaODescanso() async {
         let repository = MockWorkoutSessionRepository()
         let viewModel = WorkoutSessionViewModel(treino: treino, repository: repository)
