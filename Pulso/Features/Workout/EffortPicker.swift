@@ -46,7 +46,9 @@ struct EffortPicker: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: valor)
-        .accessibilityHidden(true)
+        .accessibilityElement()
+        .accessibilityLabel("Como foi essa série? Opcional")
+        .accessibilityValue(nivel?.nome ?? String(localized: "Sem resposta"))
     }
 
     /// Um pouco maior que a coluna, para o número respirar dentro dele.
@@ -83,7 +85,7 @@ struct EffortPicker: View {
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityLabel("Esforço \(numero) de 10")
-        .accessibilityHint(EffortLevel(rpe: numero).nome)
+        .accessibilityHint(escolhido ? String(localized: "Toque para limpar") : EffortLevel(rpe: numero).nome)
         .accessibilityAddTraits(escolhido ? .isSelected : [])
     }
 }

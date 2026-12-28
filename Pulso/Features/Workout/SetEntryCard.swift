@@ -13,6 +13,7 @@ struct SetEntryCard: View {
     /// Evita registrar a mesma série duas vezes com um toque duplo.
     @State private var registrada = false
     @FocusState private var campo: Campo?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(
         exercicio: Exercicio,
@@ -38,7 +39,7 @@ struct SetEntryCard: View {
                     .accessibilityAddTraits(.isHeader)
             }
 
-            HStack(spacing: Theme.Spacing.sm) {
+            numeros {
                 SetNumberField(
                     texto: $entrada.cargaText,
                     // Carga zero é a convenção do backend para peso corporal.
@@ -78,6 +79,13 @@ struct SetEntryCard: View {
                 Button("Pronto") { campo = nil }
             }
         }
+    }
+
+    /// Lado a lado, ou empilhados quando a letra é muito grande.
+    private var numeros: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Theme.Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Theme.Spacing.sm))
     }
 
     private var tituloBotao: LocalizedStringKey {

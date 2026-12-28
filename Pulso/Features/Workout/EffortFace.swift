@@ -15,7 +15,7 @@ struct EffortFace: View {
                 .fill(intensidade == nil ? Theme.Colors.borderStrong : Theme.Colors.primary)
             FaceFeatures(intensidade: nivel)
                 .stroke(
-                    Theme.Colors.onPrimary,
+                    intensidade == nil ? Theme.Colors.text : Theme.Colors.onPrimary,
                     style: StrokeStyle(lineWidth: tamanho * 0.07, lineCap: .round, lineJoin: .round)
                 )
         }

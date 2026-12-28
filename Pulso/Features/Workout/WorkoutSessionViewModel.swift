@@ -123,8 +123,10 @@ final class WorkoutSessionViewModel {
     func anotarEsforco(_ rpe: Int) async {
         guard let sessaoAtual = sessao, var serie = serieRecente else { return }
         serie.rpe = serie.rpe == rpe ? nil : rpe
-        if let atualizada = try? await repository.logSerie(serie, in: sessaoAtual.id) {
-            sessao = atualizada
+        guard (try? await repository.logSerie(serie, in: sessaoAtual.id)) != nil else { return }
+        // Só o esforço: a sessão pode ter ganhado outra série enquanto salvava.
+        if let indice = sessao?.registros.firstIndex(where: { $0.id == serie.id }) {
+            sessao?.registros[indice].rpe = serie.rpe
         }
     }
 
@@ -137,7 +139,8 @@ final class WorkoutSessionViewModel {
         do {
             sessao = try await repository.logSerie(registro, in: sessaoAtual.id)
             serieRecenteId = registro.id
-            restEndsAt = Date().addingTimeInterval(TimeInterval(restTotal(for: exercicio)))
+            // Depois da última série não há o que esperar.
+            restEndsAt = treinoConcluido ? nil : Date().addingTimeInterval(TimeInterval(restTotal(for: exercicio)))
         } catch {
             estado = .erro(String(localized: "Não foi possível salvar a série. Tente de novo."))
         }

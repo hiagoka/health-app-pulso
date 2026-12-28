@@ -11,6 +11,7 @@ struct WorkoutSessionView: View {
     private let onPlanoAtualizado: (Plano) -> Void
     private let onConcluido: (Treino, SessaoTreino) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppContainer.self) private var container
 
     init(
@@ -80,10 +81,10 @@ struct WorkoutSessionView: View {
                         frase(atual)
                         if let terminaEm = viewModel.restEndsAt {
                             descanso(atual, terminaEm: terminaEm)
-                                .transition(.scale(scale: 0.94).combined(with: .opacity))
+                                .transition(troca)
                         } else {
                             exercicioAtual(atual)
-                                .transition(.scale(scale: 0.94).combined(with: .opacity))
+                                .transition(troca)
                         }
                     }
                     detalhes(atual)
@@ -106,6 +107,10 @@ struct WorkoutSessionView: View {
         .sensoryFeedback(.success, trigger: viewModel.seriesFeitas)
         .sensoryFeedback(.impact(weight: .heavy), trigger: descansosTerminados)
         .task(id: viewModel.restEndsAt) { await esperarDescanso() }
+    }
+
+    private var troca: AnyTransition {
+        reduceMotion ? .opacity : .scale(scale: 0.94).combined(with: .opacity)
     }
 
     // MARK: Header
@@ -132,13 +137,15 @@ struct WorkoutSessionView: View {
                     .foregroundStyle(Theme.Colors.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                    .accessibilityLabel("Tempo de treino")
+                    .accessibilityValue(viewModel.elapsed(at: context.date).cronometroDisplay)
             }
-            .accessibilityLabel("Tempo de treino")
             .layoutPriority(1)
 
             Group {
-                // Com tudo feito, quem conclui é o botão do rodapé.
-                if !viewModel.treinoConcluido {
+                // Sem nenhuma série não há o que finalizar, e com tudo feito
+                // quem conclui é o botão do rodapé.
+                if viewModel.seriesFeitas > 0, !viewModel.treinoConcluido {
                     Button(action: concluir) {
                         Text("Finalizar")
                             .font(Theme.Typography.subheadline)
@@ -158,6 +165,8 @@ struct WorkoutSessionView: View {
         .padding(.horizontal, Theme.Spacing.lg)
         .padding(.vertical, Theme.Spacing.sm)
         .background(Theme.Colors.background)
+        // Três itens numa linha: acima disso, "Finalizar" não cabe.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     private var progresso: some View {
@@ -165,8 +174,7 @@ struct WorkoutSessionView: View {
             fracoes: viewModel.exercicios.map { exercicio in
                 Double(viewModel.registros(for: exercicio).count) / Double(max(exercicio.series, 1))
             },
-            // Com tudo feito não há descanso, mesmo com o relógio da última série rodando.
-            descansando: viewModel.restEndsAt != nil && !viewModel.treinoConcluido
+            descansando: viewModel.restEndsAt != nil
         )
             .accessibilityElement()
             .accessibilityHidden(false)
@@ -236,6 +244,7 @@ struct WorkoutSessionView: View {
         try? await Task.sleep(for: .seconds(max(0, terminaEm.timeIntervalSinceNow)))
         guard !Task.isCancelled else { return }
         descansosTerminados += 1
+        AccessibilityNotification.Announcement(String(localized: "Descanso terminado")).post()
         viewModel.pularDescanso()
     }
 
@@ -250,7 +259,7 @@ struct WorkoutSessionView: View {
                 withAnimation(.snappy) { mostrandoDetalhes.toggle() }
             } label: {
                 HStack(spacing: Theme.Spacing.sm) {
-                    Text(proximo.map { "A seguir: \($0.nome)" } ?? "Último exercício")
+                    Text(proximo.map { String(localized: "A seguir: \($0.nome)") } ?? String(localized: "Último exercício"))
                         .font(Theme.Typography.subtitle)
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)

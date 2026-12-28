@@ -1,6 +1,8 @@
 import SwiftUI
+import UIKit
 
-/// Um número grande da série. Tocar abre o teclado para corrigir.
+/// Um número grande da série. Tocar abre o teclado com o valor selecionado,
+/// para o que for digitado substituir o que já estava preenchido.
 struct SetNumberField: View {
     @Binding var texto: String
     let rotulo: LocalizedStringKey
@@ -29,6 +31,11 @@ struct SetNumberField: View {
         .frame(maxWidth: .infinity)
         .background(Theme.Colors.onPrimary.opacity(0.1), in: RoundedRectangle(cornerRadius: Theme.Radius.lg))
         .contentShape(Rectangle())
+        .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { aviso in
+            guard let campo = aviso.object as? UITextField else { return }
+            // O SwiftUI ainda posiciona o cursor depois deste aviso.
+            Task { @MainActor in campo.selectAll(nil) }
+        }
     }
 }
 
