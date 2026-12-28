@@ -77,10 +77,10 @@ function deps(aiClient: FakeAiClient, seed = premium, extra: { maxRetries?: numb
   };
 }
 
-Deno.test('handleAdjustPlan — sem x-pulso-user-id devolve 400 sem chamar a IA', async () => {
+Deno.test('handleAdjustPlan — sem login devolve 401 sem chamar a IA', async () => {
   const ai = new FakeAiClient([leve]);
   const result = await handleAdjustPlan(requestBody(), null, deps(ai));
-  assertEquals(result.status, 400);
+  assertEquals(result.status, 401);
   assertEquals(ai.callCount, 0);
 });
 

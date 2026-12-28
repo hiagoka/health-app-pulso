@@ -1,3 +1,4 @@
+import { UNAUTHENTICATED_ERROR } from '../_shared/auth.ts';
 import { z } from 'zod';
 
 /**
@@ -39,6 +40,7 @@ export type UpsertWorkoutSession = (
 export type SyncResult =
   | { status: 200; body: { synced: true } }
   | { status: 400; body: { error: string } }
+  | { status: 401; body: { error: string } }
   | { status: 403; body: { error: string } }
   | { status: 502; body: { error: string } };
 
@@ -47,8 +49,8 @@ export type SyncResult =
  * via `deps.upsert`. `index.ts` é a única camada que conhece `Deno.serve`.
  *
  * 400 quando o payload não bate com o schema (o outbox local não deveria
- * mandar isso, mas o servidor nunca confia cegamente no cliente) ou falta o
- * header `x-pulso-user-id`. 403 quando o treino já é de outro usuário. 502 quando
+ * mandar isso, mas o servidor nunca confia cegamente no cliente). 401 sem login
+ * válido. 403 quando o treino já é de outro usuário. 502 quando
  * o payload é válido mas a gravação falha (rede/Postgres) — o outbox local
  * mantém o item pendente e tenta de novo depois, então isso não perde dado,
  * só adia.
@@ -59,7 +61,7 @@ export async function handleSyncWorkoutLogs(
   deps: { upsert: UpsertWorkoutSession },
 ): Promise<SyncResult> {
   if (!userId) {
-    return { status: 400, body: { error: 'Header x-pulso-user-id ausente.' } };
+    return { status: 401, body: { error: UNAUTHENTICATED_ERROR } };
   }
 
   const parsed = SessaoTreinoSchema.safeParse(rawBody);

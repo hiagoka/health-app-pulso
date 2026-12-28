@@ -1,3 +1,4 @@
+import { UNAUTHENTICATED_ERROR } from '../_shared/auth.ts';
 import { parseWithResult } from '../generate-plan/domain/result.ts';
 import { AdjustRequestSchema } from './domain/adjustRequest.ts';
 import {
@@ -43,6 +44,7 @@ export interface AdjustPlanResponseBody {
 export type AdjustPlanResult =
   | { status: 200; body: AdjustPlanResponseBody }
   | { status: 400; body: { error: string } }
+  | { status: 401; body: { error: string } }
   | { status: 403; body: { error: string } };
 
 /** Cabeçalho espelhando `meta.fallbackUsed`, exposto via CORS em index.ts. */
@@ -60,7 +62,7 @@ export async function handleAdjustPlan(
 
   const start = clock();
 
-  function reject(status: 400 | 403, error: string, logReason: string): AdjustPlanResult {
+  function reject(status: 400 | 401 | 403, error: string, logReason: string): AdjustPlanResult {
     logInvocation({
       event: 'adjust_plan_invocation',
       latencyMs: Math.round(clock() - start),
@@ -73,7 +75,7 @@ export async function handleAdjustPlan(
   }
 
   if (!userId) {
-    return reject(400, 'Header x-pulso-user-id ausente.', 'header x-pulso-user-id ausente');
+    return reject(401, UNAUTHENTICATED_ERROR, 'login ausente ou inválido');
   }
 
   const requestResult = parseWithResult(AdjustRequestSchema, rawBody);

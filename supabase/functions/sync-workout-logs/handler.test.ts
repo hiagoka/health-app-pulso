@@ -93,7 +93,7 @@ Deno.test('upsert que falha devolve 502 com a mensagem', async () => {
   }
 });
 
-Deno.test('sem x-pulso-user-id devolve 400 e não chama upsert', async () => {
+Deno.test('sem login devolve 401 e não chama upsert', async () => {
   for (const semUsuario of [null, '']) {
     let chamou = false;
     const result = await handleSyncWorkoutLogs(sessaoValida, semUsuario, {
@@ -102,7 +102,7 @@ Deno.test('sem x-pulso-user-id devolve 400 e não chama upsert', async () => {
         return Promise.resolve('saved');
       },
     });
-    assertEquals(result.status, 400);
+    assertEquals(result.status, 401);
     assertEquals(chamou, false);
   }
 });

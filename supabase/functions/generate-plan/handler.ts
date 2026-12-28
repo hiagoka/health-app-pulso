@@ -1,3 +1,4 @@
+import { UNAUTHENTICATED_ERROR } from '../_shared/auth.ts';
 import { OnboardingSchema } from './domain/onboarding.ts';
 import { parseWithResult } from './domain/result.ts';
 import { parseAiPlan } from './domain/aiPlanResponse.ts';
@@ -69,6 +70,7 @@ export interface GeneratePlanResponseBody {
 export type GeneratePlanResult =
   | { status: 200; body: GeneratePlanResponseBody }
   | { status: 400; body: { error: string } }
+  | { status: 401; body: { error: string } }
   | { status: 403; body: { error: string } };
 
 /** Cabeçalho espelhando `meta.fallbackUsed`, exposto via CORS em index.ts. */
@@ -93,9 +95,9 @@ export async function handleGeneratePlan(
       retries: 0,
       fallbackUsed: false,
       success: false,
-      errorReason: 'header x-pulso-user-id ausente',
+      errorReason: 'login ausente ou inválido',
     });
-    return { status: 400, body: { error: 'Header x-pulso-user-id ausente.' } };
+    return { status: 401, body: { error: UNAUTHENTICATED_ERROR } };
   }
 
   const onboardingResult = parseWithResult(OnboardingSchema, rawBody);

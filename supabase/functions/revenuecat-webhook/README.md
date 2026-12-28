@@ -39,8 +39,8 @@ Sem isso configurado dos dois lados com o mesmo valor, todo evento recebe 401.
 | `TEST`, ou qualquer evento de um `entitlement_id` diferente de `premium`                                                                                       | reconhecido (200), nada é gravado                                                                                                             |
 | Qualquer outro tipo (`INVOICE_ISSUANCE`, `EXPERIMENT_ENROLLMENT`, tipos novos que a RevenueCat adicionar...)                                                   | reconhecido (200), ignorado                                                                                                                   |
 
-`user_id` gravado é sempre o `app_user_id` do evento — hoje, o ID anônimo gerado pelo app e
-persistido no Keychain (ver `AppUserID.swift`), já que ainda não existe Supabase Auth.
+`user_id` gravado é sempre o `app_user_id` do evento — o id do usuário no Supabase Auth, que o app
+passa para a RevenueCat com `Purchases.logIn` (ver `SupabaseIdentityService.swift`).
 
 ## Testes
 

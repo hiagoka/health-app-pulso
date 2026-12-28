@@ -1,5 +1,6 @@
 import { handleSyncWorkoutLogs } from './handler.ts';
 import { createUpsertWorkoutSession } from './supabaseAdmin.ts';
+import { getUserId } from '../_shared/auth.ts';
 
 /**
  * Edge Function `sync-workout-logs`.
@@ -7,14 +8,13 @@ import { createUpsertWorkoutSession } from './supabaseAdmin.ts';
  * Recebe uma `SessaoTreino` do outbox local (ver Data/Sync no app) e grava
  * (upsert idempotente por id) na tabela `workout_sessions`.
  *
- * O header `x-pulso-user-id` identifica o dono do treino, igual ao
- * `generate-plan`.
+ * O dono do treino vem do JWT, igual ao `generate-plan` (ver
+ * `../_shared/auth.ts`).
  */
 
 const CORS_HEADERS: Record<string, string> = {
   'access-control-allow-origin': '*',
-  'access-control-allow-headers':
-    'authorization, x-client-info, apikey, content-type, x-pulso-user-id',
+  'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type',
   'access-control-allow-methods': 'POST, OPTIONS',
 };
 
@@ -42,7 +42,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(400, { error: 'Body precisa ser um JSON válido.' });
   }
 
-  const userId = req.headers.get('x-pulso-user-id');
+  const userId = await getUserId(req);
   const result = await handleSyncWorkoutLogs(rawBody, userId, { upsert: upsertWorkoutSession });
   return jsonResponse(result.status, result.body);
 });
