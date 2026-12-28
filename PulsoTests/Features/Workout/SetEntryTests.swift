@@ -10,10 +10,20 @@ struct SetEntryTests {
         )
     }
 
-    @Test func comecaComACargaAlvoESemRepeticoes() {
+    @Test func comecaComACargaEOComecoDoAlvo() {
         let entrada = SetEntry(exercicio: exercicio(cargaAlvoKg: 42.5))
         #expect(entrada.cargaKg == 42.5)
-        #expect(entrada.repeticoes == nil)
+        #expect(entrada.repeticoes == 8)
+        #expect(entrada.rpe == nil)
+    }
+
+    @Test func repeteASerieAnterior() {
+        let anterior = RegistroSerie(
+            id: "r", exercicioId: "1", numero: 1, cargaKg: 45, repeticoes: 9, rpe: 8, completedAt: .now
+        )
+        let entrada = SetEntry(exercicio: exercicio(), anterior: anterior)
+        #expect(entrada.cargaKg == 45)
+        #expect(entrada.repeticoes == 9)
         #expect(entrada.rpe == nil)
     }
 
@@ -48,13 +58,13 @@ struct SetEntryTests {
     @Test(arguments: [("8-10", 8), ("30-45s", 30), ("12", 12), ("até a falha", 1)])
     func primeiroToqueTrazOComecoDoAlvo(repsAlvo: String, esperado: Int) {
         var entrada = SetEntry(exercicio: exercicio(repsAlvo: repsAlvo))
+        entrada.repeticoesText = ""
         entrada.aumentarRepeticoes()
         #expect(entrada.repeticoes == esperado)
     }
 
     @Test func passoEmSegundosEDeCinco() {
         var entrada = SetEntry(exercicio: exercicio(repsAlvo: "30-45s"))
-        entrada.aumentarRepeticoes()
         entrada.aumentarRepeticoes()
         #expect(entrada.repeticoes == 35)
     }
@@ -64,13 +74,5 @@ struct SetEntryTests {
         entrada.diminuirRepeticoes()
         entrada.diminuirRepeticoes()
         #expect(entrada.repeticoes == 1)
-    }
-
-    @Test func tocarDeNovoNoRPELimpa() {
-        var entrada = SetEntry(exercicio: exercicio())
-        entrada.alternarRPE(8)
-        #expect(entrada.rpe == 8)
-        entrada.alternarRPE(8)
-        #expect(entrada.rpe == nil)
     }
 }

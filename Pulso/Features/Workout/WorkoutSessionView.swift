@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Tela do treino do dia: cronômetro, progresso, a série atual em destaque, o
-/// que já foi feito, os próximos exercícios e o descanso no rodapé.
+/// Tela do treino do dia: cronômetro, progresso e a série atual em
+/// destaque. O resto do treino fica recolhido, e o descanso no rodapé.
 struct WorkoutSessionView: View {
     @State private var viewModel: WorkoutSessionViewModel
     @State private var exercicioParaTrocar: Exercicio?
+    @State private var mostrandoDetalhes = false
     private let onPlanoAtualizado: (Plano) -> Void
     private let onConcluido: (Treino, SessaoTreino) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -74,10 +75,10 @@ struct WorkoutSessionView: View {
                 progresso
                 if let atual = viewModel.exercicioAtual {
                     exercicioAtual(atual)
+                    detalhes(atual)
                 } else {
                     tudoFeito
                 }
-                outrosExercicios
             }
             .padding(.horizontal, Theme.Spacing.lg)
             .padding(.bottom, Theme.Spacing.lg)
@@ -123,12 +124,11 @@ struct WorkoutSessionView: View {
                     Button(action: concluir) {
                         Text("Finalizar")
                             .font(Theme.Typography.subheadline)
-                            .foregroundStyle(Theme.Colors.text)
+                            .foregroundStyle(Theme.Colors.textMuted)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
-                            .padding(.horizontal, Theme.Spacing.md)
                             .frame(height: 44)
-                            .background(Theme.Colors.surface, in: Capsule())
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(PressableButtonStyle())
                 } else {
@@ -143,12 +143,10 @@ struct WorkoutSessionView: View {
     }
 
     private var progresso: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            Text("\(viewModel.treino.foco) · \(viewModel.seriesFeitas) de \(viewModel.totalSeries) séries")
-                .font(Theme.Typography.subtitle)
-                .foregroundStyle(Theme.Colors.textMuted)
-            WorkoutPulse(status: viewModel.exercicios.map { viewModel.status(for: $0) })
-        }
+        WorkoutPulse(status: viewModel.exercicios.map { viewModel.status(for: $0) })
+            .accessibilityElement()
+            .accessibilityHidden(false)
+            .accessibilityLabel("\(viewModel.seriesFeitas) de \(viewModel.totalSeries) séries feitas")
     }
 
     // MARK: Exercício atual
@@ -156,36 +154,57 @@ struct WorkoutSessionView: View {
     private func exercicioAtual(_ exercicio: Exercicio) -> some View {
         let registros = viewModel.registros(for: exercicio)
         let numero = registros.count + 1
+        return SetEntryCard(exercicio: exercicio, numero: numero, anterior: registros.last) { kg, reps, rpe in
+            Task {
+                await viewModel.logSerie(
+                    exercicio: exercicio, numero: numero, cargaKg: kg, repeticoes: reps, rpe: rpe
+                )
+            }
+        }
+        // Cada série começa com um cartão novo.
+        .id("\(exercicio.id)-\(numero)")
+    }
+
+    // MARK: Detalhes
+
+    /// Uma linha com o que vem depois; o resto do treino só aparece ao tocar.
+    private func detalhes(_ atual: Exercicio) -> some View {
+        let registros = viewModel.registros(for: atual)
+        let proximo = viewModel.exercicios.first { viewModel.status(for: $0) == .pendente }
         return VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
-            VStack(spacing: Theme.Spacing.sm) {
-                SetEntryCard(
-                    exercicio: exercicio,
-                    posicao: posicao(exercicio),
-                    totalExercicios: viewModel.exercicios.count,
-                    numero: numero
-                ) { kg, reps, rpe in
-                    Task {
-                        await viewModel.logSerie(
-                            exercicio: exercicio, numero: numero, cargaKg: kg, repeticoes: reps, rpe: rpe
+            Button {
+                withAnimation(.snappy) { mostrandoDetalhes.toggle() }
+            } label: {
+                HStack(spacing: Theme.Spacing.sm) {
+                    Text(proximo.map { "A seguir: \($0.nome)" } ?? "Último exercício")
+                        .font(Theme.Typography.subtitle)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 14, weight: .semibold))
+                        .rotationEffect(.degrees(mostrandoDetalhes ? 180 : 0))
+                }
+                .foregroundStyle(Theme.Colors.textMuted)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityHint(mostrandoDetalhes ? "Esconde os detalhes do treino" : "Mostra os detalhes do treino")
+
+            if mostrandoDetalhes {
+                // Só dá pra trocar antes da primeira série: depois, o histórico
+                // do exercício ficaria pela metade.
+                if registros.isEmpty { trocar(atual) }
+                if !registros.isEmpty {
+                    WorkoutSection(titulo: "SÉRIES FEITAS", itens: registros) { registro in
+                        WorkoutRow(
+                            marca: .feito,
+                            titulo: "\(registro.cargaDisplay) × \(atual.feitoDisplay(registro))",
+                            valor: registro.rpe.map { "RPE \($0)" }
                         )
                     }
                 }
-                // Cada série começa com um cartão novo.
-                .id("\(exercicio.id)-\(numero)")
-
-                // Só dá pra trocar antes da primeira série: depois, o histórico
-                // do exercício ficaria pela metade.
-                if registros.isEmpty { trocar(exercicio) }
-            }
-
-            if !registros.isEmpty {
-                WorkoutSection(titulo: "SÉRIES FEITAS", itens: registros) { registro in
-                    WorkoutRow(
-                        marca: .feito,
-                        titulo: "\(registro.cargaDisplay) × \(exercicio.feitoDisplay(registro))",
-                        valor: registro.rpe.map { "RPE \($0)" }
-                    )
-                }
+                outrosExercicios
             }
         }
     }
