@@ -7,7 +7,9 @@ struct PlanFlowView: View {
     private let workoutRepository: any WorkoutSessionRepository
     private let entitlementService: any EntitlementService
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var plano: Plano
+    @State private var semanaViewModel: PlanWeekViewModel
     @State private var path: [WorkoutRoute] = []
     @State private var mostrandoAjuste = false
 
@@ -18,6 +20,7 @@ struct PlanFlowView: View {
         entitlementService: any EntitlementService
     ) {
         _plano = State(initialValue: plano)
+        _semanaViewModel = State(initialValue: PlanWeekViewModel(workoutRepository: workoutRepository))
         self.planRepository = planRepository
         self.workoutRepository = workoutRepository
         self.entitlementService = entitlementService
@@ -25,18 +28,21 @@ struct PlanFlowView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            PlanWeekView(plano: plano) { treino in
-                path.append(.session(treino))
-            }
-            .safeAreaInset(edge: .bottom) {
-                PrimaryButton(title: "Ajustar plano", variant: .secondary) {
-                    mostrandoAjuste = true
+            Group {
+                if let semana = semanaViewModel.semana {
+                    PlanWeekView(
+                        plano: plano,
+                        semana: semana,
+                        entitlementService: entitlementService,
+                        onComecarTreino: { path.append(.session($0)) },
+                        onAjustar: { mostrandoAjuste = true }
+                    )
+                } else {
+                    Theme.Colors.background.ignoresSafeArea()
                 }
-                .requiresPremium(feature: .ajustarPlano, entitlement: entitlementService)
-                .padding(.horizontal, Theme.Spacing.lg)
-                .padding(.vertical, Theme.Spacing.sm)
-                .background(Theme.Colors.background)
             }
+            // Ao abrir e ao voltar de um treino.
+            .onAppear { recarregarSemana() }
             .navigationDestination(for: WorkoutRoute.self) { route in
                 switch route {
                 case .session(let treino):
@@ -54,6 +60,11 @@ struct PlanFlowView: View {
                 }
             }
         }
+        .onChange(of: plano) { recarregarSemana() }
+        // A semana pode ter virado com o app em segundo plano.
+        .onChange(of: scenePhase) { _, fase in
+            if fase == .active { recarregarSemana() }
+        }
         .sheet(isPresented: $mostrandoAjuste) {
             PlanAdjustmentView(
                 plano: plano,
@@ -63,6 +74,10 @@ struct PlanFlowView: View {
                 plano = ajustado
             }
         }
+    }
+
+    private func recarregarSemana() {
+        Task { await semanaViewModel.carregar(plano: plano) }
     }
 }
 
