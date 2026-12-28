@@ -1,36 +1,36 @@
 # Proposta de segurança do backend
 
-O item 2 (`workout_sessions`) já está implementado, menos a parte que depende do Auth. O resto é só
-proposta. Os itens marcados como **Decisão** dependem do usuário.
+Os itens 1 (identidade) e 2 (`workout_sessions`) já estão implementados. O resto é só proposta. Os itens marcados como **Decisão** dependem do usuário.
 
 ## Resumo
 
 | Problema | Risco hoje | Proposta |
 | --- | --- | --- |
-| `x-pulso-user-id` pode ser forjado | Inventar um id novo a cada chamada dá gerações de IA ilimitadas. Quem descobrir o id de um assinante usa o premium dele | Supabase Auth anônimo, com o id lido do JWT |
+| `x-pulso-user-id` pode ser forjado (resolvido) | Inventar um id novo a cada chamada dá gerações de IA ilimitadas. Quem descobrir o id de um assinante usa o premium dele | Supabase Auth anônimo, com o id lido do JWT |
 | `workout_sessions` sem RLS e sem dono (resolvido) | Se a tabela estiver exposta na API, a chave pública do app basta para ler, alterar ou apagar treinos de todos | Ligar RLS já, depois adicionar `user_id` |
 | `expires_at` nunca é verificado | Se o evento `EXPIRATION` se perder, o premium dura para sempre | Checar a data no gateway, com folga |
 | `TRANSFER` é rejeitado | Quem restaura a compra em outro id fica sem premium no servidor, e o id antigo continua premium | Tratar o evento à parte e consultar a RevenueCat |
 
 ## 1. Identidade
 
-O header é aceito sem prova nenhuma por `generate-plan`, `adjust-plan` e `substitute-exercise`.
-Adivinhar o id de outra pessoa é difícil, porque é um UUID aleatório. O abuso fácil é inventar ids.
+Feito, com login anônimo do Supabase Auth:
 
-Proposta:
-
-1. Ligar o login anônimo do Supabase Auth. O app cria a sessão na primeira abertura, sem tela nova.
-2. As functions passam a exigir o JWT, validam a assinatura e usam o `sub` como id do usuário. O
-   header deixa de ser lido.
+1. O app cria a identidade sozinho na primeira abertura, sem tela (`SupabaseIdentityService.swift`).
+   A sessão fica no Keychain e sobrevive à reinstalação.
+2. As functions conferem o JWT e usam o `sub` como id (`_shared/auth.ts`). O header
+   `x-pulso-user-id` não existe mais. Não houve transição, porque o app ainda não foi publicado.
 3. O app chama `Purchases.logIn` com o mesmo id, para os webhooks chegarem com ele.
-4. Transição: aceitar header e JWT por um período curto e depois remover o header.
 
-O login anônimo sozinho não impede criar várias contas. Para isso, somar limite de criação por IP e,
-se necessário, App Attest, que prova que a chamada veio do app em um aparelho real.
+Ao publicar, ligar "Allow anonymous sign-ins" no painel do Supabase. O `config.toml` só vale para o
+ambiente local.
 
-**Decisão:** usar login anônimo ou exigir Sign in with Apple. O anônimo não atrapalha o onboarding,
-mas perder a sessão significa perder o histórico do servidor. O módulo `Auth` faz parte do
-`supabase-swift` que já usamos, mas seria um produto novo no `project.yml`.
+O que continua em aberto:
+
+- Dá para criar várias contas anônimas e ganhar uma geração grátis em cada. O Supabase limita a
+  criação por IP (`auth.rate_limit.anonymous_users`). O passo seguinte é o App Attest, que prova que a
+  chamada veio do app em um aparelho real.
+- Quem perde a sessão, por exemplo ao trocar de celular, perde o histórico do servidor. A saída é
+  oferecer Sign in with Apple como forma opcional de guardar a conta.
 
 ## 2. workout_sessions
 
@@ -41,9 +41,8 @@ Feito, nas migrations `20261229120000` e `20261229120100`:
 3. Um trigger recusa trocar o dono de um treino. A function responde 403.
 4. Linhas antigas ficam sem dono até o app reenviá-las. Nada é apagado.
 
-Falta, porque depende do Auth: hoje o `user_id` vem do header `x-pulso-user-id`, que pode ser forjado.
-Com o Auth, ele passa a vir do JWT. Se o app for ler a tabela, criar também um índice por `user_id` e
-a política `user_id = auth.uid()`.
+O `user_id` vem do JWT. Se o app for ler a tabela, criar um índice por `user_id` e a política
+`user_id = auth.uid()::text`.
 
 ## 3. expires_at
 
@@ -90,7 +89,7 @@ o estado atual resolve os dois casos.
 1. RLS e dono em `workout_sessions`. Feito.
 2. `TRANSFER` e carência de `BILLING_ISSUE` no webhook.
 3. Checagem de `expires_at`, só depois do item 2, para não cortar assinantes válidos.
-4. Auth anônimo e fim do header, com o `user_id` de `workout_sessions` vindo do JWT.
+4. Auth anônimo e fim do header. Feito.
 
 ## Fontes
 
