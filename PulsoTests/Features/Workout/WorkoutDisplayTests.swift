@@ -20,10 +20,6 @@ struct WorkoutDisplayTests {
         #expect([registro(kg: 45), registro(kg: 40)].faixaCargaDisplay == "40 a 45 kg")
     }
 
-    @Test func rpeMedioIgnoraSeriesSemRPE() {
-        #expect([registro(kg: 40)].rpeMedioDisplay == nil)
-        #expect([registro(kg: 40, rpe: 7), registro(kg: 40), registro(kg: 40, rpe: 9)].rpeMedioDisplay == "8")
-    }
 
     @Test func cronometroUsaMinutosESegundos() {
         #expect(TimeInterval(90).cronometroDisplay == "01:30")

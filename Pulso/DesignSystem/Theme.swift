@@ -84,6 +84,9 @@ enum Theme {
     /// prancha de identidade já associa aos text styles do SwiftUI.
     /// `Font.custom` com tamanho relativo a `.body` respeita Dynamic Type.
     enum Typography {
+        /// Unbounded 84/800. O número do pôster de fim de treino.
+        static let poster = Font.custom(FontFamily.display, size: 84, relativeTo: .largeTitle)
+            .weight(.heavy)
         /// Instrument Sans 19/600. Números de uma escala para tocar.
         static let scale = Font.custom(FontFamily.body, size: 19, relativeTo: .title3)
             .weight(.semibold)

@@ -31,14 +31,6 @@ extension Collection where Element == RegistroSerie {
         if menor == maior { return "\(maior.formatted()) kg" }
         return String(localized: "\(menor.formatted()) a \(maior.formatted()) kg")
     }
-
-    /// Média do RPE com uma casa, ou `nil` se nenhuma série tem RPE.
-    var rpeMedioDisplay: String? {
-        let valores = compactMap(\.rpe)
-        guard !valores.isEmpty else { return nil }
-        let media = Double(valores.reduce(0, +)) / Double(valores.count)
-        return media.formatted(.number.precision(.fractionLength(0...1)))
-    }
 }
 
 extension TimeInterval {

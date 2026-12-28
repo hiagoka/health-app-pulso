@@ -54,7 +54,7 @@ struct PlanFlowView: View {
                         path.append(.summary(treino, sessao))
                     }
                 case .summary(let treino, let sessao):
-                    WorkoutSummaryView(treino: treino, sessao: sessao) {
+                    WorkoutSummaryView(treino: treino, sessao: sessao, repository: workoutRepository) {
                         path.removeAll()
                     }
                 }

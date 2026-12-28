@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// Linha compacta do treino: um número ou um visto, o título com um detalhe
+/// Linha compacta do treino: um número, um visto ou um troféu, o título com um detalhe
 /// embaixo e um valor à direita (embaixo de tudo, com letra muito grande).
 struct WorkoutRow: View {
     enum Marca: Equatable {
         case numero(Int)
         case feito
+        /// Feito, com a maior carga até hoje.
+        case recorde
     }
 
     let marca: Marca
@@ -38,7 +40,7 @@ struct WorkoutRow: View {
                 if let valor {
                     Text(valor)
                         .font(Theme.Typography.subheadline)
-                        .foregroundStyle(Theme.Colors.textMuted)
+                        .foregroundStyle(marca == .recorde ? Theme.Colors.energy : Theme.Colors.textMuted)
                 }
             }
         }
@@ -59,6 +61,11 @@ struct WorkoutRow: View {
                 .font(.system(size: 12, weight: .heavy))
                 .foregroundStyle(Theme.Colors.success)
                 .accessibilityLabel("Feito")
+        case .recorde:
+            Image(systemName: "trophy.fill")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(Theme.Colors.energy)
+                .accessibilityLabel("Recorde")
         }
     }
 }
@@ -66,6 +73,7 @@ struct WorkoutRow: View {
 #Preview {
     VStack(spacing: 0) {
         WorkoutRow(marca: .feito, titulo: "Supino reto", detalhe: "4 séries", valor: "40 a 42,5 kg")
+        WorkoutRow(marca: .recorde, titulo: "Crucifixo", detalhe: "3 séries", valor: "16 kg")
         WorkoutRow(marca: .numero(2), titulo: "Tríceps corda", detalhe: "3 × 10-12", valor: "15 kg")
     }
     .padding(Theme.Spacing.lg)
