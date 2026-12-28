@@ -58,11 +58,11 @@ struct SetEntryCard: View {
                 .onTapGesture { campo = .repeticoes }
             }
 
-            VStack(spacing: Theme.Spacing.xs) {
+            VStack(spacing: Theme.Spacing.md) {
                 PrimaryButton(title: tituloBotao, variant: .onPrimary, action: registrar)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                esforco
+                EffortPicker(valor: entrada.rpe) { entrada.alternarRPE($0) }
             }
         }
         .foregroundStyle(Theme.Colors.onPrimary)
@@ -81,21 +81,6 @@ struct SetEntryCard: View {
                 Spacer()
                 Button("Pronto") { campo = nil }
             }
-        }
-    }
-
-    /// O RPE é opcional, então fica num menu e não ocupa o cartão.
-    private var esforco: some View {
-        Menu {
-            Picker("Esforço de 1 a 10", selection: $entrada.rpe) {
-                Text("Não informar").tag(Int?.none)
-                ForEach(1...10, id: \.self) { Text("\($0)").tag(Int?.some($0)) }
-            }
-        } label: {
-            Text(entrada.rpe.map { "Esforço \($0) de 10" } ?? "Anotar esforço")
-                .font(Theme.Typography.subheadline)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
         }
     }
 

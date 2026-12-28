@@ -75,4 +75,13 @@ struct SetEntryTests {
         entrada.diminuirRepeticoes()
         #expect(entrada.repeticoes == 1)
     }
+
+    @Test func tocarDeNovoNoRPELimpa() {
+        var entrada = SetEntry(exercicio: exercicio())
+        entrada.alternarRPE(7)
+        entrada.alternarRPE(8)
+        #expect(entrada.rpe == 8)
+        entrada.alternarRPE(8)
+        #expect(entrada.rpe == nil)
+    }
 }
