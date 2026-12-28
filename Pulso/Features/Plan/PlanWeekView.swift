@@ -23,14 +23,17 @@ struct PlanWeekView: View {
                         treino: proximo,
                         emAndamento: semana.diaEmAndamento == proximo.diaIndex
                     ) { onComecarTreino(proximo) }
+                    .entrance(1)
 
                     VStack(alignment: .leading, spacing: 0) {
                         titulo("EXERCÍCIOS")
                         PlanExerciseList(exercicios: proximo.exercicios, limite: 3)
                             .id(proximo.diaIndex)
                     }
+                    .entrance(2)
                 } else {
                     semanaCompleta
+                        .entrance(1)
                 }
 
                 if !outros.isEmpty {
@@ -43,9 +46,11 @@ struct PlanWeekView: View {
                             ) { onComecarTreino(treino) }
                         }
                     }
+                    .entrance(3)
                 }
 
                 ajustar
+                    .entrance(4)
             }
             .padding(Theme.Spacing.lg)
         }

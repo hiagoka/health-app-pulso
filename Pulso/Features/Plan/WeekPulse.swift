@@ -1,23 +1,34 @@
 import SwiftUI
 
 /// Progresso da semana como linha de batimento: uma batida por treino, verde
-/// quando feito, na cor primária quando é o próximo.
+/// quando feito, na cor primária quando é o próximo. A linha se desenha ao
+/// abrir, e de novo na batida que muda de situação.
 struct WeekPulse: View {
     let dias: [Int]
     let semana: SemanaTreinos
 
+    @State private var abriu = false
+
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(dias, id: \.self) { dia in
+            ForEach(Array(dias.enumerated()), id: \.element) { indice, dia in
                 VStack(spacing: Theme.Spacing.xs) {
-                    PulseLine(beats: 1)
-                        .stroke(linha(dia), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                        .frame(height: 36)
+                    ZStack {
+                        BeatLine(cor: Theme.Colors.borderStrong)
+                        if let cor = destaque(dia) {
+                            DrawnBeat(cor: cor, atraso: atraso(dia, indice: indice))
+                                .id(semana.diasConcluidos.contains(dia))
+                        }
+                    }
+                    .frame(height: 36)
                     rotulo(dia)
                         .frame(height: 16)
                 }
             }
         }
+        .onAppear { abriu = true }
+        .animation(.bouncy, value: semana)
+        .sensoryFeedback(.success, trigger: semana.diasConcluidos.count) { antes, depois in depois > antes }
         .accessibilityHidden(true)
     }
 
@@ -27,6 +38,7 @@ struct WeekPulse: View {
             Image(systemName: "checkmark")
                 .font(.system(size: 12, weight: .heavy))
                 .foregroundStyle(Theme.Colors.success)
+                .transition(.scale.combined(with: .opacity))
         } else {
             Text("\(dia)")
                 .font(Theme.Typography.caption)
@@ -34,9 +46,43 @@ struct WeekPulse: View {
         }
     }
 
-    private func linha(_ dia: Int) -> Color {
+    /// Ao abrir, as batidas se desenham em sequência. Depois, a que acabou de
+    /// ser concluída vem na hora e a próxima logo em seguida.
+    private func atraso(_ dia: Int, indice: Int) -> Double {
+        guard abriu else { return 0.2 + Double(indice) * 0.35 }
+        return semana.diasConcluidos.contains(dia) ? 0 : 0.5
+    }
+
+    private func destaque(_ dia: Int) -> Color? {
         if semana.diasConcluidos.contains(dia) { return Theme.Colors.successFill }
-        return dia == semana.proximoDia ? Theme.Colors.primary : Theme.Colors.borderStrong
+        return dia == semana.proximoDia ? Theme.Colors.primary : nil
+    }
+}
+
+private struct BeatLine: View {
+    let cor: Color
+    var progresso: CGFloat = 1
+
+    var body: some View {
+        PulseLine(beats: 1)
+            .trim(from: 0, to: progresso)
+            .stroke(cor, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+    }
+}
+
+/// Batida que se desenha da esquerda para a direita quando aparece.
+private struct DrawnBeat: View {
+    let cor: Color
+    let atraso: Double
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var progresso: CGFloat = 0
+
+    var body: some View {
+        BeatLine(cor: cor, progresso: reduceMotion ? 1 : progresso)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 0.6).delay(atraso)) { progresso = 1 }
+            }
     }
 }
 
