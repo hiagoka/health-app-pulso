@@ -2,8 +2,11 @@ import Testing
 @testable import Pulso
 
 struct EffortLevelTests {
-    @Test func cadaNotaTemUmRostoDiferente() {
-        #expect(Set((1...10).map { EffortLevel(rpe: $0).rosto }).count == 10)
+    @Test func intensidadeSobeDeZeroAUm() {
+        let intensidades = (1...10).map { EffortLevel(rpe: $0).intensidade }
+        #expect(intensidades.first == 0)
+        #expect(intensidades.last == 1)
+        #expect(zip(intensidades, intensidades.dropFirst()).allSatisfy { $0 < $1 })
     }
 
     @Test(arguments: [(1, "Muito leve"), (4, "Leve"), (5, "Moderado"), (8, "Pesado"), (9, "Quase no limite"), (10, "Esforço máximo")])

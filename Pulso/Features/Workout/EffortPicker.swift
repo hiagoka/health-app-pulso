@@ -28,20 +28,15 @@ struct EffortPicker: View {
     /// Um rosto só, que muda com o número. Sem escolha, explica as pontas.
     private var nivel: some View {
         let nivel = valor.map(EffortLevel.init(rpe:))
-        return HStack(spacing: Theme.Spacing.sm) {
-            Text(verbatim: nivel?.rosto ?? "😶")
-                .font(Theme.Typography.largeTitle)
-                .fixedSize()
-                .opacity(nivel == nil ? 0.6 : 1)
-                .id(nivel?.rosto)
-                .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
+        return HStack(spacing: Theme.Spacing.md) {
+            EffortFace(intensidade: nivel?.intensidade)
             Text(nivel?.nome ?? String(localized: "Esforço: 1 leve, 10 máximo"))
                 .font(nivel == nil ? Theme.Typography.subheadline : Theme.Typography.label.weight(.semibold))
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                 .minimumScaleFactor(0.6)
         }
         .frame(minHeight: 44)
-        .animation(.bouncy(duration: 0.35), value: valor)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: valor)
         .accessibilityHidden(true)
     }
 

@@ -1,15 +1,14 @@
 import Foundation
 
-/// O rosto e a palavra de cada nota de esforço (RPE), de 1 a 10.
+/// A intensidade e a palavra de cada nota de esforço (RPE), de 1 a 10.
 struct EffortLevel: Equatable {
-    let rosto: String
+    /// De 0, na nota 1, a 1, na nota 10.
+    let intensidade: Double
     let nome: String
-
-    private static let rostos = ["😌", "🙂", "😊", "😄", "😅", "😮‍💨", "😤", "😣", "😫", "🥵"]
 
     init(rpe: Int) {
         let nota = min(10, max(1, rpe))
-        rosto = Self.rostos[nota - 1]
+        intensidade = Double(nota - 1) / 9
         nome = switch nota {
         case 1...2: String(localized: "Muito leve")
         case 3...4: String(localized: "Leve")
