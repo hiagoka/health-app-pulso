@@ -370,6 +370,12 @@ authorization_url_path = "/oauth/consent"
 # Allow dynamic client registration
 allow_dynamic_registration = false
 
+# Chamada pelos servidores da RevenueCat, que não têm um JWT do projeto: a
+# própria função confere o header Authorization. As outras seguem o padrão, que
+# exige JWT, e ainda conferem de quem ele é (functions/_shared/auth.ts).
+[functions.revenuecat-webhook]
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.
