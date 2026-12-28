@@ -118,7 +118,14 @@ export async function handleGeneratePlan(
   if (!isPremium && freeGenerationJaUsada) {
     // A resposta da primeira geração pode não ter chegado ao app: devolve o
     // mesmo plano, sem chamar a IA de novo.
-    const saved = await deps.entitlement.getFreePlan(userId);
+    let saved: TrainingPlan | null = null;
+    let readError: string | undefined;
+    try {
+      saved = await deps.entitlement.getFreePlan(userId);
+    } catch (error) {
+      // Sem conseguir ler, vale a regra de quem não tem plano guardado.
+      readError = error instanceof Error ? error.message : String(error);
+    }
     if (saved) {
       const latencyMs = Math.round(clock() - start);
       logInvocation({
@@ -141,7 +148,9 @@ export async function handleGeneratePlan(
       retries: 0,
       fallbackUsed: false,
       success: false,
-      errorReason: 'geração grátis já utilizada, usuário não é premium',
+      errorReason: readError === undefined
+        ? 'geração grátis já utilizada, usuário não é premium'
+        : `falha ao ler o plano grátis guardado: ${readError}`,
     });
     return {
       status: 403,

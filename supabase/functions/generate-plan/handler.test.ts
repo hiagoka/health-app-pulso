@@ -331,3 +331,20 @@ Deno.test('handleGeneratePlan — falha ao guardar entrega o plano e não gasta 
   assertEquals(aiClient.callCount, 2);
   assertEquals(entitlement.markedUsers, [userId]);
 });
+
+Deno.test('handleGeneratePlan — falha ao ler o plano guardado responde 403 sem chamar a IA', async () => {
+  const aiClient = new FakeAiClient([validRawAiPlan]);
+  const entitlement = new FakeEntitlementGateway({
+    [userId]: { isPremium: false, freeGenerationUsedAt: '2026-09-01T00:00:00.000Z' },
+  });
+  entitlement.failOnRead = true;
+
+  const result = await handleGeneratePlan(validOnboardingPayload, userId, {
+    aiClient,
+    entitlement,
+    clock: fakeClock(),
+  });
+
+  assertEquals(result.status, 403);
+  assertEquals(aiClient.callCount, 0);
+});

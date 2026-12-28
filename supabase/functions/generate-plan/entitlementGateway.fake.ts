@@ -11,6 +11,8 @@ export class FakeEntitlementGateway implements EntitlementGateway {
   private readonly marcados: string[] = [];
   /** Quando `true`, `saveFreePlan` rejeita sem gravar nada. */
   failOnSave = false;
+  /** Quando `true`, `getFreePlan` rejeita. */
+  failOnRead = false;
 
   constructor(seed: Record<string, EntitlementRecord> = {}) {
     for (const [userId, record] of Object.entries(seed)) {
@@ -28,6 +30,7 @@ export class FakeEntitlementGateway implements EntitlementGateway {
   }
 
   getFreePlan(userId: string): Promise<TrainingPlan | null> {
+    if (this.failOnRead) return Promise.reject(new Error('banco fora do ar'));
     return Promise.resolve(this.plans.get(userId) ?? null);
   }
 

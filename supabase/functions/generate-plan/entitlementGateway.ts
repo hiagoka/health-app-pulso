@@ -5,6 +5,9 @@ import { TrainingPlanSchema } from './domain/plan.ts';
 import type { TrainingPlan } from './domain/plan.ts';
 import type { EntitlementGateway, EntitlementRecord } from './handler.ts';
 
+/** Código do PostgREST para uma coluna que ele não conhece. */
+const COLUNA_INEXISTENTE = 'PGRST204';
+
 /**
  * Implementação real de `EntitlementGateway`, sobre a tabela `entitlements`
  * no Postgres. Usa a service role de propósito, pra ignorar a RLS da
@@ -65,14 +68,15 @@ export function createSupabaseEntitlementGateway(): EntitlementGateway {
       // is_premium fica de fora: numa linha já existente continua como está;
       // numa linha nova, cai no default da coluna (false), seguro porque só
       // chegamos aqui depois de já ter confirmado isPremium === false.
-      const { error } = await client()
+      const marca = { user_id: userId, free_generation_used_at: now, updated_at: now };
+      let { error } = await client()
         .from('entitlements')
-        .upsert({
-          user_id: userId,
-          free_plan: plan,
-          free_generation_used_at: now,
-          updated_at: now,
-        }, { onConflict: 'user_id' });
+        .upsert({ ...marca, free_plan: plan }, { onConflict: 'user_id' });
+      // Banco ainda sem a coluna free_plan: grava ao menos a marca de uso.
+      // Sem ela, um usuário free chamaria a IA sem limite.
+      if (error?.code === COLUNA_INEXISTENTE) {
+        ({ error } = await client().from('entitlements').upsert(marca, { onConflict: 'user_id' }));
+      }
       if (error) {
         throw new Error(error.message);
       }
