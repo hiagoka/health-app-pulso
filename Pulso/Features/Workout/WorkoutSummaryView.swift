@@ -52,8 +52,8 @@ struct WorkoutSummaryView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
             }
-            WorkoutPulse(status: exercicios.map { exercicio in
-                sessao.registros(para: exercicio.id).count >= exercicio.series ? .concluido : .pendente
+            WorkoutPulse(fracoes: exercicios.map { exercicio in
+                sessao.registros(para: exercicio.id).count >= exercicio.series ? 1 : 0
             })
         }
     }

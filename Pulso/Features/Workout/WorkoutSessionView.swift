@@ -157,10 +157,15 @@ struct WorkoutSessionView: View {
     }
 
     private var progresso: some View {
-        WorkoutProgressBar(fracoes: viewModel.exercicios.map { exercicio in
-            Double(viewModel.registros(for: exercicio).count) / Double(max(exercicio.series, 1))
-        })
+        WorkoutPulse(
+            fracoes: viewModel.exercicios.map { exercicio in
+                Double(viewModel.registros(for: exercicio).count) / Double(max(exercicio.series, 1))
+            },
+            // Com tudo feito não há descanso, mesmo com o relógio da última série rodando.
+            descansando: viewModel.restEndsAt != nil && !viewModel.treinoConcluido
+        )
             .accessibilityElement()
+            .accessibilityHidden(false)
             .accessibilityLabel("\(viewModel.seriesFeitas) de \(viewModel.totalSeries) séries feitas")
     }
 
@@ -201,7 +206,6 @@ struct WorkoutSessionView: View {
         let numero = viewModel.registros(for: exercicio).count + 1
         return RestCard(
             terminaEm: terminaEm,
-            total: viewModel.restTotal(for: exercicio),
             proxima: numero == 1
                 ? String(localized: "Depois: \(exercicio.nome)")
                 : String(localized: "Depois: série \(numero) de \(exercicio.nome)"),

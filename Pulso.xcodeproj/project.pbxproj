@@ -186,7 +186,6 @@
 		FA1BAEABC5B3E47C0969A813 /* MockOnboardingRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F371047D193E58C74FA9981 /* MockOnboardingRepository.swift */; };
 		FCAD69B738685A894F8B9C4C /* NetworkSyncServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A049AFEC6202EFBDD521AB8F /* NetworkSyncServiceTests.swift */; };
 		FE82793356F8DA60300F3FAF /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADF49988038083BE41D3A17A /* Theme.swift */; };
-		FFF9F962994DD1AABFA64000 /* WorkoutProgressBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = C060829459ADBDEE2AD9574A /* WorkoutProgressBar.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -340,7 +339,6 @@
 		BA666802C8F4C4AF8D31D19F /* WorkoutSessionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSessionRepository.swift; sourceTree = "<group>"; };
 		BB7074903D45B20DED3CF8D2 /* RevenueCatEntitlementService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevenueCatEntitlementService.swift; sourceTree = "<group>"; };
 		BB7D38D6BFE24B3C579D85DD /* WorkoutSyncRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSyncRemoteDataSource.swift; sourceTree = "<group>"; };
-		C060829459ADBDEE2AD9574A /* WorkoutProgressBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutProgressBar.swift; sourceTree = "<group>"; };
 		C406BCD8451C88D624E96166 /* SubstituteExerciseRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubstituteExerciseRemoteDataSource.swift; sourceTree = "<group>"; };
 		C5508FEA5E3AF3205EF23CD3 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		C6D4CDC70BB4261A7FF15221 /* GeracaoPlanoResultado.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeracaoPlanoResultado.swift; sourceTree = "<group>"; };
@@ -772,7 +770,6 @@
 				E1C077A3BE1BD56FEBB09B4D /* SetNumberField.swift */,
 				3C46EC17A5BCFD8080B771FC /* WorkoutDisplay.swift */,
 				A293DDE0D8FB6D4D3E4BD461 /* WorkoutPreviewFixture.swift */,
-				C060829459ADBDEE2AD9574A /* WorkoutProgressBar.swift */,
 				934A40A67D17FE345C8D44B0 /* WorkoutPulse.swift */,
 				5C68E2818819CA2BEF7FB837 /* WorkoutRow.swift */,
 				B72B0B292C47A319129B7D26 /* WorkoutSection.swift */,
@@ -1125,7 +1122,6 @@
 				916F1DE9EE6D10F1A991E877 /* WorkoutDisplay.swift in Sources */,
 				7D8BB84161E56975BAC46279 /* WorkoutJSON.swift in Sources */,
 				AC91853529B8C7F66D846237 /* WorkoutPreviewFixture.swift in Sources */,
-				FFF9F962994DD1AABFA64000 /* WorkoutProgressBar.swift in Sources */,
 				0E171D537FA8CC05D338F958 /* WorkoutPulse.swift in Sources */,
 				59C6927EE189A746D0B627B2 /* WorkoutRow.swift in Sources */,
 				3EEA783E26252DC1D0D59AA4 /* WorkoutSection.swift in Sources */,
