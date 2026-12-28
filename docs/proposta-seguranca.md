@@ -1,6 +1,6 @@
 # Proposta de segurança do backend
 
-Os itens 1 (identidade) e 2 (`workout_sessions`) já estão implementados. O resto é só proposta. Os itens marcados como **Decisão** dependem do usuário.
+Os itens 1 (identidade), 2 (`workout_sessions`) e 3 (`expires_at`) já estão implementados. O resto é só proposta. Os itens marcados como **Decisão** dependem do usuário.
 
 ## Resumo
 
@@ -8,7 +8,7 @@ Os itens 1 (identidade) e 2 (`workout_sessions`) já estão implementados. O res
 | --- | --- | --- |
 | `x-pulso-user-id` pode ser forjado (resolvido) | Inventar um id novo a cada chamada dá gerações de IA ilimitadas. Quem descobrir o id de um assinante usa o premium dele | Supabase Auth anônimo, com o id lido do JWT |
 | `workout_sessions` sem RLS e sem dono (resolvido) | Se a tabela estiver exposta na API, a chave pública do app basta para ler, alterar ou apagar treinos de todos | Ligar RLS já, depois adicionar `user_id` |
-| `expires_at` nunca é verificado | Se o evento `EXPIRATION` se perder, o premium dura para sempre | Checar a data no gateway, com folga |
+| `expires_at` nunca é verificado (resolvido) | Se o evento `EXPIRATION` se perder, o premium dura para sempre | Checar a data no gateway, com folga |
 | `TRANSFER` é rejeitado | Quem restaura a compra em outro id fica sem premium no servidor, e o id antigo continua premium | Tratar o evento à parte e consultar a RevenueCat |
 
 ## 1. Identidade
@@ -46,20 +46,13 @@ O `user_id` vem do JWT. Se o app for ler a tabela, criar um índice por `user_id
 
 ## 3. expires_at
 
-Hoje o gateway lê só `is_premium`. A proposta é considerar premium quando `is_premium` for verdadeiro
-e `expires_at` for nulo ou ainda não tiver passado, contando uma folga. A regra fica em
-`entitlementGateway.ts`, que as três functions já usam.
+Feito, sem migration:
 
-Cuidados:
-
-- `expires_at` nulo precisa continuar valendo, porque a RevenueCat usa nulo em compras vitalícias.
-- `BILLING_ISSUE` traz `grace_period_expiration_at_ms`. Hoje gravamos só `expiration_at_ms`. No
-  exemplo da documentação ele já passou quando o evento é enviado, então checar a data sem tratar a
-  carência cortaria um assinante que ainda tem direito. Gravar a maior das duas datas.
-- A folga cobre o atraso do webhook de renovação. A RevenueCat tenta de novo até 5 vezes, em uma
-  janela de cerca de 80 minutos.
-
-**Decisão:** o tamanho da folga. Sugestão: 24 horas.
+- O gateway (`entitlementGateway.ts`, com a regra em `premium.ts`) considera premium quem tem
+  `is_premium` verdadeiro e `expires_at` nulo ou vencido há menos de 24 horas.
+- `expires_at` nulo continua valendo, porque a RevenueCat usa nulo em compras vitalícias.
+- O webhook grava o fim da carência de `BILLING_ISSUE` e ignora o `CANCELLATION` por erro de cobrança
+  que vem junto e não traz essa data.
 
 ## 4. TRANSFER
 
@@ -87,8 +80,8 @@ o estado atual resolve os dois casos.
 ## Ordem sugerida
 
 1. RLS e dono em `workout_sessions`. Feito.
-2. `TRANSFER` e carência de `BILLING_ISSUE` no webhook.
-3. Checagem de `expires_at`, só depois do item 2, para não cortar assinantes válidos.
+2. Carência de `BILLING_ISSUE` no webhook. Feito. Falta `TRANSFER`.
+3. Checagem de `expires_at`. Feito.
 4. Auth anônimo e fim do header. Feito.
 
 ## Fontes
