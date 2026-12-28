@@ -14,6 +14,8 @@ final class PlanGenerationViewModel {
     }
 
     private(set) var estado: Estado = .carregando
+    /// O plano reserva não pôde ser salvo; ele continua oferecido.
+    private(set) var falhaAoSalvarReserva = false
 
     private let onboarding: OnboardingData
     private let repository: any PlanRepository
@@ -24,6 +26,7 @@ final class PlanGenerationViewModel {
     }
 
     func gerar() async {
+        falhaAoSalvarReserva = false
         estado = .carregando
         do {
             let resultado = try await repository.generate(from: onboarding)
@@ -38,11 +41,12 @@ final class PlanGenerationViewModel {
     /// Começa com o plano genérico que está sendo oferecido.
     func usarReserva() async {
         guard case .reserva(let plano) = estado else { return }
+        falhaAoSalvarReserva = false
         do {
             try await repository.usarReserva(plano)
             estado = .sucesso(plano)
         } catch {
-            estado = .erro(String(localized: "Não foi possível salvar o plano. Tente de novo."))
+            falhaAoSalvarReserva = true
         }
     }
 

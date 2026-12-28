@@ -74,50 +74,63 @@ struct PlanGenerationView: View {
     }
 
     private var reservaView: some View {
-        VStack(spacing: Theme.Spacing.lg) {
-            Spacer()
-            VStack(spacing: Theme.Spacing.sm) {
-                Text("Seu plano personalizado não saiu")
-                    .font(Theme.Typography.title)
-                    .foregroundStyle(Theme.Colors.text)
-                    .multilineTextAlignment(.center)
-                Text("A IA não respondeu como esperado. Tente de novo, ou comece com um plano básico de 3 dias, só com o peso do corpo, que não considera suas respostas.")
-                    .font(Theme.Typography.subtitle)
-                    .foregroundStyle(Theme.Colors.textMuted)
+        mensagemView(
+            titulo: "Seu plano personalizado não saiu",
+            texto: Text("A IA não respondeu como esperado. Tente de novo, ou comece com um plano básico de 3 dias, só com o peso do corpo, que não considera suas respostas.")
+        ) {
+            if viewModel.falhaAoSalvarReserva {
+                Text("Não foi possível salvar o plano básico. Toque nele para tentar de novo.")
+                    .font(Theme.Typography.subheadline)
+                    .foregroundStyle(Theme.Colors.danger)
                     .multilineTextAlignment(.center)
             }
-            Spacer()
-            VStack(spacing: Theme.Spacing.sm) {
-                PrimaryButton(title: "Tentar de novo") {
-                    Task { await gerar() }
-                }
-                PrimaryButton(title: "Usar plano básico", variant: .secondary) {
-                    Task { await viewModel.usarReserva() }
-                }
+            PrimaryButton(title: "Tentar com a IA de novo") {
+                Task { await gerar() }
+            }
+            PrimaryButton(title: "Usar plano básico", variant: .secondary) {
+                Task { await viewModel.usarReserva() }
             }
         }
-        .padding(Theme.Spacing.lg)
-        .background(Theme.Colors.background)
     }
 
     private func errorView(_ mensagem: String) -> some View {
-        VStack(spacing: Theme.Spacing.lg) {
-            Spacer()
-            VStack(spacing: Theme.Spacing.sm) {
-                Text("Não foi dessa vez")
-                    .font(Theme.Typography.title)
-                    .foregroundStyle(Theme.Colors.text)
-                Text(mensagem)
-                    .font(Theme.Typography.subtitle)
-                    .foregroundStyle(Theme.Colors.textMuted)
-                    .multilineTextAlignment(.center)
-            }
-            Spacer()
+        mensagemView(titulo: "Não foi dessa vez", texto: Text(mensagem)) {
             PrimaryButton(title: "Tentar de novo") {
                 Task { await gerar() }
             }
         }
-        .padding(Theme.Spacing.lg)
+    }
+
+    /// Mensagem no meio da tela e botões no fim. Rola quando a letra grande
+    /// não deixa tudo caber.
+    private func mensagemView(
+        titulo: LocalizedStringKey, texto: Text, @ViewBuilder botoes: () -> some View
+    ) -> some View {
+        let botoes = VStack(spacing: Theme.Spacing.sm, content: botoes)
+        return GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: Theme.Spacing.lg) {
+                    Spacer(minLength: 0)
+                    VStack(spacing: Theme.Spacing.sm) {
+                        Text(titulo)
+                            .font(Theme.Typography.title)
+                            .foregroundStyle(Theme.Colors.text)
+                            .accessibilityAddTraits(.isHeader)
+                            // Acima disso, "personalizado" quebra no meio.
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                        texto
+                            .font(Theme.Typography.subtitle)
+                            .foregroundStyle(Theme.Colors.textMuted)
+                    }
+                    .multilineTextAlignment(.center)
+                    Spacer(minLength: 0)
+                    botoes
+                }
+                .padding(Theme.Spacing.lg)
+                .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
         .background(Theme.Colors.background)
     }
 }

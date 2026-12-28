@@ -69,16 +69,19 @@ struct PlanGenerationViewModelTests {
         #expect(repository.stored == .exemplo)
     }
 
-    @Test func falhaAoSalvarAReservaMostraErro() async {
+    @Test func falhaAoSalvarAReservaMantemOPlanoOferecido() async {
         let repository = MockPlanRepository()
         repository.planoReserva = .exemplo
         repository.usarReservaError = PlanoErro.desconhecido
         let viewModel = PlanGenerationViewModel(onboarding: onboarding, repository: repository)
         await viewModel.gerar()
         await viewModel.usarReserva()
-        guard case .erro = viewModel.estado else {
-            Issue.record("esperava estado de erro")
-            return
-        }
+        #expect(viewModel.estado == .reserva(.exemplo))
+        #expect(viewModel.falhaAoSalvarReserva)
+
+        repository.usarReservaError = nil
+        await viewModel.usarReserva()
+        #expect(viewModel.estado == .sucesso(.exemplo))
+        #expect(viewModel.falhaAoSalvarReserva == false)
     }
 }
