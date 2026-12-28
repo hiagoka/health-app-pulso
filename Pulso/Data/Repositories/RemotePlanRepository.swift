@@ -26,11 +26,15 @@ final class RemotePlanRepository: PlanRepository {
         try context.fetch(FetchDescriptor<PlanRecord>()).first?.toDomain()
     }
 
-    func generate(from onboarding: OnboardingData) async throws -> Plano {
+    func generate(from onboarding: OnboardingData) async throws -> GeracaoPlanoResultado {
         let response = try await remote.generatePlan(onboarding)
         let plano = try response.plan.toDomain()
+        if !response.meta.fallbackUsed { try save(plano) }
+        return GeracaoPlanoResultado(plano: plano, reserva: response.meta.fallbackUsed)
+    }
+
+    func usarReserva(_ plano: Plano) async throws {
         try save(plano)
-        return plano
     }
 
     func adjust(_ plano: Plano, resumo: ResumoSemana, feedback: String?) async throws -> AjustePlanoResultado {

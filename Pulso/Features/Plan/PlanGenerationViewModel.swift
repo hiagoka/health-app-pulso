@@ -7,6 +7,9 @@ final class PlanGenerationViewModel {
     enum Estado: Equatable {
         case carregando
         case sucesso(Plano)
+        /// A IA falhou e veio um plano genérico, ainda não salvo: o usuário
+        /// escolhe entre tentar de novo e começar com ele.
+        case reserva(Plano)
         case erro(String)
     }
 
@@ -23,12 +26,23 @@ final class PlanGenerationViewModel {
     func gerar() async {
         estado = .carregando
         do {
-            let plano = try await repository.generate(from: onboarding)
-            estado = .sucesso(plano)
+            let resultado = try await repository.generate(from: onboarding)
+            estado = resultado.reserva ? .reserva(resultado.plano) : .sucesso(resultado.plano)
         } catch let erro as LocalizedError {
             estado = .erro(erro.errorDescription ?? Self.mensagemGenerica)
         } catch {
             estado = .erro(Self.mensagemGenerica)
+        }
+    }
+
+    /// Começa com o plano genérico que está sendo oferecido.
+    func usarReserva() async {
+        guard case .reserva(let plano) = estado else { return }
+        do {
+            try await repository.usarReserva(plano)
+            estado = .sucesso(plano)
+        } catch {
+            estado = .erro(String(localized: "Não foi possível salvar o plano. Tente de novo."))
         }
     }
 

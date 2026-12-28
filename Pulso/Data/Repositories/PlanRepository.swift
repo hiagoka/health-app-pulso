@@ -2,8 +2,11 @@
 protocol PlanRepository {
     /// Plano em cache local, ou `nil` se nenhum foi gerado ainda.
     func load() async throws -> Plano?
-    /// Chama a Edge Function, salva o resultado no cache local e o devolve.
-    func generate(from onboarding: OnboardingData) async throws -> Plano
+    /// Chama a Edge Function, salva o plano no cache local e o devolve. O plano
+    /// reserva não é salvo: quem decide usá-lo é o usuário, ver `usarReserva`.
+    func generate(from onboarding: OnboardingData) async throws -> GeracaoPlanoResultado
+    /// Salva no cache local o plano reserva que o usuário aceitou usar.
+    func usarReserva(_ plano: Plano) async throws
     /// Pede à Edge Function `adjust-plan` (premium) uma versão ajustada de
     /// `plano`, a partir do resumo da semana e de um feedback opcional. Se o
     /// ajuste for aplicado, substitui o plano no cache local.

@@ -5,6 +5,9 @@ import Foundation
 final class MockPlanRepository: PlanRepository {
     private(set) var stored: Plano?
     var generateResult: (any Error)?
+    /// Quando preenchido, `generate` o devolve como plano reserva, sem guardar.
+    var planoReserva: Plano?
+    var usarReservaError: (any Error)?
     var adjustError: (any Error)?
     /// `nil` devolve o plano recebido, com `aplicado: true`.
     var adjustResultado: AjustePlanoResultado?
@@ -23,10 +26,16 @@ final class MockPlanRepository: PlanRepository {
         stored
     }
 
-    func generate(from onboarding: OnboardingData) async throws -> Plano {
+    func generate(from onboarding: OnboardingData) async throws -> GeracaoPlanoResultado {
         if let generateResult { throw generateResult }
+        if let planoReserva { return GeracaoPlanoResultado(plano: planoReserva, reserva: true) }
         guard let stored else { throw PlanoErro.desconhecido }
-        return stored
+        return GeracaoPlanoResultado(plano: stored, reserva: false)
+    }
+
+    func usarReserva(_ plano: Plano) async throws {
+        if let usarReservaError { throw usarReservaError }
+        stored = plano
     }
 
     func adjust(_ plano: Plano, resumo: ResumoSemana, feedback: String?) async throws -> AjustePlanoResultado {

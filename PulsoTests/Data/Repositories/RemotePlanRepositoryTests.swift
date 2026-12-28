@@ -14,7 +14,7 @@ struct RemotePlanRepositoryTests {
         )
     }
 
-    private func makeResponse() -> GeneratePlanResponseDTO {
+    private func makeResponse(fallbackUsed: Bool = false) -> GeneratePlanResponseDTO {
         GeneratePlanResponseDTO(
             plan: TrainingPlanDTO(
                 version: 1, status: "active", generatedAt: "2026-09-27T10:00:00.000Z",
@@ -23,7 +23,7 @@ struct RemotePlanRepositoryTests {
                     ExerciseDTO(id: nil, order: 1, name: "Agachamento", sets: 3, reps: "8", loadKg: 50, restSeconds: nil, notes: nil),
                 ])]
             ),
-            meta: GeneratePlanMetaDTO(fallbackUsed: false, retries: 0, latencyMs: 100)
+            meta: GeneratePlanMetaDTO(fallbackUsed: fallbackUsed, retries: 0, latencyMs: 100)
         )
     }
 
@@ -44,11 +44,30 @@ struct RemotePlanRepositoryTests {
         )
 
         let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
-        let plano = try await repository.generate(from: onboarding)
+        let resultado = try await repository.generate(from: onboarding)
+        let plano = resultado.plano
+
+        #expect(!resultado.reserva)
 
         #expect(plano.treinos.first?.exercicios.first?.nome == "Agachamento")
         #expect(remote.callCount == 1)
         #expect(try await repository.load() == plano)
+    }
+
+    @Test func planoReservaSoESalvoQuandoOUsuarioAceita() async throws {
+        let remote = MockGeneratePlanRemoteDataSource()
+        remote.result = .success(makeResponse(fallbackUsed: true))
+        let repository = RemotePlanRepository(
+            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), substituteRemote: MockSubstituteExerciseRemoteDataSource(), modelContainer: try makeContainer()
+        )
+        let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
+
+        let resultado = try await repository.generate(from: onboarding)
+        #expect(resultado.reserva)
+        #expect(try await repository.load() == nil)
+
+        try await repository.usarReserva(resultado.plano)
+        #expect(try await repository.load() == resultado.plano)
     }
 
     @Test func generateDeNovoSubstituiOCacheEmVezDeDuplicar() async throws {

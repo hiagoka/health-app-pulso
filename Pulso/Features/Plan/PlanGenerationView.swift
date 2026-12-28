@@ -26,17 +26,20 @@ struct PlanGenerationView: View {
 
     var body: some View {
         content
-            .task {
-                await viewModel.gerar()
-                // RootView só mostra esta tela quando ainda não existe plano
-                // em cache, ou seja, isto é sempre a primeira geração.
-                if case .sucesso = viewModel.estado, !entitlementService.isPremium {
-                    showPaywall = true
-                }
-            }
+            .task { await gerar() }
             .sheet(isPresented: $showPaywall) {
                 PaywallSheetView { showPaywall = false }
             }
+    }
+
+    /// RootView só mostra esta tela quando ainda não existe plano em cache, ou
+    /// seja, um sucesso aqui é sempre a primeira geração. Quem fica com o plano
+    /// reserva não vê o paywall: a IA acabou de falhar para essa pessoa.
+    private func gerar() async {
+        await viewModel.gerar()
+        if case .sucesso = viewModel.estado, !entitlementService.isPremium {
+            showPaywall = true
+        }
     }
 
     @ViewBuilder
@@ -51,6 +54,8 @@ struct PlanGenerationView: View {
                 workoutRepository: workoutRepository,
                 entitlementService: entitlementService
             )
+        case .reserva:
+            reservaView
         case .erro(let mensagem):
             errorView(mensagem)
         }
@@ -68,6 +73,33 @@ struct PlanGenerationView: View {
         .background(Theme.Colors.background)
     }
 
+    private var reservaView: some View {
+        VStack(spacing: Theme.Spacing.lg) {
+            Spacer()
+            VStack(spacing: Theme.Spacing.sm) {
+                Text("Seu plano personalizado não saiu")
+                    .font(Theme.Typography.title)
+                    .foregroundStyle(Theme.Colors.text)
+                    .multilineTextAlignment(.center)
+                Text("A IA não respondeu como esperado. Tente de novo, ou comece com um plano básico de 3 dias, só com o peso do corpo, que não considera suas respostas.")
+                    .font(Theme.Typography.subtitle)
+                    .foregroundStyle(Theme.Colors.textMuted)
+                    .multilineTextAlignment(.center)
+            }
+            Spacer()
+            VStack(spacing: Theme.Spacing.sm) {
+                PrimaryButton(title: "Tentar de novo") {
+                    Task { await gerar() }
+                }
+                PrimaryButton(title: "Usar plano básico", variant: .secondary) {
+                    Task { await viewModel.usarReserva() }
+                }
+            }
+        }
+        .padding(Theme.Spacing.lg)
+        .background(Theme.Colors.background)
+    }
+
     private func errorView(_ mensagem: String) -> some View {
         VStack(spacing: Theme.Spacing.lg) {
             Spacer()
@@ -82,7 +114,7 @@ struct PlanGenerationView: View {
             }
             Spacer()
             PrimaryButton(title: "Tentar de novo") {
-                Task { await viewModel.gerar() }
+                Task { await gerar() }
             }
         }
         .padding(Theme.Spacing.lg)
@@ -102,6 +134,17 @@ struct PlanGenerationView: View {
 #Preview("Erro") {
     let repository = MockPlanRepository()
     repository.generateResult = PlanoErro.semConexao
+    return PlanGenerationView(
+        onboarding: OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 3, equipamento: [.halteres]),
+        repository: repository,
+        workoutRepository: MockWorkoutSessionRepository(),
+        entitlementService: MockEntitlementService.free
+    )
+}
+
+#Preview("Plano reserva") {
+    let repository = MockPlanRepository()
+    repository.planoReserva = .exemplo
     return PlanGenerationView(
         onboarding: OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 3, equipamento: [.halteres]),
         repository: repository,
