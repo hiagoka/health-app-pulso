@@ -39,7 +39,11 @@ struct AdjustPlanRequestDTOTests {
         let plano = Plano.exemplo
         let sessao = SessaoTreino(
             id: "s", diaIndex: 1, iniciadaEm: plano.geradoEm.addingTimeInterval(10),
-            concluidaEm: plano.geradoEm.addingTimeInterval(600), registros: []
+            concluidaEm: plano.geradoEm.addingTimeInterval(600),
+            // De um exercício que não está no plano: o dia conta, as médias ficam vazias.
+            registros: [RegistroSerie(
+                id: "r", exercicioId: "outro", numero: 1, cargaKg: 10, repeticoes: 10, rpe: nil, completedAt: plano.geradoEm
+            )]
         )
         let dto = AdjustPlanRequestDTO(plano: plano, resumo: ResumoSemana(plano: plano, sessoes: [sessao]), feedback: "ok")
         let summary = try #require(try json(dto)["summary"] as? [String: Any])

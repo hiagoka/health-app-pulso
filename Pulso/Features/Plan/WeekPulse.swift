@@ -8,11 +8,12 @@ struct WeekPulse: View {
     let semana: SemanaTreinos
 
     @State private var abriu = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
             ForEach(Array(dias.enumerated()), id: \.element) { indice, dia in
-                VStack(spacing: Theme.Spacing.xs) {
+                VStack(spacing: dynamicTypeSize.isAccessibilitySize ? Theme.Spacing.md : Theme.Spacing.xs) {
                     ZStack {
                         BeatLine(cor: Theme.Colors.borderStrong)
                         if let cor = destaque(dia) {
@@ -22,7 +23,7 @@ struct WeekPulse: View {
                     }
                     .frame(height: 36)
                     rotulo(dia)
-                        .frame(height: 16)
+                        .frame(minHeight: 16)
                 }
             }
         }

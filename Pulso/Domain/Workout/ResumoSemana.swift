@@ -19,7 +19,7 @@ extension ResumoSemana {
     init(plano: Plano, sessoes: [SessaoTreino]) {
         let maisRecentePorDia = Dictionary(
             sessoes.compactMap { sessao -> (Int, SessaoTreino)? in
-                guard let fim = sessao.concluidaEm, fim >= plano.geradoEm else { return nil }
+                guard let fim = sessao.feitoEm, fim >= plano.geradoEm else { return nil }
                 return (sessao.diaIndex, sessao)
             },
             uniquingKeysWith: { atual, nova in
