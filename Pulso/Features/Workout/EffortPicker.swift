@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Esforço da série (RPE) de 1 a 10, numa linha só. É opcional: tocar de novo
+/// Esforço da série (RPE) de 1 a 10, numa linha só, com um rosto
+/// tranquilo no mínimo e um exausto no máximo. É opcional: tocar de novo
 /// no número escolhido limpa. Feito para ficar sobre a cor primária.
 struct EffortPicker: View {
     let valor: Int?
@@ -10,9 +11,17 @@ struct EffortPicker: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text(valor.map { "Esforço \($0) de 10" } ?? "Anotar esforço")
-                .font(Theme.Typography.subheadline)
-                .accessibilityHidden(true)
+            HStack(spacing: 0) {
+                rosto("😌", destacado: valor.map { $0 <= 3 } ?? false)
+                Text(valor.map { "Esforço \($0) de 10" } ?? "Anotar esforço")
+                    .font(Theme.Typography.subheadline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity)
+                rosto("🥵", destacado: valor.map { $0 >= 8 } ?? false)
+            }
+            .animation(.bouncy, value: valor)
+            .accessibilityHidden(true)
             // Com letra muito grande, dez números não cabem numa linha.
             if dynamicTypeSize.isAccessibilitySize {
                 linha(1...5)
@@ -23,6 +32,15 @@ struct EffortPicker: View {
         }
         .frame(maxWidth: .infinity)
         .sensoryFeedback(.selection, trigger: valor)
+    }
+
+    /// Fica sobre o 1 e sobre o 10, e cresce quando a escolha chega perto.
+    private func rosto(_ emoji: String, destacado: Bool) -> some View {
+        Text(verbatim: emoji)
+            .font(Theme.Typography.title2)
+            .fixedSize()
+            .frame(minWidth: 30)
+            .scaleEffect(destacado ? 1.35 : 1)
     }
 
     private func linha(_ numeros: ClosedRange<Int>) -> some View {
@@ -54,6 +72,7 @@ struct EffortPicker: View {
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityLabel("Esforço \(numero) de 10")
+        .accessibilityHint(numero == 1 ? "Muito leve" : numero == 10 ? "Esforço máximo" : "")
         .accessibilityAddTraits(escolhido ? .isSelected : [])
     }
 }
