@@ -1,8 +1,9 @@
 # adjust-plan
 
 Edge Function (Deno) do ajuste semanal do plano, **só para premium**. Recebe o plano atual, um
-resumo da semana de treinos e um feedback livre opcional, pede à IA o plano ajustado e devolve um
-`TrainingPlan` em JSON. A chave da IA vive só aqui, nunca no app.
+resumo da semana de treinos e um feedback livre opcional e devolve um `TrainingPlan` ajustado em
+JSON. A IA só interpreta o feedback; carga, séries e repetições saem das regras em
+`domain/progression.ts`. A chave da IA vive só aqui, nunca no app.
 
 Não duplica código: reaproveita por import relativo o `domain/`, os clients de IA
 (`AnthropicAiClient`, `GeminiAiClient`) e o `EntitlementGateway` real de `../generate-plan`. O plano
@@ -43,10 +44,10 @@ Requisição, `POST` com o header `x-pulso-user-id`:
 
 - `plan` é o `TrainingPlan` atual, no mesmo shape devolvido por `generate-plan`.
 - `summary` é calculado pelo app a partir do SwiftData. O servidor não tem o histórico de séries.
-- `avgRpe` vem `null` quando ninguém anotou o esforço, que é opcional no app. Nesse caso o prompt
-  manda manter a carga, com um aumento pequeno só para quem passou da faixa de repetições.
+- `avgRpe` vem `null` quando ninguém anotou o esforço, que é opcional no app.
 - `feedback` é opcional (`null` ou ausente), com no máximo 500 caracteres. Entra no prompt
-  delimitado por `<feedback>` e tratado como dado, nunca como instrução.
+  delimitado por `<feedback>` e tratado como dado, nunca como instrução. Sem ele, a IA não é
+  chamada.
 
 Resposta 200:
 `{ "plan": TrainingPlan, "meta": { "fallbackUsed": bool, "retries": number, "latencyMs": number } }`.
@@ -56,24 +57,53 @@ inválido, 403 para quem não é premium.
 No plano ajustado, a função define `version` como a versão atual + 1, `status: "active"` e um novo
 `generatedAt`. `goal`, `level` e `daysPerWeek` são sempre os do plano atual.
 
+## Regras do ajuste
+
+Vale a primeira linha que se aplicar a cada exercício:
+
+| Situação                                                                   | Carga        |
+| -------------------------------------------------------------------------- | ------------ |
+| O usuário relatou dor que atinge o exercício                               | reduz 10%    |
+| O usuário achou o exercício (ou a semana) pesado                           | reduz 5%     |
+| Sem séries registradas                                                     | mantém       |
+| RPE médio 9 ou mais, ou até metade das séries feitas                       | reduz 5%     |
+| Dor em outra parte do corpo, séries faltando ou repetições abaixo da faixa | mantém       |
+| RPE médio até 6                                                            | aumenta 5%   |
+| RPE médio acima de 6 e até 7                                               | aumenta 2,5% |
+| RPE médio acima de 7 e abaixo de 9                                         | mantém       |
+| Sem RPE, com repetições acima da faixa ou semana leve                      | aumenta 2,5% |
+| Sem RPE, nos outros casos                                                  | mantém       |
+
+"Semana pesada" só reduz o que foi feito; um exercício citado pelo usuário muda mesmo sem séries. A
+conta parte da carga que a pessoa usou, em passos de 0,5 kg, e uma redução nunca deixa a carga acima
+do plano. Em exercícios de peso corporal, aumentar soma uma repetição (ou 5 segundos) e reduzir tira
+uma série, sem descer de duas.
+
+A troca de exercício só acontece quando o usuário pede, e nunca quando há relato de dor: a variação
+costuma forçar a mesma região. O exercício novo entra 10% mais leve. Como rede de segurança,
+palavras de dor no texto bloqueiam aumentos e trocas mesmo que a IA não perceba o relato.
+
 ## Retry e fallback
 
-Até 2 retries (3 tentativas). Conta como tentativa inválida: resposta que falha o schema, erro de
-rede/HTTP/timeout, ou um plano com quantidade de dias diferente da do plano atual (o app e o
-histórico referenciam os treinos por `dayIndex`). Se as 3 falharem, devolve o **plano atual sem
-mudanças**, status 200, com `meta.fallbackUsed: true`. Não existe plano fixo de fallback como no
-`generate-plan`: ajustar nada é a saída segura. O app usa a flag para avisar o usuário.
+Só existe quando há feedback. Até 2 retries (3 tentativas). Conta como tentativa inválida: resposta
+que falha o schema, erro de rede/HTTP/timeout, ou uma leitura que cita um exercício fora do plano.
+Se as 3 falharem, devolve o **plano atual sem mudanças**, status 200, com `meta.fallbackUsed: true`:
+ajustar só pelos números poderia subir a carga de quem relatou dor. O app usa a flag para avisar o
+usuário.
 
 ## Arquivos
 
-| Arquivo                   | Papel                                                                          |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| `index.ts`                | Entry point (`Deno.serve`). CORS, parse do body e delegação ao `handler.ts`.   |
-| `handler.ts`              | Lógica pura: valida o request, checa premium, chama a IA com retry e fallback. |
-| `prompt.ts`               | Monta o prompt a partir do plano, do resumo e do feedback.                     |
-| `domain/adjustRequest.ts` | Schema Zod do request.                                                         |
-| `logger.ts`               | Log estruturado, uma linha JSON por invocação (`adjust_plan_invocation`).      |
-| `handler.test.ts`         | Teste de contrato com `FakeAiClient` e `FakeEntitlementGateway`.               |
+| Arquivo                      | Papel                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| `index.ts`                   | Entry point (`Deno.serve`). CORS, parse do body e delegação ao `handler.ts`.    |
+| `handler.ts`                 | Lógica pura: valida o request, checa premium, lê o feedback com retry e ajusta. |
+| `prompt.ts`                  | Monta o prompt que pede a interpretação do feedback.                            |
+| `domain/adjustRequest.ts`    | Schema Zod do request.                                                          |
+| `domain/feedbackReading.ts`  | O que a IA devolve sobre o feedback, e a busca por relatos de dor.              |
+| `domain/progression.ts`      | As regras do ajuste, sem IA.                                                    |
+| `domain/progression.test.ts` | Teste das regras.                                                               |
+| `logger.ts`                  | Log estruturado, uma linha JSON por invocação (`adjust_plan_invocation`).       |
+| `handler.test.ts`            | Teste de contrato com `FakeAiClient` e `FakeEntitlementGateway`.                |
 
 ## Testes
 
@@ -91,7 +121,7 @@ deno fmt --check
 
 Copie o `.env.example` para `.env` e repita o provedor e a key que você usa no `generate-plan`: o
 CLI carrega o `.env` de cada function separadamente. Sem key, a função devolve o plano atual com
-`fallbackUsed: true`.
+`fallbackUsed: true` sempre que houver feedback.
 
 ```bash
 supabase start

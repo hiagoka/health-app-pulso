@@ -1,0 +1,63 @@
+import { z } from 'zod';
+
+import type { StructuredOutputSpec } from '../../generate-plan/outputSpec.ts';
+
+/**
+ * O que a IA entendeu do feedback do usuário. Ela só interpreta o texto: carga
+ * e volume quem calcula é `progression.ts`, para o mesmo treino dar sempre o
+ * mesmo resultado.
+ */
+export const FeedbackReadingSchema = z.object({
+  /** Como a semana foi no geral. */
+  overall: z.enum(['leve', 'normal', 'pesado']),
+  /** O usuário relatou dor, lesão ou desconforto em alguma parte do corpo. */
+  pain: z.boolean(),
+  /** Só os exercícios que o feedback cita ou atinge. */
+  exercises: z.array(z.object({
+    dayIndex: z.number().int().min(1),
+    order: z.number().int().min(1),
+    feeling: z.enum(['leve', 'normal', 'pesado', 'dor']),
+    /** Nome da variação, quando o usuário pediu para trocar. */
+    swapFor: z.string().trim().min(1).nullable().optional(),
+  })),
+});
+export type FeedbackReading = z.infer<typeof FeedbackReadingSchema>;
+export type Feeling = FeedbackReading['exercises'][number]['feeling'];
+
+export const FEEDBACK_OUTPUT_SPEC: StructuredOutputSpec = {
+  toolName: 'emit_feedback_reading',
+  toolDescription: 'Emite a interpretação estruturada do feedback do usuário sobre a semana.',
+  schema: FeedbackReadingSchema,
+  geminiSchema: {
+    type: 'OBJECT',
+    properties: {
+      overall: { type: 'STRING', enum: ['leve', 'normal', 'pesado'] },
+      pain: { type: 'BOOLEAN' },
+      exercises: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            dayIndex: { type: 'INTEGER' },
+            order: { type: 'INTEGER' },
+            feeling: { type: 'STRING', enum: ['leve', 'normal', 'pesado', 'dor'] },
+            swapFor: { type: 'STRING', nullable: true },
+          },
+          required: ['dayIndex', 'order', 'feeling'],
+        },
+      },
+    },
+    required: ['overall', 'pain', 'exercises'],
+  },
+};
+
+/**
+ * Rede de segurança para quando a IA não percebe um relato de dor. Um falso
+ * positivo ("sem dor") só deixa o ajuste mais cauteloso.
+ */
+const PAIN_WORDS =
+  /(^|[^\p{L}])(dor|dores|dolorid\p{L}*|d[oó]i|doem|doeu|doeram|doendo|doer|les[aãoõ]\p{L}*|machu[cq]\p{L}*|fisgad\p{L}*|incomod\p{L}*)(?!\p{L})/iu;
+
+export function mentionsPain(feedback: string): boolean {
+  return PAIN_WORDS.test(feedback);
+}

@@ -21,7 +21,7 @@
   },
   "tasks": {
     "test": "deno test --allow-env --allow-net",
-    "check": "deno check index.ts handler.ts prompt.ts logger.ts domain/adjustRequest.ts handler.test.ts",
+    "check": "deno check index.ts handler.ts prompt.ts logger.ts domain/adjustRequest.ts domain/feedbackReading.ts domain/progression.ts domain/progression.test.ts handler.test.ts",
     "lint": "deno lint"
   }
 }

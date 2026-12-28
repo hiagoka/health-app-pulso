@@ -1,0 +1,192 @@
+import { assertEquals } from '@std/assert';
+
+import { mentionsPain } from './feedbackReading.ts';
+import { adjustDays, applyToLoad, parseReps } from './progression.ts';
+
+import type { Exercise, TrainingPlan } from '../../generate-plan/domain/plan.ts';
+import type { ExerciseSummary } from './adjustRequest.ts';
+import type { FeedbackReading } from './feedbackReading.ts';
+
+const supino: Exercise = {
+  order: 1,
+  name: 'Supino',
+  sets: 4,
+  reps: '8-10',
+  loadKg: 40,
+  restSeconds: 90,
+  notes: 'Desça devagar',
+};
+const feito: ExerciseSummary = {
+  name: 'Supino',
+  plannedSets: 4,
+  completedSets: 4,
+  avgLoadKg: 40,
+  avgReps: 9,
+  avgRpe: null,
+};
+const normal: FeedbackReading = { overall: 'normal', pain: false, exercises: [] };
+
+function ajustar(
+  done: Partial<ExerciseSummary> | null,
+  options: {
+    exercise?: Partial<Exercise>;
+    reading?: FeedbackReading;
+    painMentioned?: boolean;
+    completed?: boolean;
+  } = {},
+): Exercise {
+  const plan: TrainingPlan = {
+    version: 1,
+    status: 'active',
+    generatedAt: '2026-10-01T00:00:00.000Z',
+    goal: 'ganho_massa',
+    level: 'intermediario',
+    daysPerWeek: 1,
+    days: [{
+      dayIndex: 1,
+      focus: 'Peito',
+      exercises: [{ ...supino, ...options.exercise }, { ...supino, order: 2, name: 'Crucifixo' }],
+    }],
+  };
+  const summary = {
+    sessionsCompleted: 1,
+    sessionsPlanned: 1,
+    days: [{
+      dayIndex: 1,
+      completed: options.completed ?? true,
+      exercises: done ? [{ ...feito, ...done }] : [],
+    }],
+  };
+  return adjustDays(plan, summary, options.reading ?? null, options.painMentioned)[0].exercises[0];
+}
+
+const citado = (
+  feeling: FeedbackReading['exercises'][number]['feeling'],
+  swapFor: string | null = null,
+): FeedbackReading => ({ ...normal, exercises: [{ dayIndex: 1, order: 1, feeling, swapFor }] });
+
+Deno.test('progressão — o esforço anotado decide a carga', () => {
+  const casos: [number, number][] = [
+    [5, 42],
+    [6, 42],
+    [6.5, 41],
+    [7, 41],
+    [7.1, 40],
+    [8.9, 40],
+    [9, 38],
+    [10, 38],
+  ];
+  for (const [avgRpe, esperado] of casos) {
+    assertEquals(ajustar({ avgRpe }).loadKg, esperado, `RPE ${avgRpe}`);
+  }
+});
+
+Deno.test('progressão — sem esforço anotado, só sobe acima da faixa', () => {
+  assertEquals(ajustar({ avgReps: 8 }).loadKg, 40);
+  assertEquals(ajustar({ avgReps: 10 }).loadKg, 40);
+  assertEquals(ajustar({ avgReps: 12 }).loadKg, 41);
+});
+
+Deno.test('progressão — séries que faltaram', () => {
+  assertEquals(ajustar({ completedSets: 1 }).loadKg, 38);
+  assertEquals(ajustar({ completedSets: 2 }).loadKg, 38);
+  assertEquals(ajustar({ completedSets: 3, avgRpe: 6 }).loadKg, 40);
+});
+
+Deno.test('progressão — sem dados mantém o exercício intacto', () => {
+  const vazio = { completedSets: 0, avgLoadKg: null, avgReps: null };
+  assertEquals(ajustar(vazio), supino);
+  assertEquals(ajustar(null), supino);
+  assertEquals(ajustar({ avgRpe: 5 }, { completed: false }), supino);
+  assertEquals(ajustar(vazio, { reading: { ...normal, overall: 'pesado' } }), supino);
+  // A IA repete o geral em todos os exercícios.
+  assertEquals(ajustar(vazio, { reading: { ...citado('pesado'), overall: 'pesado' } }), supino);
+  // Citado de verdade, vale mesmo sem séries.
+  assertEquals(ajustar(vazio, { reading: citado('pesado') }).loadKg, 38);
+});
+
+Deno.test('progressão — abaixo da faixa de repetições não sobe', () => {
+  assertEquals(ajustar({ avgReps: 5, avgRpe: 5 }).loadKg, 40);
+});
+
+Deno.test('progressão — parte da carga que a pessoa usou', () => {
+  assertEquals(ajustar({ avgLoadKg: 50, avgRpe: 6 }).loadKg, 52.5);
+  assertEquals(ajustar({ avgLoadKg: 30, avgRpe: 6 }).loadKg, 31.5);
+  // Reduzir nunca deixa a carga acima do plano, e dor alivia sempre.
+  assertEquals(ajustar({ avgLoadKg: 50, avgRpe: 9.5 }).loadKg, 40);
+  assertEquals(ajustar({ avgLoadKg: 50 }, { reading: citado('dor') }).loadKg, 36);
+});
+
+Deno.test('progressão — "foi leve" não vence os sinais de que foi demais', () => {
+  const reading: FeedbackReading = { ...normal, overall: 'leve' };
+  assertEquals(ajustar({}, { reading }).loadKg, 41);
+  assertEquals(ajustar({ completedSets: 1 }, { reading }).loadKg, 38);
+  assertEquals(ajustar({ avgRpe: 9.5 }, { reading }).loadKg, 38);
+  assertEquals(ajustar({ avgRpe: 8 }, { reading }).loadKg, 40);
+});
+
+Deno.test('progressão — "foi pesado" reduz o que foi feito', () => {
+  assertEquals(ajustar({ avgRpe: 6 }, { reading: { ...normal, overall: 'pesado' } }).loadKg, 38);
+  // O que ele disse do exercício vale mais que o geral.
+  assertEquals(
+    ajustar({ avgRpe: 6 }, { reading: { ...citado('normal'), overall: 'pesado' } }).loadKg,
+    42,
+  );
+});
+
+Deno.test('progressão — dor alivia o exercício e impede troca e aumento', () => {
+  const comDor = ajustar({ avgRpe: 5 }, { reading: citado('dor', 'Elevação frontal') });
+  assertEquals(comDor.name, 'Supino');
+  assertEquals(comDor.loadKg, 36);
+  assertEquals(ajustar(null, { reading: citado('dor') }).loadKg, 36);
+  // Dor em outro lugar: este não sobe.
+  assertEquals(ajustar({ avgRpe: 5 }, { reading: { ...normal, pain: true } }).loadKg, 40);
+  assertEquals(ajustar({ avgRpe: 5 }, { painMentioned: true }).loadKg, 40);
+});
+
+Deno.test('progressão — troca pedida entra mais leve e sem a nota antiga', () => {
+  const trocado = ajustar({}, { reading: citado('normal', 'Supino inclinado') });
+  assertEquals(trocado.name, 'Supino inclinado');
+  assertEquals(trocado.loadKg, 36);
+  assertEquals(trocado.notes, null);
+  // Já está no dia: não é uma troca.
+  assertEquals(ajustar({}, { reading: citado('normal', 'crucifixo') }), supino);
+});
+
+Deno.test('progressão — peso corporal muda repetições ou séries', () => {
+  const corpo = (reps: string, sets = 3) => ({ exercise: { loadKg: 0, reps, sets } });
+  const leve = { avgLoadKg: 0, avgReps: 60, avgRpe: 5 };
+  assertEquals(ajustar(leve, corpo('8-12')).reps, '9-13');
+  assertEquals(ajustar(leve, corpo('30-45s')).reps, '35-50s');
+  assertEquals(ajustar(leve, corpo('10-12 por perna')).reps, '11-13 por perna');
+  assertEquals(ajustar(leve, corpo('25-30')).reps, '25-30');
+  assertEquals(ajustar(leve, corpo('até a falha')).reps, 'até a falha');
+  const pesado = { avgLoadKg: 0, avgRpe: 9.5 };
+  assertEquals(ajustar(pesado, corpo('8-12')).sets, 2);
+  assertEquals(ajustar(pesado, corpo('8-12', 2)).sets, 2);
+  assertEquals(ajustar(pesado, corpo('8-12')).loadKg, 0);
+});
+
+Deno.test('applyToLoad — cargas pequenas andam ao menos meio quilo', () => {
+  assertEquals(applyToLoad(5, 5, 0.025), 5.5);
+  assertEquals(applyToLoad(5, 5, -0.05), 4.5);
+  assertEquals(applyToLoad(0.5, 0.5, -0.1), 0.5);
+  assertEquals(applyToLoad(22, 22, 0.05), 23);
+});
+
+Deno.test('parseReps — formatos aceitos', () => {
+  assertEquals(parseReps('8-10')?.max, 10);
+  assertEquals(parseReps('12')?.min, 12);
+  assertEquals(parseReps('30-45s')?.seconds, true);
+  assertEquals(parseReps('10 por lado')?.seconds, false);
+  assertEquals(parseReps('AMRAP'), null);
+});
+
+Deno.test('mentionsPain — reconhece relatos sem confundir palavras parecidas', () => {
+  for (
+    const texto of ['Senti dor no ombro', 'meu joelho DÓI', 'machuquei o punho', 'acho que é lesão']
+  ) assertEquals(mentionsPain(texto), true, texto);
+  for (const texto of ['Adorei o treino', 'suei como um condor', 'foi muito leve']) {
+    assertEquals(mentionsPain(texto), false, texto);
+  }
+});
