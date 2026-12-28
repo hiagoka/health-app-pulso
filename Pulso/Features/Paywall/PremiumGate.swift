@@ -10,7 +10,7 @@ private struct RequiresPremiumModifier: ViewModifier {
     @State private var showPaywall = false
 
     func body(content: Content) -> some View {
-        content
+        bloqueado(content)
             .allowsHitTesting(entitlement.isPremium)
             .overlay {
                 if !entitlement.isPremium {
@@ -22,6 +22,21 @@ private struct RequiresPremiumModifier: ViewModifier {
             .sheet(isPresented: $showPaywall) {
                 PaywallSheetView { showPaywall = false }
             }
+    }
+
+    /// O VoiceOver não passa pelo toque do overlay: sem isto, ele leria o botão
+    /// como liberado e o acionaria direto.
+    @ViewBuilder
+    private func bloqueado(_ content: Content) -> some View {
+        if entitlement.isPremium {
+            content
+        } else {
+            content
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityValue("Bloqueado, recurso premium")
+                .accessibilityAction { showPaywall = true }
+        }
     }
 }
 
