@@ -17,6 +17,7 @@ import type { AiClient } from './aiClient.ts';
  * linha nenhuma pra esse usuário ainda (nunca gerou, nunca comprou).
  */
 export interface EntitlementRecord {
+  /** Já considera o vencimento, ver `premium.ts`. */
   isPremium: boolean;
   freeGenerationUsedAt: string | null;
 }

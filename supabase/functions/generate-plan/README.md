@@ -21,7 +21,9 @@ functions.
 
 Antes de chamar a IA, a função consulta `entitlements` por esse `user_id`:
 
-- Premium (`is_premium: true`): sempre gera, sem limite.
+- Premium: sempre gera, sem limite. Vale quem tem `is_premium: true` e `expires_at` nulo ou vencido
+  há menos de 24 horas (`premium.ts`). A folga cobre o atraso do aviso de renovação. As outras
+  functions seguem a mesma regra, porque usam o mesmo gateway.
 - Free, nunca gerou (`free_generation_used_at` nulo): gera normalmente e, ao final, grava
   `free_plan` e `free_generation_used_at` num único upsert. Se essa gravação falhar, o usuário
   recebe o plano mesmo assim e a geração grátis continua disponível. O plano de fallback não conta
