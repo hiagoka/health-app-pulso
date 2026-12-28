@@ -149,5 +149,12 @@ Uma tarefa só está pronta quando:
 - Não adicione bibliotecas novas sem perguntar.
 - Não invente endpoints ou tabelas: se faltar contrato do backend, pergunte ou crie um protocolo + mock.
 - Ao terminar, liste o que foi feito e o que ficou pendente.
-- Mensagens de commit inteiras em inglês, primeira linha no imperativo, sem dois pontos (`Add onboarding domain models`, `Fix validation for empty equipment`).
+- Mensagens de commit inteiras em inglês, no formato `tipo: descrição`, com o tipo e a descrição em minúsculas e o verbo no imperativo (`feat: show a shareable poster after the workout`, `fix: keep the plan when saving fails`). Tipos:
+  - `feat`: algo novo que o usuário percebe.
+  - `add`: peça nova de apoio, que ainda não muda o app sozinha (modelo, componente, migration, asset).
+  - `fix`: correção de erro.
+  - `style`: só aparência (cores, espaços, textos).
+  - `refactor`: reorganiza o código sem mudar o comportamento.
+  - `test`, `docs`, `chore`: testes, documentação e manutenção (configuração, dependências).
+  - `merge`: junção de uma branch (`merge: carga-no-codigo`).
 - Divida em commits pequenos, um por componente ou por tela, em vez de um commit grande cobrindo várias telas de uma vez. Ordene do que é base (tokens, modelos) pro que depende deles, pra cada commit compilar sozinho quando der.
