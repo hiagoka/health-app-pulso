@@ -53,6 +53,18 @@ extension SessaoTreino {
         return sessao
     }
 
+    /// O mesmo treino uma semana antes, só com a carga do plano.
+    static var exemploAnterior: SessaoTreino {
+        var sessao = exemploTudoFeito
+        sessao.id = "sessao-anterior"
+        sessao.iniciadaEm.addTimeInterval(-7 * 24 * 60 * 60)
+        sessao.concluidaEm = sessao.iniciadaEm.addingTimeInterval(35 * 60)
+        for indice in sessao.registros.indices where sessao.registros[indice].exercicioId == Treino.exemplo.exercicios[0].id {
+            sessao.registros[indice].cargaKg = 40
+        }
+        return sessao
+    }
+
     static var exemploConcluidaPesoDoCorpo: SessaoTreino {
         SessaoTreino(
             id: "sessao-peso-do-corpo",

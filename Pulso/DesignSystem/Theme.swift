@@ -8,16 +8,16 @@ import UIKit
 enum Theme {
     enum Colors {
         // Fundo e superfícies.
-        static let background = Color(light: 0xFBF7F8, dark: 0x0B0A12)
-        static let surface = Color(light: 0xF3E9ED, dark: 0x17151F)
-        static let surfaceElevated = Color(light: 0xE9DCE2, dark: 0x221F2C)
-        static let border = Color(light: 0xE2D4DA, dark: 0x2C2838)
-        static let borderStrong = Color(light: 0xCDBCC4, dark: 0x3A3547)
+        static let background = Color(light: 0xFBF7F8, dark: 0x070D20)
+        static let surface = Color(light: 0xF3E9ED, dark: 0x101830)
+        static let surfaceElevated = Color(light: 0xE9DCE2, dark: 0x1A2442)
+        static let border = Color(light: 0xE2D4DA, dark: 0x242F50)
+        static let borderStrong = Color(light: 0xCDBCC4, dark: 0x354268)
 
         // Texto.
         static let text = Color(light: 0x17111C, dark: 0xF6F2F7)
-        static let textMuted = Color(light: 0x5F5466, dark: 0xA7A1B4)
-        static let textFaint = Color(light: 0xA89AA3, dark: 0x5E5869)
+        static let textMuted = Color(light: 0x5F5466, dark: 0xA9B4D0)
+        static let textFaint = Color(light: 0xA89AA3, dark: 0x5C688C)
 
         // Primária ("pulso"), o vermelho rosado da marca.
         static let primary = Color(light: 0xFF2E63, dark: 0xFF2E63)
@@ -84,6 +84,9 @@ enum Theme {
     /// prancha de identidade já associa aos text styles do SwiftUI.
     /// `Font.custom` com tamanho relativo a `.body` respeita Dynamic Type.
     enum Typography {
+        /// Unbounded 84/800. O número do pôster de fim de treino.
+        static let poster = Font.custom(FontFamily.display, size: 84, relativeTo: .largeTitle)
+            .weight(.heavy)
         /// Instrument Sans 19/600. Números de uma escala para tocar.
         static let scale = Font.custom(FontFamily.body, size: 19, relativeTo: .title3)
             .weight(.semibold)
