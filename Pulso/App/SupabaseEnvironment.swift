@@ -4,16 +4,19 @@ import Foundation
 /// de `Config/*.xcconfig` — ver `Config/Local.example.xcconfig`, nunca
 /// hardcoded).
 enum SupabaseEnvironment {
-    static var functionsURL: URL {
-        guard let url = URL(string: "\(baseURL)/functions/v1") else {
-            fatalError("SUPABASE_URL inválida no Info.plist: \(baseURL)")
-        }
-        return url
-    }
+    static var functionsURL: URL { url(path: "functions/v1") }
+    static var authURL: URL { url(path: "auth/v1") }
 
     static var anonKey: String { infoValue(for: "SUPABASE_ANON_KEY") }
 
     private static var baseURL: String { infoValue(for: "SUPABASE_URL") }
+
+    private static func url(path: String) -> URL {
+        guard let url = URL(string: "\(baseURL)/\(path)") else {
+            fatalError("SUPABASE_URL inválida no Info.plist: \(baseURL)")
+        }
+        return url
+    }
 
     private static func infoValue(for key: String) -> String {
         guard let value = Bundle.main.object(forInfoDictionaryKey: key) as? String, !value.isEmpty else {
