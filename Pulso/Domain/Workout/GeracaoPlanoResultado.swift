@@ -4,4 +4,7 @@
 struct GeracaoPlanoResultado: Equatable {
     var plano: Plano
     var reserva: Bool
+    /// `true` quando a geração grátis já tinha sido usada e o servidor devolveu o
+    /// plano daquela vez, que pode não seguir as respostas de agora.
+    var anterior = false
 }

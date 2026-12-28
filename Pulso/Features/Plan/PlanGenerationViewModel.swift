@@ -10,6 +10,9 @@ final class PlanGenerationViewModel {
         /// A IA falhou e veio um plano genérico, ainda não salvo: o usuário
         /// escolhe entre tentar de novo e começar com ele.
         case reserva(Plano)
+        /// A geração grátis já tinha sido usada e veio o plano daquela vez, que
+        /// não segue as respostas de agora. Já está salvo.
+        case anterior(Plano)
         case erro(String)
     }
 
@@ -30,12 +33,23 @@ final class PlanGenerationViewModel {
         estado = .carregando
         do {
             let resultado = try await repository.generate(from: onboarding)
-            estado = resultado.reserva ? .reserva(resultado.plano) : .sucesso(resultado.plano)
+            if resultado.reserva {
+                estado = .reserva(resultado.plano)
+            } else if resultado.anterior, !resultado.plano.segue(onboarding) {
+                estado = .anterior(resultado.plano)
+            } else {
+                estado = .sucesso(resultado.plano)
+            }
         } catch let erro as LocalizedError {
             estado = .erro(erro.errorDescription ?? Self.mensagemGenerica)
         } catch {
             estado = .erro(Self.mensagemGenerica)
         }
+    }
+
+    func continuarComAnterior() {
+        guard case .anterior(let plano) = estado else { return }
+        estado = .sucesso(plano)
     }
 
     /// Começa com o plano genérico que está sendo oferecido.

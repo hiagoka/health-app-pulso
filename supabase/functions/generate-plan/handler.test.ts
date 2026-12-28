@@ -301,6 +301,8 @@ Deno.test('handleGeneratePlan — nova tentativa do usuário free devolve o mesm
   if (first.status !== 200 || second.status !== 200) return;
 
   assertEquals(second.body.plan, first.body.plan);
+  assertEquals(first.body.meta.savedPlanReturned, false);
+  assertEquals(second.body.meta.savedPlanReturned, true);
   assertEquals(second.body.meta.fallbackUsed, false);
   assertEquals(aiClient.callCount, 1);
 });

@@ -7,6 +7,8 @@ final class MockPlanRepository: PlanRepository {
     var generateResult: (any Error)?
     /// Quando preenchido, `generate` o devolve como plano reserva, sem guardar.
     var planoReserva: Plano?
+    /// Faz `generate` dizer que o plano é o da geração grátis já usada.
+    var planoAnterior = false
     var usarReservaError: (any Error)?
     var adjustError: (any Error)?
     /// `nil` devolve o plano recebido, com `aplicado: true`.
@@ -30,7 +32,7 @@ final class MockPlanRepository: PlanRepository {
         if let generateResult { throw generateResult }
         if let planoReserva { return GeracaoPlanoResultado(plano: planoReserva, reserva: true) }
         guard let stored else { throw PlanoErro.desconhecido }
-        return GeracaoPlanoResultado(plano: stored, reserva: false)
+        return GeracaoPlanoResultado(plano: stored, reserva: false, anterior: planoAnterior)
     }
 
     func usarReserva(_ plano: Plano) async throws {
