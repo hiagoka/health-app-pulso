@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Destaque do treino: a série que está sendo feita agora, com carga
-/// e repetições já preenchidas e o botão de registrar.
+/// e repetições já preenchidas e o botão de registrar. O esforço, opcional,
+/// fica num cartão logo abaixo.
 struct SetEntryCard: View {
     let exercicio: Exercicio
     let numero: Int
@@ -27,6 +28,25 @@ struct SetEntryCard: View {
     }
 
     var body: some View {
+        VStack(spacing: Theme.Spacing.md) {
+            cartao
+            EffortPicker(valor: entrada.rpe) { entrada.alternarRPE($0) }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Button("Diminuir", systemImage: "minus") {
+                    if campo == .carga { entrada.diminuirCarga() } else { entrada.diminuirRepeticoes() }
+                }
+                Button("Aumentar", systemImage: "plus") {
+                    if campo == .carga { entrada.aumentarCarga() } else { entrada.aumentarRepeticoes() }
+                }
+                Spacer()
+                Button("Pronto") { campo = nil }
+            }
+        }
+    }
+
+    private var cartao: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Text("SÉRIE \(numero) DE \(exercicio.series)")
@@ -58,30 +78,14 @@ struct SetEntryCard: View {
                 .onTapGesture { campo = .repeticoes }
             }
 
-            VStack(spacing: Theme.Spacing.md) {
-                PrimaryButton(title: tituloBotao, variant: .onPrimary, action: registrar)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                EffortPicker(valor: entrada.rpe) { entrada.alternarRPE($0) }
-            }
+            PrimaryButton(title: tituloBotao, variant: .onPrimary, action: registrar)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
         }
         .foregroundStyle(Theme.Colors.onPrimary)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding([.horizontal, .top], Theme.Spacing.lg)
-        .padding(.bottom, Theme.Spacing.sm)
+        .padding(Theme.Spacing.lg)
         .background(Theme.Colors.primary, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Button("Diminuir", systemImage: "minus") {
-                    if campo == .carga { entrada.diminuirCarga() } else { entrada.diminuirRepeticoes() }
-                }
-                Button("Aumentar", systemImage: "plus") {
-                    if campo == .carga { entrada.aumentarCarga() } else { entrada.aumentarRepeticoes() }
-                }
-                Spacer()
-                Button("Pronto") { campo = nil }
-            }
-        }
     }
 
     private var tituloBotao: LocalizedStringKey {

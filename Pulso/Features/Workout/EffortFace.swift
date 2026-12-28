@@ -12,10 +12,10 @@ struct EffortFace: View {
         let nivel = intensidade ?? 0.45
         ZStack {
             Circle()
-                .fill(Theme.Colors.onPrimary)
+                .fill(intensidade == nil ? Theme.Colors.borderStrong : Theme.Colors.primary)
             FaceFeatures(intensidade: nivel)
                 .stroke(
-                    Theme.Colors.primary,
+                    Theme.Colors.onPrimary,
                     style: StrokeStyle(lineWidth: tamanho * 0.07, lineCap: .round, lineJoin: .round)
                 )
         }
@@ -28,14 +28,13 @@ struct EffortFace: View {
             gota(visivel: (intensidade ?? 0) > 0.7)
                 .offset(x: -tamanho * 0.16, y: tamanho * 0.12)
         }
-        .opacity(intensidade == nil ? 0.5 : 1)
         .accessibilityHidden(true)
     }
 
     private func gota(visivel: Bool) -> some View {
         Image(systemName: "drop.fill")
             .font(.system(size: tamanho * 0.3))
-            .foregroundStyle(Theme.Colors.textOnDark)
+            .foregroundStyle(Theme.Colors.text)
             .scaleEffect(visivel ? 1 : 0.01, anchor: .top)
             .opacity(visivel ? 1 : 0)
     }
@@ -99,5 +98,5 @@ private struct FaceFeatures: Shape {
         }
     }
     .padding(Theme.Spacing.lg)
-    .background(Theme.Colors.primary)
+    .background(Theme.Colors.background)
 }
