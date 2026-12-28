@@ -4,9 +4,9 @@ import SwiftData
 /// Um item pendente da fila outbox: a foto de uma `SessaoTreino` num
 /// momento, esperando pra ser enviada. Cada mutação da sessão (nova série,
 /// conclusão) enfileira uma entrada nova com o estado completo até ali —
-/// mais simples que fazer diff, e o upsert do lado do servidor é idempotente
-/// por id, então entradas antigas da mesma sessão só ficam redundantes, não
-/// incorretas.
+/// mais simples que fazer diff. Só a mais nova de cada sessão é enviada: o
+/// upsert do servidor grava a foto inteira, então uma antiga enviada depois
+/// apagaria o que veio na nova (ver `NetworkSyncService`).
 @Model
 final class OutboxEntry {
     @Attribute(.unique) var id: String

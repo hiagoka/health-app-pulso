@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import Pulso
 
@@ -122,5 +123,96 @@ struct NetworkSyncServiceTests {
         _ = await (primeira, segunda)
 
         #expect(await contador.chamadas == 1)
+    }
+
+    /// Faz o papel do servidor: guarda a última foto recebida de cada sessão,
+    /// como o upsert por id faz no Postgres.
+    @MainActor
+    private final class ServidorFake: WorkoutSyncRemoteDataSource {
+        private(set) var estado: [String: SessaoTreino] = [:]
+        private(set) var chamadas = 0
+        var falhasRestantes = 0
+        /// Roda uma única vez, com a primeira chamada ainda em andamento.
+        var duranteAPrimeiraChamada: (() async throws -> Void)?
+
+        func sync(_ sessao: SessaoTreino) async throws {
+            chamadas += 1
+            if let acao = duranteAPrimeiraChamada {
+                duranteAPrimeiraChamada = nil
+                try await acao()
+            }
+            if falhasRestantes > 0 {
+                falhasRestantes -= 1
+                throw WorkoutSyncError.semConexao
+            }
+            estado[sessao.id] = sessao
+        }
+    }
+
+    private func foto(concluida: Bool) throws -> Data {
+        var sessao = sessao(id: "s1")
+        if concluida { sessao.concluidaEm = .now }
+        return try WorkoutJSON.encoder.encode(sessao)
+    }
+
+    @Test func fotoAntigaQueFalhouNaoSobrescreveOTreinoConcluido() async throws {
+        let outbox = MockOutboxQueue()
+        let servidor = ServidorFake()
+        servidor.falhasRestantes = 1
+        let service = NetworkSyncService(outbox: outbox, remote: servidor, network: MockNetworkMonitor())
+        try await outbox.enqueue(sessionId: "s1", payload: foto(concluida: false))
+        try await outbox.enqueue(sessionId: "s1", payload: foto(concluida: true))
+
+        await service.syncNow()
+        await service.syncNow()
+
+        #expect(servidor.estado["s1"]?.concluidaEm != nil)
+        #expect(try await outbox.pending().isEmpty)
+    }
+
+    @Test func enviaSoAFotoMaisNovaDeCadaSessao() async throws {
+        let outbox = MockOutboxQueue()
+        let servidor = ServidorFake()
+        let service = NetworkSyncService(outbox: outbox, remote: servidor, network: MockNetworkMonitor())
+        try await outbox.enqueue(sessionId: "s1", payload: foto(concluida: false))
+        try await outbox.enqueue(sessionId: "s1", payload: foto(concluida: true))
+
+        await service.syncNow()
+
+        #expect(servidor.chamadas == 1)
+        #expect(servidor.estado["s1"]?.concluidaEm != nil)
+        #expect(try await outbox.pending().isEmpty)
+    }
+
+    @Test func syncNowDuranteOutroEnviaAFotoQueChegouNoMeio() async throws {
+        let outbox = MockOutboxQueue()
+        let servidor = ServidorFake()
+        let service = NetworkSyncService(outbox: outbox, remote: servidor, network: MockNetworkMonitor())
+        try await outbox.enqueue(sessionId: "s1", payload: foto(concluida: false))
+        let concluida = try foto(concluida: true)
+        servidor.duranteAPrimeiraChamada = {
+            try await outbox.enqueue(sessionId: "s1", payload: concluida)
+            await service.syncNow()
+        }
+
+        await service.syncNow()
+
+        #expect(servidor.estado["s1"]?.concluidaEm != nil)
+        #expect(try await outbox.pending().isEmpty)
+    }
+
+    @Test func relogioAtrasadoNaoFazAFotoNovaParecerAntiga() async throws {
+        let container = try ModelContainer(
+            for: OutboxEntry.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let outbox = SwiftDataOutboxQueue(modelContainer: container)
+        container.mainContext.insert(
+            OutboxEntry(sessionId: "s1", payload: Data("antiga".utf8), createdAt: .now.addingTimeInterval(60))
+        )
+        try container.mainContext.save()
+
+        try await outbox.enqueue(sessionId: "s1", payload: Data("nova".utf8))
+
+        #expect(try await outbox.pending().last?.payload == Data("nova".utf8))
     }
 }

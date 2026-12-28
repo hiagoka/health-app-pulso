@@ -181,7 +181,7 @@ Deno.test('handleGeneratePlan — usuário free sem geração anterior: gera e m
   assertEquals(entitlement.markedUsers, [userId]);
 });
 
-Deno.test('handleGeneratePlan — usuário free que já usou a geração grátis recebe 403 sem chamar a IA', async () => {
+Deno.test('handleGeneratePlan — usuário free que já usou a geração grátis, sem plano guardado, recebe 403 sem chamar a IA', async () => {
   const aiClient = new FakeAiClient([validRawAiPlan]);
   const entitlement = new FakeEntitlementGateway({
     [userId]: { isPremium: false, freeGenerationUsedAt: '2026-09-01T00:00:00.000Z' },
@@ -286,4 +286,65 @@ Deno.test('handleGeneratePlan — fallback não gasta a geração grátis de um 
 
   assertEquals(result.body.meta.fallbackUsed, true);
   assertEquals(entitlement.markedUsers, []);
+});
+
+Deno.test('handleGeneratePlan — nova tentativa do usuário free devolve o mesmo plano sem chamar a IA de novo', async () => {
+  const aiClient = new FakeAiClient([validRawAiPlan]);
+  const deps = { aiClient, entitlement: new FakeEntitlementGateway(), clock: fakeClock() };
+
+  // A resposta da primeira chamada se perde no caminho; o app tenta de novo.
+  const first = await handleGeneratePlan(validOnboardingPayload, userId, deps);
+  const second = await handleGeneratePlan(validOnboardingPayload, userId, deps);
+
+  assertEquals(first.status, 200);
+  assertEquals(second.status, 200);
+  if (first.status !== 200 || second.status !== 200) return;
+
+  assertEquals(second.body.plan, first.body.plan);
+  assertEquals(second.body.meta.fallbackUsed, false);
+  assertEquals(aiClient.callCount, 1);
+});
+
+Deno.test('handleGeneratePlan — o plano guardado de um usuário nunca vai para outro', async () => {
+  const aiClient = new FakeAiClient([validRawAiPlan]);
+  const deps = { aiClient, entitlement: new FakeEntitlementGateway(), clock: fakeClock() };
+
+  await handleGeneratePlan(validOnboardingPayload, userId, deps);
+  await handleGeneratePlan(validOnboardingPayload, 'user-2', deps);
+
+  assertEquals(aiClient.callCount, 2);
+});
+
+Deno.test('handleGeneratePlan — falha ao guardar entrega o plano e não gasta a geração grátis', async () => {
+  const aiClient = new FakeAiClient([validRawAiPlan]);
+  const entitlement = new FakeEntitlementGateway();
+  entitlement.failOnSave = true;
+  const deps = { aiClient, entitlement, clock: fakeClock() };
+
+  const first = await handleGeneratePlan(validOnboardingPayload, userId, deps);
+  assertEquals(first.status, 200);
+  assertEquals(entitlement.markedUsers, []);
+
+  entitlement.failOnSave = false;
+  const second = await handleGeneratePlan(validOnboardingPayload, userId, deps);
+  assertEquals(second.status, 200);
+  assertEquals(aiClient.callCount, 2);
+  assertEquals(entitlement.markedUsers, [userId]);
+});
+
+Deno.test('handleGeneratePlan — falha ao ler o plano guardado responde 403 sem chamar a IA', async () => {
+  const aiClient = new FakeAiClient([validRawAiPlan]);
+  const entitlement = new FakeEntitlementGateway({
+    [userId]: { isPremium: false, freeGenerationUsedAt: '2026-09-01T00:00:00.000Z' },
+  });
+  entitlement.failOnRead = true;
+
+  const result = await handleGeneratePlan(validOnboardingPayload, userId, {
+    aiClient,
+    entitlement,
+    clock: fakeClock(),
+  });
+
+  assertEquals(result.status, 403);
+  assertEquals(aiClient.callCount, 0);
 });

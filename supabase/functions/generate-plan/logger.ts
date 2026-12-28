@@ -10,7 +10,9 @@ export interface InvocationLogEntry {
   retries: number;
   fallbackUsed: boolean;
   success: boolean;
-  /** Motivo do erro quando `success: false` (payload de onboarding inválido, por ex.). Nunca inclui a resposta da IA nem a API key. */
+  /** true quando devolveu o plano grátis já guardado, sem chamar a IA. */
+  savedPlanReturned?: boolean;
+  /** Motivo do erro: payload de onboarding inválido, por ex., ou, com `success: true`, a falha ao guardar o plano grátis. Nunca inclui a resposta da IA nem a API key. */
   errorReason?: string;
 }
 

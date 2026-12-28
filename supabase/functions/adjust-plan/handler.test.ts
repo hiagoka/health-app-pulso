@@ -213,3 +213,16 @@ Deno.test('buildAdjustPrompt — sem feedback não abre o bloco <feedback>', () 
   assertStringIncludes(prompt, 'não deixou feedback');
   assert(!prompt.includes('<feedback>'));
 });
+
+Deno.test('buildAdjustPrompt — as faixas de RPE não deixam intervalo sem regra', () => {
+  const prompt = buildAdjustPrompt(AdjustRequestSchema.parse(requestBody()));
+  assertStringIncludes(prompt, 'RPE médio até 7,');
+  assertStringIncludes(prompt, 'RPE médio ficar acima de 7 e abaixo de 9');
+  assertStringIncludes(prompt, 'RPE médio for 9 ou mais');
+});
+
+Deno.test('buildAdjustPrompt — sem RPE, diz à IA para não supor o esforço', () => {
+  const prompt = buildAdjustPrompt(AdjustRequestSchema.parse(requestBody()));
+  assertStringIncludes(prompt, 'Com "avgRpe" nulo');
+  assertStringIncludes(prompt, 'não suponha que foi leve nem pesado');
+});

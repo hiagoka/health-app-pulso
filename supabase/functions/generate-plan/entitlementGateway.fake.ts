@@ -1,3 +1,4 @@
+import type { TrainingPlan } from './domain/plan.ts';
 import type { EntitlementGateway, EntitlementRecord } from './handler.ts';
 
 /**
@@ -6,7 +7,12 @@ import type { EntitlementGateway, EntitlementRecord } from './handler.ts';
  */
 export class FakeEntitlementGateway implements EntitlementGateway {
   private readonly records = new Map<string, EntitlementRecord>();
+  private readonly plans = new Map<string, TrainingPlan>();
   private readonly marcados: string[] = [];
+  /** Quando `true`, `saveFreePlan` rejeita sem gravar nada. */
+  failOnSave = false;
+  /** Quando `true`, `getFreePlan` rejeita. */
+  failOnRead = false;
 
   constructor(seed: Record<string, EntitlementRecord> = {}) {
     for (const [userId, record] of Object.entries(seed)) {
@@ -14,7 +20,7 @@ export class FakeEntitlementGateway implements EntitlementGateway {
     }
   }
 
-  /** Usuários para os quais `markFreeGenerationUsed` foi chamado, em ordem. */
+  /** Usuários para os quais `saveFreePlan` gravou, em ordem. */
   get markedUsers(): readonly string[] {
     return this.marcados;
   }
@@ -23,8 +29,15 @@ export class FakeEntitlementGateway implements EntitlementGateway {
     return Promise.resolve(this.records.get(userId) ?? null);
   }
 
-  markFreeGenerationUsed(userId: string): Promise<void> {
+  getFreePlan(userId: string): Promise<TrainingPlan | null> {
+    if (this.failOnRead) return Promise.reject(new Error('banco fora do ar'));
+    return Promise.resolve(this.plans.get(userId) ?? null);
+  }
+
+  saveFreePlan(userId: string, plan: TrainingPlan): Promise<void> {
+    if (this.failOnSave) return Promise.reject(new Error('banco fora do ar'));
     this.marcados.push(userId);
+    this.plans.set(userId, plan);
     const existente = this.records.get(userId) ?? { isPremium: false, freeGenerationUsedAt: null };
     this.records.set(userId, { ...existente, freeGenerationUsedAt: new Date().toISOString() });
     return Promise.resolve();

@@ -8,9 +8,9 @@ Dois provedores de IA, escolhidos por `AI_PROVIDER` no `.env`: `anthropic` (padr
 `gemini` (Gemini API do Google, tem camada gratuita). `handler.ts` não sabe qual está em uso, os
 dois implementam a mesma interface `AiClient`.
 
-O plano em si não é gravado no Postgres — volta na resposta e quem persiste é o app, no SwiftData. A
-função só grava no Postgres o status de entitlement do usuário (tabela `entitlements`, ver
-`entitlementGateway.ts`), pra saber se ele já usou a geração grátis.
+O plano volta na resposta e quem persiste é o app, no SwiftData. No Postgres, a função grava só na
+tabela `entitlements` (ver `entitlementGateway.ts`): a marca de que a geração grátis foi usada e, na
+coluna `free_plan`, o plano dessa geração. Planos de usuários premium não são guardados.
 
 ## Entitlement (quem não é premium só gera uma vez)
 
@@ -21,9 +21,16 @@ header, 400.
 Antes de chamar a IA, a função consulta `entitlements` por esse `user_id`:
 
 - Premium (`is_premium: true`): sempre gera, sem limite.
-- Free, nunca gerou (`free_generation_used_at` nulo): gera normalmente, e a função marca
-  `free_generation_used_at` ao final. O plano de fallback não conta como geração.
-- Free, já gerou antes: 403, sem chamar a IA.
+- Free, nunca gerou (`free_generation_used_at` nulo): gera normalmente e, ao final, grava
+  `free_plan` e `free_generation_used_at` num único upsert. Se essa gravação falhar, o usuário
+  recebe o plano mesmo assim e a geração grátis continua disponível. O plano de fallback não conta
+  como geração.
+- Free, já gerou antes: devolve o plano guardado em `free_plan`, sem chamar a IA, mesmo que o
+  onboarding enviado seja outro. Cobre o caso em que a primeira resposta não chegou ao app.
+- Free, já gerou antes e sem plano guardado (gerou antes da coluna existir): 403, sem chamar a IA.
+
+A migration `20261228120000_entitlements_free_plan.sql` precisa ser aplicada antes do deploy desta
+versão. Sem a coluna, guardar o plano sempre falha e a geração grátis nunca é marcada como usada.
 
 A tabela `entitlements` é alimentada pela Edge Function `revenuecat-webhook` (ver o README dela) a
 partir dos eventos de assinatura da RevenueCat.
@@ -67,15 +74,15 @@ Resposta 200:
 `{ "plan": TrainingPlan, "meta": { "fallbackUsed": bool, "retries": number,
 "latencyMs": number } }`.
 O header `x-generate-plan-fallback` espelha `meta.fallbackUsed`. Resposta 400 quando falta o header
-`x-pulso-user-id` ou o onboarding é inválido. Resposta 403 quando o usuário é free e já usou a
-geração grátis.
+`x-pulso-user-id` ou o onboarding é inválido. Resposta 403 quando o usuário é free, já usou a
+geração grátis e não há plano guardado para devolver.
 
 ## Retry e fallback
 
-Até 2 retries (3 tentativas no total) quando a resposta da IA falha o schema ou
-não traz exatamente a quantidade de dias pedida no onboarding. Erro de rede, HTTP ou
-timeout também consome uma tentativa. Se as 3 falharem, devolve o plano fixo de `fallbackPlan.ts`
-com `meta.fallbackUsed: true`, status 200, nunca erro. O app usa essa flag para avisar o usuário e
+Até 2 retries (3 tentativas no total) quando a resposta da IA falha o schema ou não traz exatamente
+a quantidade de dias pedida no onboarding. Erro de rede, HTTP ou timeout também consome uma
+tentativa. Se as 3 falharem, devolve o plano fixo de `fallbackPlan.ts` com
+`meta.fallbackUsed: true`, status 200, nunca erro. O app usa essa flag para avisar o usuário e
 oferecer tentar de novo, e a geração grátis continua disponível.
 
 ## Testes

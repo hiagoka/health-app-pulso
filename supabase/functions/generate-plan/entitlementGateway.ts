@@ -1,6 +1,12 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { TrainingPlanSchema } from './domain/plan.ts';
+
+import type { TrainingPlan } from './domain/plan.ts';
 import type { EntitlementGateway, EntitlementRecord } from './handler.ts';
+
+/** Código do PostgREST para uma coluna que ele não conhece. */
+const COLUNA_INEXISTENTE = 'PGRST204';
 
 /**
  * Implementação real de `EntitlementGateway`, sobre a tabela `entitlements`
@@ -41,17 +47,36 @@ export function createSupabaseEntitlementGateway(): EntitlementGateway {
       };
     },
 
-    async markFreeGenerationUsed(userId: string): Promise<void> {
-      const now = new Date().toISOString();
-      // Upsert que só toca user_id/free_generation_used_at/updated_at: numa
-      // linha já existente, is_premium (omitido) fica como está; numa linha
-      // nova, cai no default da coluna (false) — seguro, porque só chegamos
-      // aqui depois de já ter confirmado isPremium === false.
-      const { error } = await client()
+    // Consulta separada de `get`, que adjust-plan e substitute-exercise também
+    // usam e não precisa carregar o plano.
+    async getFreePlan(userId: string): Promise<TrainingPlan | null> {
+      const { data, error } = await client()
         .from('entitlements')
-        .upsert({ user_id: userId, free_generation_used_at: now, updated_at: now }, {
-          onConflict: 'user_id',
-        });
+        .select('free_plan')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error) {
+        throw new Error(error.message);
+      }
+      const parsed = TrainingPlanSchema.safeParse(data?.free_plan);
+      return parsed.success ? parsed.data : null;
+    },
+
+    async saveFreePlan(userId: string, plan: TrainingPlan): Promise<void> {
+      const now = new Date().toISOString();
+      // Um único upsert, para o plano e a marca de uso serem gravados juntos.
+      // is_premium fica de fora: numa linha já existente continua como está;
+      // numa linha nova, cai no default da coluna (false), seguro porque só
+      // chegamos aqui depois de já ter confirmado isPremium === false.
+      const marca = { user_id: userId, free_generation_used_at: now, updated_at: now };
+      let { error } = await client()
+        .from('entitlements')
+        .upsert({ ...marca, free_plan: plan }, { onConflict: 'user_id' });
+      // Banco ainda sem a coluna free_plan: grava ao menos a marca de uso.
+      // Sem ela, um usuário free chamaria a IA sem limite.
+      if (error?.code === COLUNA_INEXISTENTE) {
+        ({ error } = await client().from('entitlements').upsert(marca, { onConflict: 'user_id' }));
+      }
       if (error) {
         throw new Error(error.message);
       }
