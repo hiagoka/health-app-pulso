@@ -12,6 +12,18 @@ struct SessaoTreino: Codable, Equatable, Hashable, Identifiable {
 
     var concluida: Bool { concluidaEm != nil }
 
+    /// Depois deste tempo sem concluir, o treino foi abandonado: não é
+    /// retomado nem aparece como o próximo.
+    static let validadeEmAndamento: TimeInterval = 12 * 60 * 60
+
+    func emAndamento(em agora: Date = .now) -> Bool {
+        !concluida && agora.timeIntervalSince(iniciadaEm) < Self.validadeEmAndamento
+    }
+
+    /// Quando o treino foi feito, ou `nil` se não foi: concluir sem registrar
+    /// nenhuma série não conta.
+    var feitoEm: Date? { registros.isEmpty ? nil : concluidaEm }
+
     /// Volume total levantado (carga × repetições, somado).
     var volumeTotalKg: Double {
         registros.reduce(0) { $0 + $1.cargaKg * Double($1.repeticoes) }

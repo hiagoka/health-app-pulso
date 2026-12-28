@@ -40,6 +40,22 @@ struct SwiftDataWorkoutSessionRepositoryTests {
         #expect(primeira.id == segunda.id)
     }
 
+    @Test func sessaoAbandonadaNaoERetomada() async throws {
+        let container = try makeContainer()
+        let antiga = SessaoTreino(
+            id: "antiga", diaIndex: 1, iniciadaEm: .now.addingTimeInterval(-SessaoTreino.validadeEmAndamento - 60),
+            concluidaEm: nil, registros: [registro(1)]
+        )
+        container.mainContext.insert(WorkoutSessionRecord(from: antiga))
+        try container.mainContext.save()
+        let repository = SwiftDataWorkoutSessionRepository(modelContainer: container, outbox: MockOutboxQueue())
+
+        #expect(try await repository.activeSession(diaIndex: 1) == nil)
+        let nova = try await repository.start(diaIndex: 1)
+        #expect(nova.id != "antiga")
+        #expect(nova.registros.isEmpty)
+    }
+
     @Test func logSerieAdicionaERegistraNovaEntradaNaOutbox() async throws {
         let outbox = MockOutboxQueue()
         let repository = SwiftDataWorkoutSessionRepository(modelContainer: try makeContainer(), outbox: outbox)

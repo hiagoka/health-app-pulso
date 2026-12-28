@@ -1,7 +1,8 @@
 @MainActor
 protocol WorkoutSessionRepository {
     /// Sessão em andamento (ainda sem `concluidaEm`) pro dia, se houver —
-    /// pra retomar um treino iniciado antes.
+    /// pra retomar um treino iniciado antes. Ignora as abandonadas (ver
+    /// `SessaoTreino.validadeEmAndamento`).
     func activeSession(diaIndex: Int) async throws -> SessaoTreino?
     func start(diaIndex: Int) async throws -> SessaoTreino
     /// Adiciona (ou substitui, se já existir uma com o mesmo `numero` e

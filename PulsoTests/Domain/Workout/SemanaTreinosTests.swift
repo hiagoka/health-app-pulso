@@ -54,6 +54,21 @@ struct SemanaTreinosTests {
         #expect(resultado.proximoDia == 1)
     }
 
+    @Test func treinoAbandonadoNaoPrendeASemana() {
+        let resultado = semana([
+            sessao(dia: 3, diasAtras: 21, concluida: false),
+            sessao(dia: 1, diasAtras: 0),
+        ])
+        #expect(resultado.diaEmAndamento == nil)
+        #expect(resultado.proximoDia == 2)
+    }
+
+    @Test func concluirSemNenhumaSerieNaoContaComoFeito() {
+        let resultado = semana([sessao(dia: 1, diasAtras: 0, comSerie: false)])
+        #expect(resultado.diasConcluidos.isEmpty)
+        #expect(resultado.proximoDia == 1)
+    }
+
     @Test func semanaCompletaNaoTemProximo() {
         let resultado = semana((1...3).map { sessao(dia: $0, diasAtras: 0) })
         #expect(resultado.diasConcluidos == [1, 2, 3])

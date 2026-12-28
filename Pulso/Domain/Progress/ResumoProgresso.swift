@@ -30,7 +30,7 @@ extension ResumoProgresso {
         quantidadeSemanas: Int = 8
     ) {
         let concluidas = sessoes
-            .filter { $0.concluidaEm != nil }
+            .filter { $0.feitoEm != nil }
             .sorted { ($0.concluidaEm ?? .distantPast) < ($1.concluidaEm ?? .distantPast) }
         let nomes = Dictionary(
             plano.treinos.flatMap(\.exercicios).map { ($0.id, $0.nome) },

@@ -23,7 +23,7 @@ final class SwiftDataWorkoutSessionRepository: WorkoutSessionRepository {
             sortBy: [SortDescriptor(\.iniciadaEm, order: .reverse)]
         )
         descriptor.predicate = #Predicate { $0.diaIndex == diaIndex && $0.concluidaEm == nil }
-        return try context.fetch(descriptor).first?.toDomain()
+        return try context.fetch(descriptor).first.map { $0.toDomain() }.flatMap { $0.emAndamento() ? $0 : nil }
     }
 
     func start(diaIndex: Int) async throws -> SessaoTreino {

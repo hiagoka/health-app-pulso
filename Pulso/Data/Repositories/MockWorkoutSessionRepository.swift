@@ -12,7 +12,7 @@ final class MockWorkoutSessionRepository: WorkoutSessionRepository {
     }
 
     func activeSession(diaIndex: Int) async throws -> SessaoTreino? {
-        sessions.values.first { $0.diaIndex == diaIndex && !$0.concluida }
+        sessions.values.first { $0.diaIndex == diaIndex && $0.emAndamento() }
     }
 
     func start(diaIndex: Int) async throws -> SessaoTreino {
