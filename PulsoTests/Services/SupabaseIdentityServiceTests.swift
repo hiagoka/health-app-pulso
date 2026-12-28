@@ -75,11 +75,11 @@ struct SupabaseIdentityServiceTests {
     }
 
     private func makeSUT(
-        _ servidor: Servidor, armazenamento: Armazenamento = Armazenamento()
+        _ servidor: Servidor, armazenamento: Armazenamento = Armazenamento(), host: String = "exemplo.invalid"
     ) throws -> SupabaseIdentityService {
-        let url = try #require(URL(string: "https://exemplo.invalid/auth/v1"))
+        let url = try #require(URL(string: "https://\(host)/auth/v1"))
         let client = AuthClient(
-            url: url, localStorage: armazenamento,
+            url: url, storageKey: SupabaseEnvironment.sessionKey(for: url), localStorage: armazenamento,
             fetch: { try await servidor.responder($0) }, autoRefreshToken: false
         )
         return SupabaseIdentityService(client: client) { await servidor.identificar($0) }
@@ -113,6 +113,19 @@ struct SupabaseIdentityServiceTests {
 
         #expect(try await makeSUT(servidor, armazenamento: armazenamento).accessToken() == "token-1")
         #expect(await servidor.cadastros == 1)
+    }
+
+    @Test func cadaServidorTemASuaIdentidade() async throws {
+        let armazenamento = Armazenamento()
+        let local = Servidor()
+        let nuvem = Servidor()
+        _ = try await makeSUT(local, armazenamento: armazenamento, host: "local.invalid").accessToken()
+        _ = try await makeSUT(nuvem, armazenamento: armazenamento, host: "nuvem.invalid").accessToken()
+        #expect(await nuvem.cadastros == 1)
+
+        // Voltar ao primeiro reencontra a identidade de antes.
+        _ = try await makeSUT(local, armazenamento: armazenamento, host: "local.invalid").accessToken()
+        #expect(await local.cadastros == 1)
     }
 
     @Test func tokenVencidoERenovadoSemTrocarDeIdentidade() async throws {

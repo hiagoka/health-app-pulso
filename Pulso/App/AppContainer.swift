@@ -42,6 +42,7 @@ final class AppContainer {
         let authClient = AuthClient(
             url: SupabaseEnvironment.authURL,
             headers: ["apikey": SupabaseEnvironment.anonKey],
+            storageKey: SupabaseEnvironment.sessionKey(for: SupabaseEnvironment.authURL),
             localStorage: KeychainLocalStorage(),
             // A sessão se renova sozinha quando alguém pede o token.
             autoRefreshToken: false
