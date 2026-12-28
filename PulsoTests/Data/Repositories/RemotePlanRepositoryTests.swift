@@ -14,7 +14,7 @@ struct RemotePlanRepositoryTests {
         )
     }
 
-    private func makeResponse(fallbackUsed: Bool = false) -> GeneratePlanResponseDTO {
+    private func makeResponse(fallbackUsed: Bool = false, savedPlanReturned: Bool? = nil) -> GeneratePlanResponseDTO {
         GeneratePlanResponseDTO(
             plan: TrainingPlanDTO(
                 version: 1, status: "active", generatedAt: "2026-09-27T10:00:00.000Z",
@@ -23,7 +23,7 @@ struct RemotePlanRepositoryTests {
                     ExerciseDTO(id: nil, order: 1, name: "Agachamento", sets: 3, reps: "8", loadKg: 50, restSeconds: nil, notes: nil),
                 ])]
             ),
-            meta: GeneratePlanMetaDTO(fallbackUsed: fallbackUsed, retries: 0, latencyMs: 100)
+            meta: GeneratePlanMetaDTO(fallbackUsed: fallbackUsed, savedPlanReturned: savedPlanReturned, retries: 0, latencyMs: 100)
         )
     }
 
@@ -52,6 +52,21 @@ struct RemotePlanRepositoryTests {
         #expect(plano.treinos.first?.exercicios.first?.nome == "Agachamento")
         #expect(remote.callCount == 1)
         #expect(try await repository.load() == plano)
+    }
+
+    @Test func planoAnteriorEIdentificadoESalvo() async throws {
+        let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
+        // `nil`: servidor que ainda não manda o campo.
+        for (campo, esperado) in [(true, true), (false, false), (nil, false)] as [(Bool?, Bool)] {
+            let remote = MockGeneratePlanRemoteDataSource()
+            remote.result = .success(makeResponse(savedPlanReturned: campo))
+            let repository = RemotePlanRepository(
+                remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), substituteRemote: MockSubstituteExerciseRemoteDataSource(), modelContainer: try makeContainer()
+            )
+            let resultado = try await repository.generate(from: onboarding)
+            #expect(resultado.anterior == esperado)
+            #expect(try await repository.load() == resultado.plano)
+        }
     }
 
     @Test func planoReservaSoESalvoQuandoOUsuarioAceita() async throws {

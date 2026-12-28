@@ -50,6 +50,44 @@ struct PlanGenerationViewModelTests {
         #expect(viewModel.estado == .sucesso(.exemplo))
     }
 
+    private func gerarComAnterior(_ mudar: (inout OnboardingData) -> Void) async -> PlanGenerationViewModel {
+        let plano = Plano.exemplo
+        var respostas = OnboardingData(
+            objetivo: plano.objetivo, nivel: plano.nivel, diasDisponiveis: plano.treinos.count, equipamento: [.halteres]
+        )
+        mudar(&respostas)
+        let repository = MockPlanRepository(stored: plano)
+        repository.planoAnterior = true
+        let viewModel = PlanGenerationViewModel(onboarding: respostas, repository: repository)
+        await viewModel.gerar()
+        return viewModel
+    }
+
+    @Test func planoAnteriorComOutrasRespostasAvisaAntesDeSeguir() async {
+        let outroObjetivo = await gerarComAnterior { $0.objetivo = $0.objetivo == .forca ? .perdaPeso : .forca }
+        let outroNivel = await gerarComAnterior { $0.nivel = $0.nivel == .avancado ? .iniciante : .avancado }
+        let outrosDias = await gerarComAnterior { $0.diasDisponiveis += 1 }
+        for viewModel in [outroObjetivo, outroNivel, outrosDias] {
+            #expect(viewModel.estado == .anterior(.exemplo))
+            viewModel.continuarComAnterior()
+            #expect(viewModel.estado == .sucesso(.exemplo))
+        }
+    }
+
+    @Test func planoAnteriorComAsMesmasRespostasSegueSemAviso() async {
+        // Caso comum: a primeira resposta se perdeu no caminho e a pessoa tentou de novo.
+        #expect(await gerarComAnterior { _ in }.estado == .sucesso(.exemplo))
+    }
+
+    @Test func planoNovoNuncaAvisa() async {
+        let viewModel = PlanGenerationViewModel(
+            onboarding: OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 7, equipamento: [.halteres]),
+            repository: MockPlanRepository(stored: .exemplo)
+        )
+        await viewModel.gerar()
+        #expect(viewModel.estado == .sucesso(.exemplo))
+    }
+
     @Test func reservaEOferecidaSemSerSalva() async throws {
         let repository = MockPlanRepository()
         repository.planoReserva = .exemplo

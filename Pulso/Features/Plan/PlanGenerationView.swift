@@ -56,6 +56,8 @@ struct PlanGenerationView: View {
             )
         case .reserva:
             reservaView
+        case .anterior(let plano):
+            anteriorView(plano)
         case .erro(let mensagem):
             errorView(mensagem)
         }
@@ -89,6 +91,30 @@ struct PlanGenerationView: View {
             }
             PrimaryButton(title: "Usar plano básico", variant: .secondary) {
                 Task { await viewModel.usarReserva() }
+            }
+        }
+    }
+
+    private func anteriorView(_ plano: Plano) -> some View {
+        let isPremium = entitlementService.isPremium
+        let objetivo = plano.objetivo.displayName.lowercased()
+        let dias = plano.treinos.count == 1
+            ? String(localized: "1 dia por semana")
+            : String(localized: "\(plano.treinos.count) dias por semana")
+        let resumo = Text("Este é o plano que você gerou antes: \(objetivo), \(dias). Ele não segue as respostas que você deu agora.")
+        let proximo = isPremium
+            ? Text("Com o Premium, você já pode gerar um novo.")
+            : Text("Para gerar um novo, assine o Premium.")
+        return mensagemView(titulo: "Você já tem um plano", texto: Text("\(resumo)\n\n\(proximo)")) {
+            if isPremium {
+                PrimaryButton(title: "Gerar plano novo") {
+                    Task { await gerar() }
+                }
+            } else {
+                PrimaryButton(title: "Conhecer o Premium") { showPaywall = true }
+            }
+            PrimaryButton(title: "Continuar com este plano", variant: .secondary) {
+                viewModel.continuarComAnterior()
             }
         }
     }
@@ -149,6 +175,17 @@ struct PlanGenerationView: View {
     repository.generateResult = PlanoErro.semConexao
     return PlanGenerationView(
         onboarding: OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 3, equipamento: [.halteres]),
+        repository: repository,
+        workoutRepository: MockWorkoutSessionRepository(),
+        entitlementService: MockEntitlementService.free
+    )
+}
+
+#Preview("Plano anterior") {
+    let repository = MockPlanRepository(stored: .exemplo)
+    repository.planoAnterior = true
+    return PlanGenerationView(
+        onboarding: OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 5, equipamento: [.halteres]),
         repository: repository,
         workoutRepository: MockWorkoutSessionRepository(),
         entitlementService: MockEntitlementService.free

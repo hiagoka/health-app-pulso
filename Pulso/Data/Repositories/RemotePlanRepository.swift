@@ -30,7 +30,11 @@ final class RemotePlanRepository: PlanRepository {
         let response = try await remote.generatePlan(onboarding)
         let plano = try response.plan.toDomain()
         if !response.meta.fallbackUsed { try save(plano) }
-        return GeracaoPlanoResultado(plano: plano, reserva: response.meta.fallbackUsed)
+        return GeracaoPlanoResultado(
+            plano: plano,
+            reserva: response.meta.fallbackUsed,
+            anterior: response.meta.savedPlanReturned == true
+        )
     }
 
     func usarReserva(_ plano: Plano) async throws {

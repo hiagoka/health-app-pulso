@@ -11,6 +11,8 @@ struct GeneratePlanResponseDTO: Decodable, Sendable {
 
 struct GeneratePlanMetaDTO: Decodable, Sendable {
     var fallbackUsed: Bool
+    /// Ausente em `adjust-plan`, que usa a mesma resposta.
+    var savedPlanReturned: Bool?
     var retries: Int
     var latencyMs: Int
 }
