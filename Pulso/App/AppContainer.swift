@@ -50,7 +50,7 @@ final class AppContainer {
         let outbox = SwiftDataOutboxQueue(modelContainer: modelContainer)
         let syncService = NetworkSyncService(
             outbox: outbox,
-            remote: SupabaseWorkoutSyncRemoteDataSource(client: functionsClient),
+            remote: SupabaseWorkoutSyncRemoteDataSource(client: functionsClient, appUserID: appUserID),
             network: PathNetworkMonitor()
         )
         return AppContainer(

@@ -27,12 +27,19 @@ export const SessaoTreinoSchema = z.object({
 
 export type SessaoTreino = z.infer<typeof SessaoTreinoSchema>;
 
-/** Grava (upsert, idempotente por id) uma sessão no Postgres. */
-export type UpsertWorkoutSession = (sessao: SessaoTreino) => Promise<void>;
+/** `owned_by_another_user`: já existe uma sessão com este id e outro dono. */
+export type UpsertOutcome = 'saved' | 'owned_by_another_user';
+
+/** Grava (upsert, idempotente por id) uma sessão de `userId` no Postgres. */
+export type UpsertWorkoutSession = (
+  sessao: SessaoTreino,
+  userId: string,
+) => Promise<UpsertOutcome>;
 
 export type SyncResult =
   | { status: 200; body: { synced: true } }
   | { status: 400; body: { error: string } }
+  | { status: 403; body: { error: string } }
   | { status: 502; body: { error: string } };
 
 /**
@@ -40,22 +47,31 @@ export type SyncResult =
  * via `deps.upsert`. `index.ts` é a única camada que conhece `Deno.serve`.
  *
  * 400 quando o payload não bate com o schema (o outbox local não deveria
- * mandar isso, mas o servidor nunca confia cegamente no cliente). 502 quando
+ * mandar isso, mas o servidor nunca confia cegamente no cliente) ou falta o
+ * header `x-pulso-user-id`. 403 quando o treino já é de outro usuário. 502 quando
  * o payload é válido mas a gravação falha (rede/Postgres) — o outbox local
  * mantém o item pendente e tenta de novo depois, então isso não perde dado,
  * só adia.
  */
 export async function handleSyncWorkoutLogs(
   rawBody: unknown,
+  userId: string | null,
   deps: { upsert: UpsertWorkoutSession },
 ): Promise<SyncResult> {
+  if (!userId) {
+    return { status: 400, body: { error: 'Header x-pulso-user-id ausente.' } };
+  }
+
   const parsed = SessaoTreinoSchema.safeParse(rawBody);
   if (!parsed.success) {
     return { status: 400, body: { error: parsed.error.issues[0]?.message ?? 'Payload inválido.' } };
   }
 
   try {
-    await deps.upsert(parsed.data);
+    const outcome = await deps.upsert(parsed.data, userId);
+    if (outcome === 'owned_by_another_user') {
+      return { status: 403, body: { error: 'Este treino pertence a outro usuário.' } };
+    }
     return { status: 200, body: { synced: true } };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

@@ -1,13 +1,14 @@
 # Proposta de segurança do backend
 
-Só proposta: nada aqui foi implementado. Os itens marcados como **Decisão** dependem do usuário.
+O item 2 (`workout_sessions`) já está implementado, menos a parte que depende do Auth. O resto é só
+proposta. Os itens marcados como **Decisão** dependem do usuário.
 
 ## Resumo
 
 | Problema | Risco hoje | Proposta |
 | --- | --- | --- |
 | `x-pulso-user-id` pode ser forjado | Inventar um id novo a cada chamada dá gerações de IA ilimitadas. Quem descobrir o id de um assinante usa o premium dele | Supabase Auth anônimo, com o id lido do JWT |
-| `workout_sessions` sem RLS e sem dono | Se a tabela estiver exposta na API, a chave pública do app basta para ler, alterar ou apagar treinos de todos | Ligar RLS já, depois adicionar `user_id` |
+| `workout_sessions` sem RLS e sem dono (resolvido) | Se a tabela estiver exposta na API, a chave pública do app basta para ler, alterar ou apagar treinos de todos | Ligar RLS já, depois adicionar `user_id` |
 | `expires_at` nunca é verificado | Se o evento `EXPIRATION` se perder, o premium dura para sempre | Checar a data no gateway, com folga |
 | `TRANSFER` é rejeitado | Quem restaura a compra em outro id fica sem premium no servidor, e o id antigo continua premium | Tratar o evento à parte e consultar a RevenueCat |
 
@@ -33,18 +34,16 @@ mas perder a sessão significa perder o histórico do servidor. O módulo `Auth`
 
 ## 2. workout_sessions
 
-Passo imediato, sem depender do Auth: uma migration com
-`alter table public.workout_sessions enable row level security`, sem nenhuma política. É o mesmo que
-já existe em `entitlements`. A function usa a service role e continua funcionando.
+Feito, nas migrations `20261229120000` e `20261229120100`:
 
-Isso fecha o acesso direto à tabela, mas `sync-workout-logs` ainda aceita qualquer sessão de qualquer
-um. Com o Auth pronto:
+1. RLS ligado sem nenhuma política e permissões de `anon` e `authenticated` revogadas.
+2. Coluna `user_id`, preenchida por `sync-workout-logs`.
+3. Um trigger recusa trocar o dono de um treino. A function responde 403.
+4. Linhas antigas ficam sem dono até o app reenviá-las. Nada é apagado.
 
-1. Adicionar `user_id`, preenchido pela function a partir do JWT, nunca do body.
-2. Recusar o upsert quando o `id` já pertence a outro usuário.
-3. Criar índice por `user_id` e, se o app for ler a tabela, política `user_id = auth.uid()`.
-
-**Decisão:** o que fazer com as linhas antigas, que não têm dono: apagar ou deixar o app reenviar.
+Falta, porque depende do Auth: hoje o `user_id` vem do header `x-pulso-user-id`, que pode ser forjado.
+Com o Auth, ele passa a vir do JWT. Se o app for ler a tabela, criar também um índice por `user_id` e
+a política `user_id = auth.uid()`.
 
 ## 3. expires_at
 
@@ -88,10 +87,10 @@ o estado atual resolve os dois casos.
 
 ## Ordem sugerida
 
-1. RLS em `workout_sessions`. Uma linha, sem mudança no app.
+1. RLS e dono em `workout_sessions`. Feito.
 2. `TRANSFER` e carência de `BILLING_ISSUE` no webhook.
 3. Checagem de `expires_at`, só depois do item 2, para não cortar assinantes válidos.
-4. Auth anônimo, depois `user_id` em `workout_sessions` e fim do header.
+4. Auth anônimo e fim do header, com o `user_id` de `workout_sessions` vindo do JWT.
 
 ## Fontes
 
