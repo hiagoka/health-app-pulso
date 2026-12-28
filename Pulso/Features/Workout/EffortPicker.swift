@@ -48,10 +48,15 @@ struct EffortPicker: View {
         .accessibilityHidden(true)
     }
 
+    /// Um pouco maior que a coluna, para o número respirar dentro dele.
+    private var circulo: CGFloat { dynamicTypeSize.isAccessibilitySize ? 58 : 40 }
+
     private func linha(_ numeros: ClosedRange<Int>) -> some View {
         HStack(spacing: 0) {
             ForEach(numeros, id: \.self, content: botao)
         }
+        // Aproveita a margem do cartão para dar mais largura aos números.
+        .padding(.horizontal, -Theme.Spacing.sm)
     }
 
     private func botao(_ numero: Int) -> some View {
@@ -60,17 +65,17 @@ struct EffortPicker: View {
             onEscolher(numero)
         } label: {
             Text("\(numero)")
-                .font(Theme.Typography.label)
-                .fontWeight(.semibold)
+                .font(Theme.Typography.scale)
+                .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .foregroundStyle(escolhido ? Theme.Colors.onPrimary : Theme.Colors.text)
-                .frame(maxWidth: .infinity, minHeight: 48)
+                .frame(maxWidth: .infinity, minHeight: dynamicTypeSize.isAccessibilitySize ? 60 : 52)
                 .background {
                     if escolhido {
                         Circle()
                             .fill(Theme.Colors.primary)
-                            .frame(width: 34, height: 34)
+                            .frame(width: circulo, height: circulo)
                     }
                 }
                 .contentShape(Rectangle())

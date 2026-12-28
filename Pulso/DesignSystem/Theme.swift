@@ -84,6 +84,9 @@ enum Theme {
     /// prancha de identidade já associa aos text styles do SwiftUI.
     /// `Font.custom` com tamanho relativo a `.body` respeita Dynamic Type.
     enum Typography {
+        /// Instrument Sans 23/600. Números de uma escala para tocar.
+        static let scale = Font.custom(FontFamily.body, size: 23, relativeTo: .title2)
+            .weight(.semibold)
         /// Unbounded 56/700. Contagem grande do descanso.
         static let timer = Font.custom(FontFamily.display, size: 56, relativeTo: .largeTitle)
             .weight(.bold)
