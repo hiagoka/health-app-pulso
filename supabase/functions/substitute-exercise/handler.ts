@@ -1,3 +1,4 @@
+import { UNAUTHENTICATED_ERROR } from '../_shared/auth.ts';
 import { parseWithResult } from '../generate-plan/domain/result.ts';
 import { SubstituteOutputSchema, SubstituteRequestSchema } from './domain/substituteRequest.ts';
 import { SUBSTITUTE_OUTPUT_SPEC } from './outputSpec.ts';
@@ -31,6 +32,7 @@ export interface SubstituteExerciseResponseBody {
 export type SubstituteExerciseResult =
   | { status: 200; body: SubstituteExerciseResponseBody }
   | { status: 400; body: { error: string } }
+  | { status: 401; body: { error: string } }
   | { status: 403; body: { error: string } }
   | { status: 502; body: { error: string } };
 
@@ -50,7 +52,7 @@ export async function handleSubstituteExercise(
   const start = clock();
 
   function fail(
-    status: 400 | 403 | 502,
+    status: 400 | 401 | 403 | 502,
     error: string,
     logReason: string,
     retries = 0,
@@ -66,7 +68,7 @@ export async function handleSubstituteExercise(
   }
 
   if (!userId) {
-    return fail(400, 'Header x-pulso-user-id ausente.', 'header x-pulso-user-id ausente');
+    return fail(401, UNAUTHENTICATED_ERROR, 'login ausente ou inválido');
   }
 
   const requestResult = parseWithResult(SubstituteRequestSchema, rawBody);

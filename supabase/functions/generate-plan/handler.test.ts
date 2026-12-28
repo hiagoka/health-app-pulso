@@ -46,7 +46,7 @@ Deno.test('handleGeneratePlan — payload de onboarding inválido devolve 400 se
   assertEquals(aiClient.callCount, 0);
 });
 
-Deno.test('handleGeneratePlan — sem x-pulso-user-id devolve 400 sem chamar a IA', async () => {
+Deno.test('handleGeneratePlan — sem login devolve 401 sem chamar a IA', async () => {
   const aiClient = new FakeAiClient([validRawAiPlan]);
   const result = await handleGeneratePlan(validOnboardingPayload, null, {
     aiClient,
@@ -55,7 +55,7 @@ Deno.test('handleGeneratePlan — sem x-pulso-user-id devolve 400 sem chamar a I
     now: () => new Date('2026-09-04T12:00:00.000Z'),
   });
 
-  assertEquals(result.status, 400);
+  assertEquals(result.status, 401);
   assertEquals(aiClient.callCount, 0);
 });
 

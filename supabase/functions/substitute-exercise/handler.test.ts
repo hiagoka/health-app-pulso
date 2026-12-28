@@ -58,10 +58,10 @@ function deps(aiClient: FakeAiClient, seed = premium, extra: { maxRetries?: numb
   return { aiClient, entitlement: new FakeEntitlementGateway(seed), clock: fakeClock(), ...extra };
 }
 
-Deno.test('handleSubstituteExercise — sem x-pulso-user-id devolve 400 sem chamar a IA', async () => {
+Deno.test('handleSubstituteExercise — sem login devolve 401 sem chamar a IA', async () => {
   const ai = new FakeAiClient([validOutput]);
   const result = await handleSubstituteExercise(requestBody(), null, deps(ai));
-  assertEquals(result.status, 400);
+  assertEquals(result.status, 401);
   assertEquals(ai.callCount, 0);
 });
 

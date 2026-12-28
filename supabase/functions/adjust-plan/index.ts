@@ -1,3 +1,4 @@
+import { getUserId } from '../_shared/auth.ts';
 import { AnthropicAiClient } from '../generate-plan/aiClient.ts';
 import { GeminiAiClient } from '../generate-plan/geminiClient.ts';
 import { createSupabaseEntitlementGateway } from '../generate-plan/entitlementGateway.ts';
@@ -14,7 +15,7 @@ import type { AiClient } from '../generate-plan/aiClient.ts';
  * (`AI_PROVIDER` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY`) vem do `.env`
  * DESTA função, nunca do client. Ver README.md.
  *
- * O header `x-pulso-user-id` identifica o usuário, igual ao `generate-plan`.
+ * O usuário vem do JWT, igual ao `generate-plan` (ver `../_shared/auth.ts`).
  */
 
 function createAiClient(): AiClient {
@@ -23,8 +24,7 @@ function createAiClient(): AiClient {
 
 const CORS_HEADERS: Record<string, string> = {
   'access-control-allow-origin': '*',
-  'access-control-allow-headers':
-    'authorization, x-client-info, apikey, content-type, x-pulso-user-id',
+  'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type',
   'access-control-allow-methods': 'POST, OPTIONS',
   'access-control-expose-headers': FALLBACK_HEADER,
 };
@@ -59,7 +59,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(400, { error: 'Body precisa ser um JSON válido.' });
   }
 
-  const userId = req.headers.get('x-pulso-user-id');
+  const userId = await getUserId(req);
   const result = await handleAdjustPlan(rawBody, userId, { aiClient, entitlement });
 
   if (result.status === 200) {

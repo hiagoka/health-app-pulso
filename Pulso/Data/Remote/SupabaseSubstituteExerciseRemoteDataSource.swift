@@ -3,19 +3,16 @@ import Functions
 
 final class SupabaseSubstituteExerciseRemoteDataSource: SubstituteExerciseRemoteDataSource {
     private let client: FunctionsClient
-    /// Identifica o usuário pro backend checar o entitlement — ver `AppUserID.swift`.
-    private let appUserID: String
 
-    init(client: FunctionsClient, appUserID: String) {
+    init(client: FunctionsClient) {
         self.client = client
-        self.appUserID = appUserID
     }
 
     func substituteExercise(_ request: SubstituteExerciseRequestDTO) async throws -> SubstituteExerciseResponseDTO {
         do {
             return try await client.invoke(
                 "substitute-exercise",
-                options: FunctionInvokeOptions(headers: ["x-pulso-user-id": appUserID], body: request)
+                options: FunctionInvokeOptions(body: request)
             )
         } catch let error as FunctionsError {
             throw TrocaExercicioErro(functionsError: error)

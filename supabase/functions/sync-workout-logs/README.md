@@ -6,9 +6,9 @@ fila local e chama esta função a cada item pendente, quando há conexão.
 
 ## Contrato
 
-Requisição: header `x-pulso-user-id` (obrigatório, o mesmo `appUserID` do `generate-plan`) e uma
-`SessaoTreino` em JSON, no mesmo formato que `JSONEncoder` com `dateEncodingStrategy = .iso8601`
-produz no app (ver `WorkoutJSON` em `Data/Sync`).
+Requisição: o JWT do usuário em `Authorization` (igual ao `generate-plan`) e uma `SessaoTreino` em
+JSON, no mesmo formato que `JSONEncoder` com `dateEncodingStrategy = .iso8601` produz no app (ver
+`WorkoutJSON` em `Data/Sync`).
 
 ```json
 {
@@ -30,22 +30,18 @@ produz no app (ver `WorkoutJSON` em `Data/Sync`).
 }
 ```
 
-Resposta 200: `{ "synced": true }`. 400 se falta o header ou o payload não bate com o schema. 403 se
-o treino já pertence a outro usuário. 502 se o payload é válido mas a gravação falhou (rede ou
-Postgres) — o outbox local mantém o item pendente e tenta de novo depois, nada se perde.
+Resposta 200: `{ "synced": true }`. 400 se o payload não bate com o schema. 401 sem login válido.
+403 se o treino já pertence a outro usuário. 502 se o payload é válido mas a gravação falhou (rede
+ou Postgres) — o outbox local mantém o item pendente e tenta de novo depois, nada se perde.
 
 ## Quem pode gravar
 
 A tabela é trancada para o client: RLS ligado sem nenhuma política, e sem permissão para `anon` e
 `authenticated`. Só esta função grava, com a `SUPABASE_SERVICE_ROLE_KEY` (injetada pelo runtime).
 
-Cada treino guarda o dono em `user_id`, vindo do header. Depois de gravado, o dono não muda: um
-trigger no banco recusa a troca e a função responde 403. Treinos anteriores à coluna ficam sem dono
-até o app reenviá-los.
-
-**Limite conhecido:** o header ainda não prova quem está chamando. Quem souber o id de outra pessoa
-consegue gravar em nome dela, e um treino novo pode ser criado com qualquer id. Isso só se resolve
-com Supabase Auth, com o dono lido do JWT. Ver `docs/proposta-seguranca.md`.
+Cada treino guarda o dono em `user_id`, vindo do JWT. Depois de gravado, o dono não muda: um trigger
+no banco recusa a troca e a função responde 403. Treinos anteriores à coluna ficam sem dono até o
+app reenviá-los.
 
 ## Testes
 
@@ -74,8 +70,12 @@ supabase functions serve --no-verify-jwt
 ```
 
 ```bash
+# ANON_KEY: a "anon key" mostrada por `supabase status`
+TOKEN=$(curl -s -X POST http://127.0.0.1:54321/auth/v1/signup \
+  -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{}' | jq -r .access_token)
+
 curl -i -X POST http://127.0.0.1:54321/functions/v1/sync-workout-logs \
   -H "Content-Type: application/json" \
-  -H "x-pulso-user-id: usuario-de-teste" \
+  -H "Authorization: Bearer $TOKEN" \
   -d '{"id":"11111111-1111-1111-1111-111111111111","diaIndex":1,"iniciadaEm":"2026-09-29T10:00:00Z","concluidaEm":null,"registros":[]}'
 ```

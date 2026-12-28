@@ -11,14 +11,14 @@ não é gravado no Postgres, quem persiste é o app, no SwiftData.
 
 ## Entitlement
 
-Toda chamada precisa do header `x-pulso-user-id` (o mesmo `appUserID` do `generate-plan`). Sem ele,
-400. A função consulta `entitlements` e só segue se `is_premium` for `true`. Free, ou usuário sem
-linha na tabela: 403, sem chamar a IA. Diferente do `generate-plan`, não existe cota grátis e a
-função não escreve nada em `entitlements`.
+Toda chamada precisa do JWT do usuário, igual ao `generate-plan`. Sem login válido, 401. A função
+consulta `entitlements` e só segue se `is_premium` for `true`. Free, ou usuário sem linha na tabela:
+403, sem chamar a IA. Diferente do `generate-plan`, não existe cota grátis e a função não escreve
+nada em `entitlements`.
 
 ## Contrato com o app
 
-Requisição, `POST` com o header `x-pulso-user-id`:
+Requisição, `POST` com o JWT do usuário em `Authorization`:
 
 ```json
 {

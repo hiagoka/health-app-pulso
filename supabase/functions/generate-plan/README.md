@@ -14,9 +14,10 @@ coluna `free_plan`, o plano dessa geração. Planos de usuários premium não s�
 
 ## Entitlement (quem não é premium só gera uma vez)
 
-Toda chamada precisa do header `x-pulso-user-id` — hoje, o `appUserID` anônimo do RevenueCat, gerado
-e persistido no Keychain pelo app (`AppUserID.swift`), já que ainda não existe Supabase Auth. Sem o
-header, 400.
+Toda chamada precisa do JWT do Supabase Auth em `Authorization: Bearer`. O app entra sozinho, com
+login anônimo (`SupabaseIdentityService.swift`), e o `sub` do token é o `user_id`. Sem login
+válido, 401. A conferência do token fica em `../_shared/auth.ts`, usada também pelas outras
+functions.
 
 Antes de chamar a IA, a função consulta `entitlements` por esse `user_id`:
 
@@ -58,8 +59,8 @@ partir dos eventos de assinatura da RevenueCat.
 Os valores dos enums em `domain/onboarding.ts` (por exemplo `perda_peso`, `barra_anilhas`) são o
 contrato com o app iOS. Os `rawValue` dos enums em Swift precisam bater exatamente com eles.
 
-Requisição: header `x-pulso-user-id` (obrigatório — ver "Entitlement" acima) e o `OnboardingData` em
-JSON no body.
+Requisição: o JWT do usuário (obrigatório, ver "Entitlement" acima) e o `OnboardingData` em JSON no
+body.
 
 ```json
 {
@@ -73,9 +74,9 @@ JSON no body.
 Resposta 200:
 `{ "plan": TrainingPlan, "meta": { "fallbackUsed": bool, "retries": number,
 "latencyMs": number } }`.
-O header `x-generate-plan-fallback` espelha `meta.fallbackUsed`. Resposta 400 quando falta o header
-`x-pulso-user-id` ou o onboarding é inválido. Resposta 403 quando o usuário é free, já usou a
-geração grátis e não há plano guardado para devolver.
+O header `x-generate-plan-fallback` espelha `meta.fallbackUsed`. Resposta 400 quando o onboarding é
+inválido e 401 sem login válido. Resposta 403 quando o usuário é free, já usou a geração grátis e
+não há plano guardado para devolver.
 
 ## Retry e fallback
 
@@ -136,9 +137,13 @@ supabase functions serve --no-verify-jwt
 ```
 
 ```bash
+# ANON_KEY: a "anon key" mostrada por `supabase status`
+TOKEN=$(curl -s -X POST http://127.0.0.1:54321/auth/v1/signup \
+  -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{}' | jq -r .access_token)
+
 curl -i -X POST http://127.0.0.1:54321/functions/v1/generate-plan \
   -H "Content-Type: application/json" \
-  -H "x-pulso-user-id: usuario-de-teste" \
+  -H "Authorization: Bearer $TOKEN" \
   -d '{"objetivo":"ganho_massa","nivel":"intermediario","diasDisponiveis":3,"equipamento":["halteres"]}'
 ```
 

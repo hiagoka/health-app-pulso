@@ -11,13 +11,13 @@ quem persiste é o app, no SwiftData.
 
 ## Entitlement
 
-Igual ao `adjust-plan`: header `x-pulso-user-id` obrigatório (400 sem ele) e consulta a
+Igual ao `adjust-plan`: JWT do usuário obrigatório (401 sem login válido) e consulta a
 `entitlements`. Só `is_premium: true` segue. Free, ou usuário sem linha na tabela: 403, sem chamar a
 IA. A função não escreve nada em `entitlements`.
 
 ## Contrato com o app
 
-Requisição, `POST` com o header `x-pulso-user-id`:
+Requisição, `POST` com o JWT do usuário em `Authorization`:
 
 ```json
 {

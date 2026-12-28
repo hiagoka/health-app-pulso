@@ -3,6 +3,7 @@ import { AnthropicAiClient } from './aiClient.ts';
 import { FALLBACK_HEADER, handleGeneratePlan } from './handler.ts';
 import { GeminiAiClient } from './geminiClient.ts';
 import { createSupabaseEntitlementGateway } from './entitlementGateway.ts';
+import { getUserId } from '../_shared/auth.ts';
 
 /**
  * Edge Function `generate-plan`.
@@ -15,9 +16,8 @@ import { createSupabaseEntitlementGateway } from './entitlementGateway.ts';
  * da IA (`ANTHROPIC_API_KEY` ou `GEMINI_API_KEY`) só existe aqui — nunca no
  * client. Ver README.md para como configurar.
  *
- * O header `x-pulso-user-id` identifica o usuário (hoje, o `appUserID`
- * anônimo do RevenueCat, gerado e persistido no Keychain pelo app — ver
- * `AppUserID.swift`). Quem não é premium só gera plano uma vez; da segunda
+ * O usuário vem do JWT do Supabase Auth (login anônimo, ver
+ * `../_shared/auth.ts`). Quem não é premium só gera plano uma vez; da segunda
  * tentativa em diante, recebe o plano guardado — ver `handler.ts`.
  */
 
@@ -27,8 +27,7 @@ function createAiClient(): AiClient {
 
 const CORS_HEADERS: Record<string, string> = {
   'access-control-allow-origin': '*',
-  'access-control-allow-headers':
-    'authorization, x-client-info, apikey, content-type, x-pulso-user-id',
+  'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type',
   'access-control-allow-methods': 'POST, OPTIONS',
   'access-control-expose-headers': FALLBACK_HEADER,
 };
@@ -63,7 +62,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(400, { error: 'Body precisa ser um JSON válido.' });
   }
 
-  const userId = req.headers.get('x-pulso-user-id');
+  const userId = await getUserId(req);
   const result = await handleGeneratePlan(rawBody, userId, { aiClient, entitlement });
 
   if (result.status === 200) {
