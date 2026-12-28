@@ -16,15 +16,14 @@ struct SupabaseWorkoutSyncRemoteDataSourceTests {
             let resposta = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)
             return (Data("{}".utf8), try #require(resposta))
         })
-        return SupabaseWorkoutSyncRemoteDataSource(client: client, appUserID: "usuario-1")
+        return SupabaseWorkoutSyncRemoteDataSource(client: client)
     }
 
-    @Test func enviaODonoDoTreinoNoHeader() async throws {
+    @Test func chamaAFuncaoDeSincronizar() async throws {
         let captura = Captura()
         try await dataSource(status: 200, captura: captura).sync(.exemploConcluida)
 
         let request = try #require(await captura.request)
-        #expect(request.value(forHTTPHeaderField: "x-pulso-user-id") == "usuario-1")
         #expect(request.url?.lastPathComponent == "sync-workout-logs")
     }
 

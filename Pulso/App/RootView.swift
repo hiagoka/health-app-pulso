@@ -42,6 +42,11 @@ struct RootView: View {
             container.syncService.start()
             await loadStatus()
         }
+        .task {
+            // Adianta o login anônimo. Se falhar (sem internet), a próxima
+            // chamada ao servidor tenta de novo.
+            _ = try? await container.identityService.accessToken()
+        }
     }
 
     /// A fonte da verdade é sempre o SwiftData local: um plano em cache pula

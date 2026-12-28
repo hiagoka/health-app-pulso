@@ -39,6 +39,13 @@ final class RevenueCatEntitlementService: EntitlementService {
         }
     }
 
+    /// Faz a RevenueCat usar o mesmo id do servidor, para o webhook de uma
+    /// compra encontrar o usuário certo em `entitlements`.
+    nonisolated static func link(userID: String) async {
+        guard Purchases.isConfigured, Purchases.shared.appUserID != userID else { return }
+        _ = try? await Purchases.shared.logIn(userID)
+    }
+
     func refresh() async {
         guard Purchases.isConfigured, let customerInfo = try? await Purchases.shared.customerInfo() else { return }
         apply(customerInfo)

@@ -1,3 +1,4 @@
+import Auth
 import Functions
 import Observation
 import RevenueCat
@@ -14,60 +15,74 @@ final class AppContainer {
     let workoutSessionRepository: any WorkoutSessionRepository
     let syncService: any SyncService
     let entitlementService: any EntitlementService
+    let identityService: any IdentityService
 
     init(
         onboardingRepository: any OnboardingRepository,
         planRepository: any PlanRepository,
         workoutSessionRepository: any WorkoutSessionRepository,
         syncService: any SyncService,
-        entitlementService: any EntitlementService
+        entitlementService: any EntitlementService,
+        identityService: any IdentityService
     ) {
         self.onboardingRepository = onboardingRepository
         self.planRepository = planRepository
         self.workoutSessionRepository = workoutSessionRepository
         self.syncService = syncService
         self.entitlementService = entitlementService
+        self.identityService = identityService
     }
 
     /// Container de produção, com o SwiftData salvo em disco e a Edge
     /// Function real via `supabase-swift`.
     static func live() throws -> AppContainer {
-        let appUserID = AppUserID.current()
+        let authClient = AuthClient(
+            url: SupabaseEnvironment.authURL,
+            headers: ["apikey": SupabaseEnvironment.anonKey],
+            localStorage: KeychainLocalStorage(),
+            // A sessão se renova sozinha quando alguém pede o token.
+            autoRefreshToken: false
+        )
 
+        // Sem sessão ainda (primeira abertura), a RevenueCat começa com um id
+        // provisório, trocado assim que o login anônimo terminar.
         Purchases.logLevel = .warn
-        Purchases.configure(withAPIKey: RevenueCatEnvironment.apiKey, appUserID: appUserID)
+        Purchases.configure(
+            withAPIKey: RevenueCatEnvironment.apiKey,
+            appUserID: authClient.currentUser.map { SupabaseIdentityService.userID(of: $0) }
+        )
+        let identityService = SupabaseIdentityService(client: authClient) { userID in
+            await RevenueCatEntitlementService.link(userID: userID)
+        }
 
         let modelContainer = try ModelContainer(
             for: OnboardingRecord.self, PlanRecord.self, WorkoutSessionRecord.self, OutboxEntry.self
         )
-        let functionsClient = FunctionsClient(
+        let functionsClient = FunctionsClient.authenticated(
             url: SupabaseEnvironment.functionsURL,
-            headers: [
-                "apikey": SupabaseEnvironment.anonKey,
-                "Authorization": "Bearer \(SupabaseEnvironment.anonKey)",
-            ]
+            anonKey: SupabaseEnvironment.anonKey,
+            identityService: identityService
         )
         let outbox = SwiftDataOutboxQueue(modelContainer: modelContainer)
         let syncService = NetworkSyncService(
             outbox: outbox,
-            remote: SupabaseWorkoutSyncRemoteDataSource(client: functionsClient, appUserID: appUserID),
+            remote: SupabaseWorkoutSyncRemoteDataSource(client: functionsClient),
             network: PathNetworkMonitor()
         )
         return AppContainer(
             onboardingRepository: SwiftDataOnboardingRepository(modelContainer: modelContainer),
             planRepository: RemotePlanRepository(
-                remote: SupabaseGeneratePlanRemoteDataSource(client: functionsClient, appUserID: appUserID),
-                adjustRemote: SupabaseAdjustPlanRemoteDataSource(client: functionsClient, appUserID: appUserID),
-                substituteRemote: SupabaseSubstituteExerciseRemoteDataSource(
-                    client: functionsClient, appUserID: appUserID
-                ),
+                remote: SupabaseGeneratePlanRemoteDataSource(client: functionsClient),
+                adjustRemote: SupabaseAdjustPlanRemoteDataSource(client: functionsClient),
+                substituteRemote: SupabaseSubstituteExerciseRemoteDataSource(client: functionsClient),
                 modelContainer: modelContainer
             ),
             workoutSessionRepository: SwiftDataWorkoutSessionRepository(
                 modelContainer: modelContainer, outbox: outbox, syncService: syncService
             ),
             syncService: syncService,
-            entitlementService: RevenueCatEntitlementService()
+            entitlementService: RevenueCatEntitlementService(),
+            identityService: identityService
         )
     }
 
@@ -78,7 +93,8 @@ final class AppContainer {
             planRepository: MockPlanRepository(stored: plano),
             workoutSessionRepository: MockWorkoutSessionRepository(),
             syncService: MockSyncService(),
-            entitlementService: MockEntitlementService(isPremium: isPremium)
+            entitlementService: MockEntitlementService(isPremium: isPremium),
+            identityService: MockIdentityService()
         )
     }
 }
