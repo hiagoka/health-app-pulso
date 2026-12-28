@@ -43,6 +43,8 @@ Requisição, `POST` com o header `x-pulso-user-id`:
 
 - `plan` é o `TrainingPlan` atual, no mesmo shape devolvido por `generate-plan`.
 - `summary` é calculado pelo app a partir do SwiftData. O servidor não tem o histórico de séries.
+- `avgRpe` vem `null` quando ninguém anotou o esforço, que é opcional no app. Nesse caso o prompt
+  manda manter a carga, com um aumento pequeno só para quem passou da faixa de repetições.
 - `feedback` é opcional (`null` ou ausente), com no máximo 500 caracteres. Entra no prompt
   delimitado por `<feedback>` e tratado como dado, nunca como instrução.
 
