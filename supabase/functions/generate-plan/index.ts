@@ -8,8 +8,8 @@ import { createSupabaseEntitlementGateway } from './entitlementGateway.ts';
  * Edge Function `generate-plan`.
  *
  * Recebe o payload de onboarding, gera o plano de treino via IA (com retry e
- * fallback — ver handler.ts) e devolve o `TrainingPlan` em JSON. O plano em
- * si não é gravado no Postgres, só o status de entitlement do usuário.
+ * fallback — ver handler.ts) e devolve o `TrainingPlan` em JSON. No Postgres,
+ * grava só a geração grátis: a marca de uso e o plano, para uma nova tentativa.
  *
  * `AI_PROVIDER` escolhe o provedor: 'anthropic' (padrão) ou 'gemini'. A key
  * da IA (`ANTHROPIC_API_KEY` ou `GEMINI_API_KEY`) só existe aqui — nunca no
@@ -18,7 +18,7 @@ import { createSupabaseEntitlementGateway } from './entitlementGateway.ts';
  * O header `x-pulso-user-id` identifica o usuário (hoje, o `appUserID`
  * anônimo do RevenueCat, gerado e persistido no Keychain pelo app — ver
  * `AppUserID.swift`). Quem não é premium só gera plano uma vez; da segunda
- * tentativa em diante, 403 — ver `handler.ts`.
+ * tentativa em diante, recebe o plano guardado — ver `handler.ts`.
  */
 
 function createAiClient(): AiClient {

@@ -28,8 +28,14 @@ export interface EntitlementRecord {
 export interface EntitlementGateway {
   /** `null` quando o usuário nunca apareceu na tabela. */
   get(userId: string): Promise<EntitlementRecord | null>;
-  /** Chamado só depois de uma geração bem-sucedida de um usuário free. */
-  markFreeGenerationUsed(userId: string): Promise<void>;
+  /**
+   * Guarda o plano da geração grátis e marca a geração como usada, numa única
+   * gravação: ou as duas coisas acontecem, ou nenhuma. Chamado só depois de
+   * uma geração bem-sucedida de um usuário free.
+   */
+  saveFreePlan(userId: string, plan: TrainingPlan): Promise<void>;
+  /** O plano guardado por `saveFreePlan`, ou `null` se não houver um válido. */
+  getFreePlan(userId: string): Promise<TrainingPlan | null>;
 }
 
 /**
@@ -110,6 +116,25 @@ export async function handleGeneratePlan(
   const freeGenerationJaUsada = entitlement?.freeGenerationUsedAt != null;
 
   if (!isPremium && freeGenerationJaUsada) {
+    // A resposta da primeira geração pode não ter chegado ao app: devolve o
+    // mesmo plano, sem chamar a IA de novo.
+    const saved = await deps.entitlement.getFreePlan(userId);
+    if (saved) {
+      const latencyMs = Math.round(clock() - start);
+      logInvocation({
+        event: 'generate_plan_invocation',
+        latencyMs,
+        retries: 0,
+        fallbackUsed: false,
+        success: true,
+        savedPlanReturned: true,
+      });
+      return {
+        status: 200,
+        body: { plan: saved, meta: { fallbackUsed: false, retries: 0, latencyMs } },
+      };
+    }
+
     logInvocation({
       event: 'generate_plan_invocation',
       latencyMs: Math.round(clock() - start),
@@ -157,8 +182,15 @@ export async function handleGeneratePlan(
 
   // O plano reserva não é uma geração de verdade: não gasta a geração grátis,
   // para o usuário poder tentar de novo.
+  let saveError: string | undefined;
   if (!isPremium && !fallbackUsed) {
-    await deps.entitlement.markFreeGenerationUsed(userId);
+    try {
+      await deps.entitlement.saveFreePlan(userId, plan);
+    } catch (error) {
+      // O plano já existe, então o usuário recebe ele mesmo assim. Nada foi
+      // gravado, e a geração grátis continua disponível.
+      saveError = error instanceof Error ? error.message : String(error);
+    }
   }
 
   const latencyMs = Math.round(clock() - start);
@@ -169,6 +201,9 @@ export async function handleGeneratePlan(
     retries,
     fallbackUsed,
     success: true,
+    ...(saveError !== undefined && {
+      errorReason: `falha ao guardar o plano grátis: ${saveError}`,
+    }),
   });
 
   return {

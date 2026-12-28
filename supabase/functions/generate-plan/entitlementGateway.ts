@@ -1,5 +1,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { TrainingPlanSchema } from './domain/plan.ts';
+
+import type { TrainingPlan } from './domain/plan.ts';
 import type { EntitlementGateway, EntitlementRecord } from './handler.ts';
 
 /**
@@ -41,17 +44,35 @@ export function createSupabaseEntitlementGateway(): EntitlementGateway {
       };
     },
 
-    async markFreeGenerationUsed(userId: string): Promise<void> {
+    // Consulta separada de `get`, que adjust-plan e substitute-exercise também
+    // usam e não precisa carregar o plano.
+    async getFreePlan(userId: string): Promise<TrainingPlan | null> {
+      const { data, error } = await client()
+        .from('entitlements')
+        .select('free_plan')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error) {
+        throw new Error(error.message);
+      }
+      const parsed = TrainingPlanSchema.safeParse(data?.free_plan);
+      return parsed.success ? parsed.data : null;
+    },
+
+    async saveFreePlan(userId: string, plan: TrainingPlan): Promise<void> {
       const now = new Date().toISOString();
-      // Upsert que só toca user_id/free_generation_used_at/updated_at: numa
-      // linha já existente, is_premium (omitido) fica como está; numa linha
-      // nova, cai no default da coluna (false) — seguro, porque só chegamos
-      // aqui depois de já ter confirmado isPremium === false.
+      // Um único upsert, para o plano e a marca de uso serem gravados juntos.
+      // is_premium fica de fora: numa linha já existente continua como está;
+      // numa linha nova, cai no default da coluna (false), seguro porque só
+      // chegamos aqui depois de já ter confirmado isPremium === false.
       const { error } = await client()
         .from('entitlements')
-        .upsert({ user_id: userId, free_generation_used_at: now, updated_at: now }, {
-          onConflict: 'user_id',
-        });
+        .upsert({
+          user_id: userId,
+          free_plan: plan,
+          free_generation_used_at: now,
+          updated_at: now,
+        }, { onConflict: 'user_id' });
       if (error) {
         throw new Error(error.message);
       }
