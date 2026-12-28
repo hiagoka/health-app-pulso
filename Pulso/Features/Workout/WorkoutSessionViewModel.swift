@@ -26,6 +26,8 @@ final class WorkoutSessionViewModel {
     private var serieRecenteId: String?
 
     private let repository: any WorkoutSessionRepository
+    /// Entregue pela View, que só conhece o container depois do `init`.
+    var restNotifier: (any RestNotifier)?
 
     init(treino: Treino, repository: any WorkoutSessionRepository) {
         self.treino = treino
@@ -38,6 +40,8 @@ final class WorkoutSessionViewModel {
     func aplicarPlano(_ plano: Plano) {
         if let atualizado = plano.treinos.first(where: { $0.diaIndex == treino.diaIndex }) {
             treino = atualizado
+            // A próxima série pode ser do exercício trocado.
+            agendarAviso()
         }
     }
 
@@ -107,8 +111,34 @@ final class WorkoutSessionViewModel {
         return (sessao.concluidaEm ?? now).timeIntervalSince(sessao.iniciadaEm)
     }
 
+    /// A pessoa não quer mais esperar.
     func pularDescanso() {
         restEndsAt = nil
+        restNotifier?.cancelar()
+    }
+
+    /// O tempo acabou sozinho. Não cancela o aviso: com a tela recém bloqueada
+    /// o app ainda roda alguns segundos e apagaria o que acabou de aparecer.
+    func terminarDescanso() {
+        restEndsAt = nil
+    }
+
+    /// Saiu da tela no meio do descanso.
+    func sair() {
+        restNotifier?.cancelar()
+    }
+
+    private func agendarAviso() {
+        guard let restEndsAt, let proximo = exercicioAtual else {
+            restNotifier?.cancelar()
+            return
+        }
+        restNotifier?.agendar(
+            terminaEm: restEndsAt,
+            mensagem: WorkoutVoice.fimDoDescanso(
+                exercicio: proximo.nome, numero: registrosCount(for: proximo) + 1
+            )
+        )
     }
 
     /// A série que acabou de ser registrada nesta abertura da tela, para
@@ -141,6 +171,7 @@ final class WorkoutSessionViewModel {
             serieRecenteId = registro.id
             // Depois da última série não há o que esperar.
             restEndsAt = treinoConcluido ? nil : Date().addingTimeInterval(TimeInterval(restTotal(for: exercicio)))
+            agendarAviso()
         } catch {
             estado = .erro(String(localized: "Não foi possível salvar a série. Tente de novo."))
         }
@@ -151,6 +182,7 @@ final class WorkoutSessionViewModel {
         do {
             let concluida = try await repository.completeSession(sessaoAtual.id)
             sessao = concluida
+            restNotifier?.cancelar()
             return concluida
         } catch {
             estado = .erro(String(localized: "Não foi possível concluir o treino. Tente de novo."))

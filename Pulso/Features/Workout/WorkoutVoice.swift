@@ -46,6 +46,13 @@ enum WorkoutVoice {
         }
     }
 
+    /// Notificação do fim do descanso, lida fora do app.
+    static func fimDoDescanso(exercicio: String, numero: Int) -> String {
+        numero == 1
+            ? String(localized: "Agora é \(exercicio).")
+            : String(localized: "Hora da série \(numero) de \(exercicio).")
+    }
+
     static func descanso(faltam: Int) -> String {
         faltam == 1 ? String(localized: "Respira. Falta uma.") : String(localized: "Respira.")
     }

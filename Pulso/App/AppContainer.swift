@@ -16,6 +16,7 @@ final class AppContainer {
     let syncService: any SyncService
     let entitlementService: any EntitlementService
     let identityService: any IdentityService
+    let restNotifier: any RestNotifier
 
     init(
         onboardingRepository: any OnboardingRepository,
@@ -23,7 +24,8 @@ final class AppContainer {
         workoutSessionRepository: any WorkoutSessionRepository,
         syncService: any SyncService,
         entitlementService: any EntitlementService,
-        identityService: any IdentityService
+        identityService: any IdentityService,
+        restNotifier: any RestNotifier
     ) {
         self.onboardingRepository = onboardingRepository
         self.planRepository = planRepository
@@ -31,6 +33,7 @@ final class AppContainer {
         self.syncService = syncService
         self.entitlementService = entitlementService
         self.identityService = identityService
+        self.restNotifier = restNotifier
     }
 
     /// Container de produção, com o SwiftData salvo em disco e a Edge
@@ -82,7 +85,8 @@ final class AppContainer {
             ),
             syncService: syncService,
             entitlementService: RevenueCatEntitlementService(),
-            identityService: identityService
+            identityService: identityService,
+            restNotifier: LocalRestNotifier()
         )
     }
 
@@ -94,7 +98,8 @@ final class AppContainer {
             workoutSessionRepository: MockWorkoutSessionRepository(),
             syncService: MockSyncService(),
             entitlementService: MockEntitlementService(isPremium: isPremium),
-            identityService: MockIdentityService()
+            identityService: MockIdentityService(),
+            restNotifier: MockRestNotifier()
         )
     }
 }
