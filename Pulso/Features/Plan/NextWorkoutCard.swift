@@ -7,6 +7,8 @@ struct NextWorkoutCard: View {
     let emAndamento: Bool
     let onComecar: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
             VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
@@ -18,7 +20,7 @@ struct NextWorkoutCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            HStack(alignment: .top, spacing: Theme.Spacing.sm) {
+            numeros {
                 numero("\(treino.exercicios.count)", treino.exercicios.count == 1 ? "exercício" : "exercícios")
                 numero("\(treino.totalSeries)", treino.totalSeries == 1 ? "série" : "séries")
                 numero("~\(treino.minutosEstimados)", "minutos")
@@ -63,6 +65,13 @@ struct NextWorkoutCard: View {
         }
         .background(Theme.Colors.primary)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.xl))
+    }
+
+    /// Lado a lado, ou empilhados quando a letra é muito grande.
+    private var numeros: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.sm))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: Theme.Spacing.sm))
     }
 
     private func numero(_ valor: String, _ rotulo: LocalizedStringKey) -> some View {

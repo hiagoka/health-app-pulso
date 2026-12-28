@@ -23,11 +23,13 @@ struct PrimaryButton: View {
                         .accessibilityHidden(true)
                 }
                 Text(title)
+                    .multilineTextAlignment(.center)
             }
             .font(Theme.Typography.label)
             .foregroundStyle(foreground)
-            .frame(maxWidth: .infinity)
-            .frame(height: 56)
+            .padding(.horizontal, Theme.Spacing.md)
+            .padding(.vertical, Theme.Spacing.sm)
+            .frame(maxWidth: .infinity, minHeight: 56)
             .background(background, in: RoundedRectangle(cornerRadius: Theme.Radius.md))
         }
         .buttonStyle(PressableButtonStyle())
