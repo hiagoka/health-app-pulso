@@ -49,7 +49,7 @@ struct EffortPicker: View {
     }
 
     /// Um pouco maior que a coluna, para o número respirar dentro dele.
-    private var circulo: CGFloat { dynamicTypeSize.isAccessibilitySize ? 58 : 40 }
+    private var circulo: CGFloat { dynamicTypeSize.isAccessibilitySize ? 54 : 36 }
 
     private func linha(_ numeros: ClosedRange<Int>) -> some View {
         HStack(spacing: 0) {
@@ -70,7 +70,7 @@ struct EffortPicker: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .foregroundStyle(escolhido ? Theme.Colors.onPrimary : Theme.Colors.text)
-                .frame(maxWidth: .infinity, minHeight: dynamicTypeSize.isAccessibilitySize ? 60 : 52)
+                .frame(maxWidth: .infinity, minHeight: dynamicTypeSize.isAccessibilitySize ? 56 : 48)
                 .background {
                     if escolhido {
                         Circle()
