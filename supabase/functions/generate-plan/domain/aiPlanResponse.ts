@@ -49,7 +49,7 @@ export const AiPlanResponseSchema = z.object({
     .int('daysPerWeek deve ser inteiro')
     .min(1, 'daysPerWeek mínimo é 1')
     .max(7, 'daysPerWeek máximo é 7'),
-  days: z.array(AiPlanDaySchema).min(2, 'o plano precisa de ao menos 2 dias'),
+  days: z.array(AiPlanDaySchema).min(1, 'o plano precisa de ao menos 1 dia'),
 });
 export type AiPlanResponse = z.infer<typeof AiPlanResponseSchema>;
 

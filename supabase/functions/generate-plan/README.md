@@ -72,7 +72,8 @@ geração grátis.
 
 ## Retry e fallback
 
-Até 2 retries (3 tentativas no total) quando a resposta da IA falha o schema. Erro de rede, HTTP ou
+Até 2 retries (3 tentativas no total) quando a resposta da IA falha o schema ou
+não traz exatamente a quantidade de dias pedida no onboarding. Erro de rede, HTTP ou
 timeout também consome uma tentativa. Se as 3 falharem, devolve o plano fixo de `fallbackPlan.ts`
 com `meta.fallbackUsed: true`, status 200, nunca erro. O app usa essa flag para avisar o usuário e
 oferecer regenerar.

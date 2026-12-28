@@ -18,7 +18,7 @@
  *   level:        string        // enum = NivelSchema de ./onboarding.ts
  *                               //   'iniciante' | 'intermediario' | 'avancado'
  *   daysPerWeek:  number        // inteiro em [1, 7] (espelha DiasDisponiveisSchema)
- *   days:         RawDay[]      // >= 2 itens
+ *   days:         RawDay[]      // >= 1 item
  * }
  *
  * RawDay {

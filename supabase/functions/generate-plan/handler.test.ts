@@ -236,3 +236,38 @@ Deno.test('handleGeneratePlan — usuário premium sem linha em entitlements ain
   assertEquals(result.status, 200);
   assertEquals(entitlement.markedUsers, [userId]);
 });
+
+Deno.test('handleGeneratePlan — 1 dia por semana aceita o plano de 1 dia da IA, sem fallback', async () => {
+  const oneDayPlan = { ...validRawAiPlan, daysPerWeek: 1, days: validRawAiPlan.days.slice(0, 1) };
+  const aiClient = new FakeAiClient([oneDayPlan]);
+  const result = await handleGeneratePlan(
+    { ...validOnboardingPayload, diasDisponiveis: 1 },
+    userId,
+    { aiClient, entitlement: new FakeEntitlementGateway(), clock: fakeClock() },
+  );
+
+  assertEquals(result.status, 200);
+  if (result.status !== 200) return;
+
+  assertEquals(result.body.meta.fallbackUsed, false);
+  assertEquals(aiClient.callCount, 1);
+  assertEquals(result.body.plan.days.length, 1);
+  assertEquals(result.body.plan.goal, 'ganho_massa');
+});
+
+Deno.test('handleGeneratePlan — plano com menos dias que o pedido conta como tentativa inválida', async () => {
+  const truncatedPlan = { ...validRawAiPlan, days: validRawAiPlan.days.slice(0, 1) };
+  const aiClient = new FakeAiClient([truncatedPlan, validRawAiPlan]);
+  const result = await handleGeneratePlan(validOnboardingPayload, userId, {
+    aiClient,
+    entitlement: new FakeEntitlementGateway(),
+    clock: fakeClock(),
+  });
+
+  assertEquals(result.status, 200);
+  if (result.status !== 200) return;
+
+  assertEquals(result.body.meta.fallbackUsed, false);
+  assertEquals(result.body.meta.retries, 1);
+  assertEquals(result.body.plan.days.length, 3);
+});

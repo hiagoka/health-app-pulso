@@ -136,7 +136,9 @@ export async function handleGeneratePlan(
     try {
       const raw = await deps.aiClient.generatePlan(prompt);
       const parsed = parseAiPlan(raw);
-      if (parsed.success) {
+      // O schema aceita de 1 a 7 dias, então um plano com menos (ou mais) dias
+      // do que o usuário pediu só é barrado aqui.
+      if (parsed.success && parsed.data.days.length === onboardingResult.data.diasDisponiveis) {
         plan = parsed.data;
         break;
       }
