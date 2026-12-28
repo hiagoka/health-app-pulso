@@ -45,6 +45,18 @@ struct NextWorkoutCard: View {
                     ),
                     style: StrokeStyle(lineWidth: 14, lineCap: .round, lineJoin: .round)
                 )
+                .overlay {
+                    PulseTrace(color: Theme.Colors.textOnDark.opacity(0.55), lineWidth: 4)
+                        .mask {
+                            LinearGradient(
+                                colors: [.clear, .black],
+                                startPoint: UnitPoint(x: 0.35, y: 0.5),
+                                endPoint: UnitPoint(x: 0.6, y: 0.5)
+                            )
+                            // A ponta da linha passa um pouco da moldura.
+                            .padding(-Theme.Spacing.sm)
+                        }
+                }
                 .padding(.vertical, Theme.Spacing.lg)
                 .offset(x: 90)
                 .accessibilityHidden(true)

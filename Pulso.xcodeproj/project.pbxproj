@@ -89,10 +89,12 @@
 		7CCBE06CA1181C92BFAE8533 /* AjusteErro.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97FD2ED25978162642640F23 /* AjusteErro.swift */; };
 		7D8BB84161E56975BAC46279 /* WorkoutJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A98301334061C51A76FCCB0 /* WorkoutJSON.swift */; };
 		8240A9FC5B070F630E168F1C /* SetEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7BF8B200E666F9F679D3580 /* SetEntryTests.swift */; };
+		824269D8123C8C6CD6AF84D8 /* PulseTrace.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA75587D8F4699AD1B75F2E5 /* PulseTrace.swift */; };
 		8247D00CE55FF1F76362F636 /* GeneratePlanRemoteDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 159AEEFE62C8503F338E3ACB /* GeneratePlanRemoteDataSource.swift */; };
 		8274DAFA426397056861F268 /* ThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 181E897368A8B6642E7EC33A /* ThemeTests.swift */; };
 		845848C3DFACFD39FA1CDC8F /* PlanoErro.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AC822D6C7FBE1F428B5B3A3 /* PlanoErro.swift */; };
 		856DD74E1ECAC3C2BA03C604 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2971C9AA7ABD018D5F7063C /* RootView.swift */; };
+		85F060AC227C78FF29453A42 /* EntranceModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5804989592AD966C95D94591 /* EntranceModifier.swift */; };
 		86B3C640ABAE7BADCEC20310 /* RemotePlanRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FAA73227F292A4C40C2CDCA /* RemotePlanRepositoryTests.swift */; };
 		8793F8193C2E4155FC2F25A2 /* JetBrainsMono.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0D52C05EDDBB541C6CA83C7C /* JetBrainsMono.ttf */; };
 		8A0FF2E1DD825AE84592A1E3 /* PlanRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F959427C213F10ECB5D1376 /* PlanRecord.swift */; };
@@ -259,6 +261,7 @@
 		562226DA5127290B13E4FE46 /* TrocaExercicioResultado.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrocaExercicioResultado.swift; sourceTree = "<group>"; };
 		57A96D0EACA10C5990987945 /* Objetivo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Objetivo.swift; sourceTree = "<group>"; };
 		5803D4DF981FD12F37D4C1EF /* PontoEvolucao.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PontoEvolucao.swift; sourceTree = "<group>"; };
+		5804989592AD966C95D94591 /* EntranceModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntranceModifier.swift; sourceTree = "<group>"; };
 		58841A1B97C9514508C4DF49 /* MockNetworkMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockNetworkMonitor.swift; sourceTree = "<group>"; };
 		5AEA9BC0447249ECAF58E565 /* OnboardingFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlowView.swift; sourceTree = "<group>"; };
 		5B23E450353C56372D0BAB8D /* Local.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Local.xcconfig; sourceTree = "<group>"; };
@@ -315,6 +318,7 @@
 		A45AD0BAC1DA85415C54AB8E /* AdjustPlanRequestDTOTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdjustPlanRequestDTOTests.swift; sourceTree = "<group>"; };
 		A58D915C28E867A8A1F58E6F /* SupabaseEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseEnvironment.swift; sourceTree = "<group>"; };
 		A5B9348696E76F249D448040 /* PlanFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanFlowView.swift; sourceTree = "<group>"; };
+		AA75587D8F4699AD1B75F2E5 /* PulseTrace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseTrace.swift; sourceTree = "<group>"; };
 		AAD314E93F2951C3260A511A /* EntitlementServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntitlementServiceTests.swift; sourceTree = "<group>"; };
 		ABDEB28D3332C6D478F5E41F /* PlanoStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanoStatus.swift; sourceTree = "<group>"; };
 		ADF49988038083BE41D3A17A /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -389,8 +393,10 @@
 		09440F446B5707235BA47D70 /* Components */ = {
 			isa = PBXGroup;
 			children = (
+				5804989592AD966C95D94591 /* EntranceModifier.swift */,
 				F507C22A682D1EA83D3B9938 /* PressableButtonStyle.swift */,
 				B37A3B42972477152E357140 /* PrimaryButton.swift */,
+				AA75587D8F4699AD1B75F2E5 /* PulseTrace.swift */,
 				535F716686C24D1F735B6AE9 /* SelectableChip.swift */,
 				03CD017D9E11EEA4E5215674 /* StepProgress.swift */,
 			);
@@ -993,6 +999,7 @@
 				44F620F15D7E10DF2A75B4B3 /* AppUserID.swift in Sources */,
 				EF1233CFA0CDEF39947223D8 /* Entitlement.swift in Sources */,
 				52926A14B7C0C68D5ADC6250 /* EntitlementService.swift in Sources */,
+				85F060AC227C78FF29453A42 /* EntranceModifier.swift in Sources */,
 				41F75C9F675255274489E7FB /* Equipamento.swift in Sources */,
 				787ABC7AC0921EF27C37044B /* Exercicio.swift in Sources */,
 				C1913B7A4C1108265EEF6068 /* ExerciseSwapView.swift in Sources */,
@@ -1061,6 +1068,7 @@
 				A3949A08A0F9AD050A6CD366 /* ProgressoPreviewFixture.swift in Sources */,
 				678B7B4A4F5D143DFB07B520 /* ProgressoView.swift in Sources */,
 				A8D2ED26374D154EFC93B304 /* ProgressoViewModel.swift in Sources */,
+				824269D8123C8C6CD6AF84D8 /* PulseTrace.swift in Sources */,
 				BB03521A3DF3888AA7D9E9A0 /* PulsoApp.swift in Sources */,
 				085E56709BB58BDBB52941B1 /* RecordeExercicio.swift in Sources */,
 				C02C373AD1CF884B0A5830B8 /* RegistroSerie.swift in Sources */,
