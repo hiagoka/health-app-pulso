@@ -157,9 +157,10 @@ struct WorkoutSessionView: View {
     }
 
     private var progresso: some View {
-        WorkoutPulse(status: viewModel.exercicios.map { viewModel.status(for: $0) })
+        WorkoutProgressBar(fracoes: viewModel.exercicios.map { exercicio in
+            Double(viewModel.registros(for: exercicio).count) / Double(max(exercicio.series, 1))
+        })
             .accessibilityElement()
-            .accessibilityHidden(false)
             .accessibilityLabel("\(viewModel.seriesFeitas) de \(viewModel.totalSeries) séries feitas")
     }
 
