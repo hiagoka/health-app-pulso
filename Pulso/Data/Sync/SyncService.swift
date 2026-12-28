@@ -7,6 +7,7 @@ protocol SyncService {
     func start()
     /// Tenta drenar a fila agora, mesmo sem uma mudança de conectividade
     /// (por exemplo, ao abrir o app). Sempre seguro de chamar mais de uma
-    /// vez — uma sincronização em andamento não dispara outra em paralelo.
+    /// vez: com uma sincronização em andamento, não abre outra em paralelo,
+    /// só pede mais uma passada pela fila quando a atual terminar.
     func syncNow() async
 }

@@ -11,7 +11,16 @@ final class SwiftDataOutboxQueue: OutboxQueue {
     }
 
     func enqueue(sessionId: String, payload: Data) async throws {
-        context.insert(OutboxEntry(sessionId: sessionId, payload: payload))
+        // Se o relógio do aparelho voltar no meio do treino, a foto nova ainda
+        // precisa ficar depois das antigas da mesma sessão.
+        var descriptor = FetchDescriptor<OutboxEntry>(
+            predicate: #Predicate { $0.sessionId == sessionId },
+            sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        let ultima = try context.fetch(descriptor).first?.createdAt ?? .distantPast
+        let createdAt = max(.now, ultima.addingTimeInterval(0.001))
+        context.insert(OutboxEntry(sessionId: sessionId, payload: payload, createdAt: createdAt))
         try context.save()
     }
 
