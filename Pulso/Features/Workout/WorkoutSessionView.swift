@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// Tela do treino do dia: cronômetro, progresso, o exercício atual expandido
-/// com entrada de carga/reps/RPE por série, os próximos exercícios
-/// recolhidos, e o descanso entre séries.
+/// Tela do treino do dia: cronômetro, progresso, a série atual em destaque, o
+/// que já foi feito, os próximos exercícios e o descanso no rodapé.
 struct WorkoutSessionView: View {
     @State private var viewModel: WorkoutSessionViewModel
     @State private var exercicioParaTrocar: Exercicio?
@@ -70,391 +69,221 @@ struct WorkoutSessionView: View {
     }
 
     private var sessionView: some View {
-        VStack(spacing: 0) {
-            header
-            ScrollView {
-                VStack(spacing: Theme.Spacing.md) {
-                    restBanner
-                    ForEach(viewModel.exercicios) { exercicio in
-                        exercicioRow(exercicio)
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                progresso
+                if let atual = viewModel.exercicioAtual {
+                    exercicioAtual(atual)
+                } else {
+                    tudoFeito
                 }
-                .padding(Theme.Spacing.md)
+                outrosExercicios
             }
-            if viewModel.treinoConcluido {
-                footer
-            }
+            .padding(.horizontal, Theme.Spacing.lg)
+            .padding(.bottom, Theme.Spacing.lg)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .top, spacing: 0) { header }
+        .safeAreaInset(edge: .bottom, spacing: 0) { rodape }
         .background(Theme.Colors.background)
+        .sensoryFeedback(.success, trigger: viewModel.seriesFeitas)
     }
 
     // MARK: Header
 
     private var header: some View {
-        VStack(spacing: Theme.Spacing.md) {
-            HStack {
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 16, weight: .semibold))
-                        .frame(width: 44, height: 44)
-                        .background(Theme.Colors.surface, in: Circle())
-                        .foregroundStyle(Theme.Colors.text)
-                }
-                .accessibilityLabel("Sair do treino")
-
-                Spacer()
-
-                VStack(spacing: 2) {
-                    Text(viewModel.treino.foco)
-                        .font(Theme.Typography.body)
-                        .foregroundStyle(Theme.Colors.text)
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
-                        Text(formatted(viewModel.elapsed(at: context.date)))
-                            .font(Theme.Typography.caption)
-                            .foregroundStyle(Theme.Colors.primaryText)
-                    }
-                }
-
-                Spacer()
-
-                Button("Finalizar") {
-                    Task {
-                        if let sessao = await viewModel.concluirTreino() {
-                            onConcluido(viewModel.treino, sessao)
-                        }
-                    }
-                }
-                .font(Theme.Typography.subheadline)
-                .foregroundStyle(Theme.Colors.text)
-                .padding(.horizontal, Theme.Spacing.sm)
-                .frame(height: 44)
-                .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.sm))
+        HStack(spacing: Theme.Spacing.sm) {
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 16, weight: .semibold))
+                    .frame(width: 44, height: 44)
+                    .background(Theme.Colors.surface, in: Circle())
+                    .foregroundStyle(Theme.Colors.text)
             }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityLabel("Sair do treino")
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                HStack(alignment: .lastTextBaseline, spacing: 6) {
-                    Text("\(viewModel.seriesFeitas)")
-                        .font(Theme.Typography.title2)
-                        .foregroundStyle(Theme.Colors.text)
-                    Text("/\(viewModel.totalSeries) séries")
-                        .font(Theme.Typography.subheadline)
-                        .foregroundStyle(Theme.Colors.textMuted)
-                    Spacer()
-                }
-                HStack(spacing: 4) {
-                    ForEach(viewModel.exercicios) { exercicio in
-                        Capsule()
-                            .fill(progressColor(for: exercicio))
-                            .frame(height: 6)
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                Text(viewModel.elapsed(at: context.date).cronometroDisplay)
+                    .font(Theme.Typography.title3)
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.Colors.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            .accessibilityLabel("Tempo de treino")
+            .layoutPriority(1)
+
+            Group {
+                // Com tudo feito, quem conclui é o botão do rodapé.
+                if !viewModel.treinoConcluido {
+                    Button(action: concluir) {
+                        Text("Finalizar")
+                            .font(Theme.Typography.subheadline)
+                            .foregroundStyle(Theme.Colors.text)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .padding(.horizontal, Theme.Spacing.md)
+                            .frame(height: 44)
+                            .background(Theme.Colors.surface, in: Capsule())
                     }
+                    .buttonStyle(PressableButtonStyle())
+                } else {
+                    Color.clear.frame(height: 44)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .padding(Theme.Spacing.md)
-    }
-
-    private func progressColor(for exercicio: Exercicio) -> Color {
-        switch viewModel.status(for: exercicio) {
-        case .concluido: Theme.Colors.successFill
-        case .atual: Theme.Colors.primary
-        case .pendente: Theme.Colors.surfaceElevated
-        }
-    }
-
-    private func formatted(_ interval: TimeInterval) -> String {
-        let total = max(0, Int(interval))
-        return String(format: "%02d:%02d", total / 60, total % 60)
-    }
-
-    // MARK: Rest banner
-
-    @ViewBuilder
-    private var restBanner: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            if let restante = viewModel.restRemaining(at: context.date), let exercicio = viewModel.exercicioAtual {
-                let total = viewModel.restTotal(for: exercicio)
-                HStack(spacing: Theme.Spacing.md) {
-                    Image(systemName: "timer")
-                        .foregroundStyle(Theme.Colors.success)
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(alignment: .lastTextBaseline, spacing: 6) {
-                            Text("Descanso").font(Theme.Typography.subheadline).foregroundStyle(Theme.Colors.text)
-                            Text(formatted(TimeInterval(restante)))
-                                .font(Theme.Typography.title3)
-                                .foregroundStyle(Theme.Colors.success)
-                        }
-                        GeometryReader { geo in
-                            Capsule()
-                                .fill(Theme.Colors.successSoft)
-                                .overlay(alignment: .leading) {
-                                    Capsule()
-                                        .fill(Theme.Colors.successFill)
-                                        .frame(width: geo.size.width * (1 - Double(restante) / Double(max(total, 1))))
-                                }
-                        }
-                        .frame(height: 6)
-                    }
-                    Button("Pular") { viewModel.pularDescanso() }
-                        .font(Theme.Typography.subheadline)
-                        .foregroundStyle(Theme.Colors.text)
-                        .padding(.horizontal, Theme.Spacing.sm)
-                        .frame(height: 40)
-                        .background(Theme.Colors.background, in: RoundedRectangle(cornerRadius: Theme.Radius.sm))
-                }
-                .padding(Theme.Spacing.sm + Theme.Spacing.xs)
-                .background(Theme.Colors.successSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.lg))
-            }
-        }
-    }
-
-    // MARK: Exercise rows
-
-    @ViewBuilder
-    private func exercicioRow(_ exercicio: Exercicio) -> some View {
-        switch viewModel.status(for: exercicio) {
-        case .atual:
-            ActiveExerciseCard(
-                exercicio: exercicio,
-                registros: viewModel.registros(for: exercicio),
-                entitlement: container.entitlementService,
-                // Só dá pra trocar antes da primeira série: depois, o histórico
-                // do exercício ficaria pela metade.
-                onTrocar: viewModel.registros(for: exercicio).isEmpty ? { exercicioParaTrocar = exercicio } : nil,
-                onLogSerie: { numero, kg, reps, rpe in
-                    Task { await viewModel.logSerie(exercicio: exercicio, numero: numero, cargaKg: kg, repeticoes: reps, rpe: rpe) }
-                }
-            )
-        case .concluido:
-            CompactExercicioRow(
-                exercicio: exercicio,
-                status: .concluido,
-                subtitulo: resumo(for: exercicio)
-            )
-        case .pendente:
-            CompactExercicioRow(
-                exercicio: exercicio,
-                status: .pendente,
-                subtitulo: "Alvo \(exercicio.series)×\(exercicio.repsAlvo) · \(formattedKg(exercicio.cargaAlvoKg)) kg"
-            )
-        }
-    }
-
-    private func resumo(for exercicio: Exercicio) -> String {
-        let registros = viewModel.registros(for: exercicio)
-        let volume = registros.reduce(0.0) { $0 + $1.cargaKg * Double($1.repeticoes) }
-        return "\(registros.count) séries · \(formattedKg(volume)) kg no total"
-    }
-
-    private func formattedKg(_ valor: Double) -> String {
-        valor.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(valor)) : String(format: "%.1f", valor)
-    }
-
-    private var footer: some View {
-        PrimaryButton(title: "Concluir treino") {
-            Task {
-                if let sessao = await viewModel.concluirTreino() {
-                    onConcluido(viewModel.treino, sessao)
-                }
-            }
-        }
-        .padding(Theme.Spacing.md)
+        .padding(.horizontal, Theme.Spacing.lg)
+        .padding(.vertical, Theme.Spacing.sm)
         .background(Theme.Colors.background)
     }
-}
 
-// MARK: - Compact row (done / pending)
-
-private struct CompactExercicioRow: View {
-    let exercicio: Exercicio
-    let status: ExercicioExecucaoStatus
-    let subtitulo: String
-
-    var body: some View {
-        HStack(spacing: Theme.Spacing.md) {
-            ZStack {
-                Circle()
-                    .strokeBorder(status == .concluido ? Color.clear : Theme.Colors.textFaint, style: StrokeStyle(lineWidth: 2, dash: status == .pendente ? [3, 3] : []))
-                    .background(Circle().fill(status == .concluido ? Theme.Colors.successFill : .clear))
-                    .frame(width: 34, height: 34)
-                if status == .concluido {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 14, weight: .heavy))
-                        .foregroundStyle(Color(hex: 0x06231A))
-                }
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(exercicio.nome)
-                    .font(Theme.Typography.body)
-                    .foregroundStyle(Theme.Colors.text)
-                Text(subtitulo)
-                    .font(Theme.Typography.subheadline)
-                    .foregroundStyle(Theme.Colors.textMuted)
-            }
-            Spacer()
-        }
-        .padding(Theme.Spacing.md)
-        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.lg))
-    }
-}
-
-// MARK: - Active exercise card
-
-private struct ActiveExerciseCard: View {
-    let exercicio: Exercicio
-    let registros: [RegistroSerie]
-    let entitlement: any EntitlementService
-    let onTrocar: (() -> Void)?
-    let onLogSerie: (Int, Double, Int, Int?) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("EXERCÍCIO ATUAL")
-                    .font(Theme.Typography.caption)
-                    .tracking(Theme.Typography.captionTracking)
-                    .foregroundStyle(Theme.Colors.primaryText)
-                Text(exercicio.nome)
-                    .font(Theme.Typography.title2)
-                    .foregroundStyle(Theme.Colors.text)
-                Text("Alvo \(exercicio.series)×\(exercicio.repsAlvo) · \(exercicio.cargaAlvoKg.formatted()) kg")
-                    .font(Theme.Typography.subheadline)
-                    .foregroundStyle(Theme.Colors.textMuted)
-                if let onTrocar {
-                    Button(action: onTrocar) {
-                        Label("Trocar exercício", systemImage: "arrow.triangle.2.circlepath")
-                            .font(Theme.Typography.subheadline)
-                            .foregroundStyle(Theme.Colors.ai)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, Theme.Spacing.xs)
-                    .requiresPremium(feature: .substituirExercicio, entitlement: entitlement)
-                }
-            }
-
-            VStack(spacing: 6) {
-                ForEach(1...exercicio.series, id: \.self) { numero in
-                    if let registro = registros.first(where: { $0.numero == numero }) {
-                        doneRow(numero: numero, registro: registro)
-                    } else if numero == registros.count + 1 {
-                        SetInputRow(exercicio: exercicio, numero: numero, onSalvar: onLogSerie)
-                            .id("\(exercicio.id)-\(numero)")
-                    }
-                }
-            }
-        }
-        .padding(Theme.Spacing.md)
-        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
-        .overlay {
-            RoundedRectangle(cornerRadius: Theme.Radius.xl)
-                .strokeBorder(Theme.Colors.primary, lineWidth: 2)
-        }
-    }
-
-    private func doneRow(numero: Int, registro: RegistroSerie) -> some View {
-        HStack(spacing: Theme.Spacing.sm) {
-            Text("\(numero)")
-                .font(Theme.Typography.body)
-                .foregroundStyle(Theme.Colors.successFill)
-                .frame(width: 24)
-            Text("\(registro.cargaKg.formatted()) kg")
-                .font(Theme.Typography.body)
-                .foregroundStyle(Theme.Colors.text)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(exercicio.alvoEmSegundos ? "\(registro.repeticoes)s" : "\(registro.repeticoes) reps")
-                .font(Theme.Typography.subheadline)
+    private var progresso: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+            Text("\(viewModel.treino.foco) · \(viewModel.seriesFeitas) de \(viewModel.totalSeries) séries")
+                .font(Theme.Typography.subtitle)
                 .foregroundStyle(Theme.Colors.textMuted)
-            if let rpe = registro.rpe {
-                Text("RPE \(rpe)")
-                    .font(Theme.Typography.caption)
-                    .foregroundStyle(Theme.Colors.textMuted)
-            }
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(Theme.Colors.successFill)
+            WorkoutPulse(status: viewModel.exercicios.map { viewModel.status(for: $0) })
         }
-        .padding(.vertical, Theme.Spacing.sm)
-        .padding(.horizontal, Theme.Spacing.sm)
-        .background(Theme.Colors.surfaceElevated, in: RoundedRectangle(cornerRadius: Theme.Radius.sm))
-    }
-}
-
-// MARK: - Editable row for the next set
-
-private struct SetInputRow: View {
-    let exercicio: Exercicio
-    let numero: Int
-    let onSalvar: (Int, Double, Int, Int?) -> Void
-
-    @State private var kgText: String
-    @State private var repsText: String
-    @State private var rpe: Int?
-
-    init(exercicio: Exercicio, numero: Int, onSalvar: @escaping (Int, Double, Int, Int?) -> Void) {
-        self.exercicio = exercicio
-        self.numero = numero
-        self.onSalvar = onSalvar
-        _kgText = State(initialValue: exercicio.cargaAlvoKg.formatted())
-        _repsText = State(initialValue: "")
     }
 
-    private var podeSalvar: Bool {
-        Double(kgText.replacingOccurrences(of: ",", with: ".")) != nil && Int(repsText) != nil
-    }
+    // MARK: Exercício atual
 
-    var body: some View {
-        VStack(spacing: Theme.Spacing.sm) {
-            HStack(spacing: Theme.Spacing.sm) {
-                Text("\(numero)")
-                    .font(Theme.Typography.body)
-                    .foregroundStyle(Theme.Colors.primaryText)
-                    .frame(width: 24)
-
-                TextField("kg", text: $kgText)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.center)
-                    .font(Theme.Typography.body)
-                    .padding(.vertical, Theme.Spacing.sm)
-                    .background(Theme.Colors.background, in: RoundedRectangle(cornerRadius: Theme.Radius.sm))
-
-                TextField(exercicio.repsAlvo, text: $repsText)
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.center)
-                    .font(Theme.Typography.body)
-                    .padding(.vertical, Theme.Spacing.sm)
-                    .background(Theme.Colors.background, in: RoundedRectangle(cornerRadius: Theme.Radius.sm))
-
-                Button {
-                    guard let kg = Double(kgText.replacingOccurrences(of: ",", with: ".")), let reps = Int(repsText) else { return }
-                    onSalvar(numero, kg, reps, rpe)
-                } label: {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 16, weight: .heavy))
-                        .frame(width: 44, height: 44)
-                        .foregroundStyle(podeSalvar ? Theme.Colors.onPrimary : Theme.Colors.textFaint)
-                        .background(podeSalvar ? Theme.Colors.primary : Theme.Colors.background, in: Circle())
-                }
-                .disabled(!podeSalvar)
-                .accessibilityLabel("Marcar série \(numero) como feita")
-            }
-
-            HStack(spacing: 6) {
-                Text("RPE").font(Theme.Typography.subheadline).foregroundStyle(Theme.Colors.textMuted)
-                ForEach(1...10, id: \.self) { valor in
-                    Button {
-                        rpe = valor
-                    } label: {
-                        Text("\(valor)")
-                            .font(Theme.Typography.subheadline)
-                            .frame(width: 26, height: 26)
-                            .foregroundStyle(rpe == valor ? Theme.Colors.onPrimary : Theme.Colors.text)
-                            .background(rpe == valor ? Theme.Colors.primary : Theme.Colors.background, in: Circle())
+    private func exercicioAtual(_ exercicio: Exercicio) -> some View {
+        let registros = viewModel.registros(for: exercicio)
+        let numero = registros.count + 1
+        return VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+            VStack(spacing: Theme.Spacing.sm) {
+                SetEntryCard(
+                    exercicio: exercicio,
+                    posicao: posicao(exercicio),
+                    totalExercicios: viewModel.exercicios.count,
+                    numero: numero
+                ) { kg, reps, rpe in
+                    Task {
+                        await viewModel.logSerie(
+                            exercicio: exercicio, numero: numero, cargaKg: kg, repeticoes: reps, rpe: rpe
+                        )
                     }
                 }
+                // Cada série começa com um cartão novo.
+                .id("\(exercicio.id)-\(numero)")
+
+                // Só dá pra trocar antes da primeira série: depois, o histórico
+                // do exercício ficaria pela metade.
+                if registros.isEmpty { trocar(exercicio) }
+            }
+
+            if !registros.isEmpty {
+                WorkoutSection(titulo: "SÉRIES FEITAS", itens: registros) { registro in
+                    WorkoutRow(
+                        marca: .feito,
+                        titulo: "\(registro.cargaDisplay) × \(exercicio.feitoDisplay(registro))",
+                        valor: registro.rpe.map { "RPE \($0)" }
+                    )
+                }
             }
         }
-        .padding(Theme.Spacing.sm)
-        .background(Theme.Colors.surfaceElevated, in: RoundedRectangle(cornerRadius: Theme.Radius.sm))
+    }
+
+    private func trocar(_ exercicio: Exercicio) -> some View {
+        Button {
+            exercicioParaTrocar = exercicio
+        } label: {
+            Label("Trocar exercício", systemImage: "arrow.triangle.2.circlepath")
+                .font(Theme.Typography.subheadline)
+                .foregroundStyle(Theme.Colors.ai)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .requiresPremium(feature: .substituirExercicio, entitlement: container.entitlementService)
+    }
+
+    private var tudoFeito: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+            Text("TUDO FEITO")
+                .font(Theme.Typography.caption)
+                .tracking(Theme.Typography.captionTracking)
+                .foregroundStyle(Theme.Colors.success)
+            Text("Todas as séries registradas")
+                .font(Theme.Typography.title2)
+                .foregroundStyle(Theme.Colors.text)
+            Text("Conclua o treino para ver o resumo.")
+                .font(Theme.Typography.subtitle)
+                .foregroundStyle(Theme.Colors.textMuted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Theme.Spacing.lg)
+        .background(Theme.Colors.successSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+    }
+
+    // MARK: Outros exercícios
+
+    @ViewBuilder
+    private var outrosExercicios: some View {
+        let pendentes = viewModel.exercicios.filter { viewModel.status(for: $0) == .pendente }
+        let concluidos = viewModel.exercicios.filter { viewModel.status(for: $0) == .concluido }
+
+        if !pendentes.isEmpty {
+            WorkoutSection(titulo: "A SEGUIR", itens: pendentes) { exercicio in
+                WorkoutRow(
+                    marca: .numero(posicao(exercicio)),
+                    titulo: exercicio.nome,
+                    detalhe: exercicio.alvoDisplay,
+                    valor: exercicio.cargaDisplay
+                )
+            }
+        }
+        if !concluidos.isEmpty {
+            WorkoutSection(titulo: "CONCLUÍDOS", itens: concluidos) { exercicio in
+                let registros = viewModel.registros(for: exercicio)
+                WorkoutRow(
+                    marca: .feito,
+                    titulo: exercicio.nome,
+                    detalhe: registros.seriesDisplay,
+                    valor: registros.faixaCargaDisplay
+                )
+            }
+        }
+    }
+
+    private func posicao(_ exercicio: Exercicio) -> Int {
+        (viewModel.exercicios.firstIndex { $0.id == exercicio.id } ?? 0) + 1
+    }
+
+    // MARK: Rodapé
+
+    @ViewBuilder
+    private var rodape: some View {
+        if let exercicio = viewModel.exercicioAtual {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                if let restante = viewModel.restRemaining(at: context.date) {
+                    RestBar(
+                        restante: restante,
+                        total: viewModel.restTotal(for: exercicio),
+                        onPular: { viewModel.pularDescanso() }
+                    )
+                }
+            }
+        } else {
+            PrimaryButton(title: "Concluir treino", action: concluir)
+                .padding(.horizontal, Theme.Spacing.lg)
+                .padding(.vertical, Theme.Spacing.md)
+                .background(Theme.Colors.background)
+        }
+    }
+
+    private func concluir() {
+        Task {
+            if let sessao = await viewModel.concluirTreino() {
+                onConcluido(viewModel.treino, sessao)
+            }
+        }
     }
 }
 
@@ -483,4 +312,22 @@ private struct SetInputRow: View {
         onConcluido: { _, _ in }
     )
     .environment(AppContainer.preview(plano: .exemplo, isPremium: false))
+}
+
+#Preview("Peso do corpo") {
+    WorkoutSessionView(
+        treino: .exemploPesoDoCorpo,
+        repository: MockWorkoutSessionRepository(),
+        onConcluido: { _, _ in }
+    )
+    .environment(AppContainer.preview(plano: .exemplo, isPremium: true))
+}
+
+#Preview("Tudo feito") {
+    WorkoutSessionView(
+        treino: .exemplo,
+        repository: MockWorkoutSessionRepository(active: .exemploTudoFeito),
+        onConcluido: { _, _ in }
+    )
+    .environment(AppContainer.preview(plano: .exemplo, isPremium: true))
 }
