@@ -29,12 +29,9 @@ struct SetEntryCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                HStack(spacing: Theme.Spacing.md) {
-                    Text("SÉRIE \(numero) DE \(exercicio.series)")
-                        .font(Theme.Typography.caption)
-                        .tracking(Theme.Typography.captionTracking)
-                    batimento
-                }
+                Text("SÉRIE \(numero) DE \(exercicio.series)")
+                    .font(Theme.Typography.caption)
+                    .tracking(Theme.Typography.captionTracking)
                 Text(exercicio.nome)
                     .font(Theme.Typography.title2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -85,18 +82,6 @@ struct SetEntryCard: View {
                 Button("Pronto") { campo = nil }
             }
         }
-    }
-
-    /// O coração do treino, batendo enquanto a série está valendo.
-    private var batimento: some View {
-        PulseLine(beats: 1)
-            .stroke(
-                Theme.Colors.onPrimary.opacity(0.15),
-                style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)
-            )
-            .overlay { PulseTrace(color: Theme.Colors.textOnDark, lineWidth: 3) }
-            .frame(height: 32)
-            .accessibilityHidden(true)
     }
 
     /// O RPE é opcional, então fica num menu e não ocupa o cartão.
