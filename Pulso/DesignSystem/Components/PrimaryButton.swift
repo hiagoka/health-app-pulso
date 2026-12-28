@@ -8,8 +8,6 @@ struct PrimaryButton: View {
         case onPrimary
     }
 
-    @Environment(\.isEnabled) private var isEnabled
-
     let title: LocalizedStringKey
     var variant: Variant = .primary
     var systemImage: String?
@@ -17,22 +15,36 @@ struct PrimaryButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Theme.Spacing.sm) {
-                if let systemImage {
-                    Image(systemName: systemImage)
-                        .accessibilityHidden(true)
-                }
-                Text(title)
-                    .multilineTextAlignment(.center)
-            }
-            .font(Theme.Typography.label)
-            .foregroundStyle(foreground)
-            .padding(.horizontal, Theme.Spacing.md)
-            .padding(.vertical, Theme.Spacing.sm)
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .background(background, in: RoundedRectangle(cornerRadius: Theme.Radius.md))
+            PrimaryButtonLabel(title: title, variant: variant, systemImage: systemImage)
         }
         .buttonStyle(PressableButtonStyle())
+    }
+}
+
+/// A aparência do botão, para controles que não são `Button`, como
+/// `ShareLink`.
+struct PrimaryButtonLabel: View {
+    @Environment(\.isEnabled) private var isEnabled
+
+    let title: LocalizedStringKey
+    var variant: PrimaryButton.Variant = .primary
+    var systemImage: String?
+
+    var body: some View {
+        HStack(spacing: Theme.Spacing.sm) {
+            if let systemImage {
+                Image(systemName: systemImage)
+                    .accessibilityHidden(true)
+            }
+            Text(title)
+                .multilineTextAlignment(.center)
+        }
+        .font(Theme.Typography.label)
+        .foregroundStyle(foreground)
+        .padding(.horizontal, Theme.Spacing.md)
+        .padding(.vertical, Theme.Spacing.sm)
+        .frame(maxWidth: .infinity, minHeight: 56)
+        .background(background, in: RoundedRectangle(cornerRadius: Theme.Radius.md))
     }
 
     private var foreground: Color {
