@@ -72,11 +72,12 @@ body.
 ```
 
 Resposta 200:
-`{ "plan": TrainingPlan, "meta": { "fallbackUsed": bool, "retries": number,
-"latencyMs": number } }`.
-O header `x-generate-plan-fallback` espelha `meta.fallbackUsed`. Resposta 400 quando o onboarding é
-inválido e 401 sem login válido. Resposta 403 quando o usuário é free, já usou a geração grátis e
-não há plano guardado para devolver.
+`{ "plan": TrainingPlan, "meta": { "fallbackUsed": bool,
+"savedPlanReturned": bool, "retries": number, "latencyMs": number } }`.
+`savedPlanReturned` é `true` quando o plano é o da geração grátis já usada; o app avisa se ele não
+segue as respostas atuais. O header `x-generate-plan-fallback` espelha `meta.fallbackUsed`. Resposta
+400 quando o onboarding é inválido e 401 sem login válido. Resposta 403 quando o usuário é free, já
+usou a geração grátis e não há plano guardado para devolver.
 
 ## Retry e fallback
 

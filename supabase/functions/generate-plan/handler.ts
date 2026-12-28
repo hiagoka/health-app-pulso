@@ -62,6 +62,8 @@ export interface GeneratePlanResponseBody {
   meta: {
     /** true quando os retries se esgotaram e o plano devolvido é o fixture fixo (premissa 6). */
     fallbackUsed: boolean;
+    /** true quando o plano é o da geração grátis já usada, e não um feito para este pedido. */
+    savedPlanReturned: boolean;
     retries: number;
     latencyMs: number;
   };
@@ -140,7 +142,10 @@ export async function handleGeneratePlan(
       });
       return {
         status: 200,
-        body: { plan: saved, meta: { fallbackUsed: false, retries: 0, latencyMs } },
+        body: {
+          plan: saved,
+          meta: { fallbackUsed: false, savedPlanReturned: true, retries: 0, latencyMs },
+        },
       };
     }
 
@@ -219,6 +224,6 @@ export async function handleGeneratePlan(
 
   return {
     status: 200,
-    body: { plan, meta: { fallbackUsed, retries, latencyMs } },
+    body: { plan, meta: { fallbackUsed, savedPlanReturned: false, retries, latencyMs } },
   };
 }
