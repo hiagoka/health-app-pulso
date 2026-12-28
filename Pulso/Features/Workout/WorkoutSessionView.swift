@@ -11,6 +11,7 @@ struct WorkoutSessionView: View {
     private let onPlanoAtualizado: (Plano) -> Void
     private let onConcluido: (Treino, SessaoTreino) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppContainer.self) private var container
 
@@ -27,7 +28,13 @@ struct WorkoutSessionView: View {
 
     var body: some View {
         content
-            .task { await viewModel.carregar() }
+            .task {
+                viewModel.restNotifier = container.restNotifier
+                await viewModel.carregar()
+            }
+            .onChange(of: scenePhase) { _, fase in
+                if fase == .active { container.restNotifier.limparEntregues() }
+            }
             .toolbar(.hidden)
             .sheet(item: $exercicioParaTrocar) { exercicio in
                 ExerciseSwapView(
@@ -118,6 +125,7 @@ struct WorkoutSessionView: View {
     private var header: some View {
         HStack(spacing: Theme.Spacing.sm) {
             Button {
+                viewModel.sair()
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
@@ -245,7 +253,7 @@ struct WorkoutSessionView: View {
         guard !Task.isCancelled else { return }
         descansosTerminados += 1
         AccessibilityNotification.Announcement(String(localized: "Descanso terminado")).post()
-        viewModel.pularDescanso()
+        viewModel.terminarDescanso()
     }
 
     // MARK: Detalhes
