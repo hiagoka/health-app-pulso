@@ -39,6 +39,14 @@ Sem isso configurado dos dois lados com o mesmo valor, todo evento recebe 401.
 | `TEST`, ou qualquer evento de um `entitlement_id` diferente de `premium`                                                                                       | reconhecido (200), nada é gravado                                                                                                             |
 | Qualquer outro tipo (`INVOICE_ISSUANCE`, `EXPERIMENT_ENROLLMENT`, tipos novos que a RevenueCat adicionar...)                                                   | reconhecido (200), ignorado                                                                                                                   |
 
+`expires_at` recebe a maior data entre `expiration_at_ms` e `grace_period_expiration_at_ms`, a
+carência que a loja dá quando a cobrança falha. Junto com `BILLING_ISSUE` a RevenueCat manda um
+`CANCELLATION` com `cancel_reason: BILLING_ERROR` e sem a carência; ele é ignorado para não encurtar
+esse prazo. Evento que só atualiza a data e chega sem nenhuma também não grava nada.
+
+As functions conferem `expires_at` com 24 horas de folga (`generate-plan/premium.ts`), então um
+`EXPIRATION` perdido não deixa ninguém premium para sempre.
+
 `user_id` gravado é sempre o `app_user_id` do evento — o id do usuário no Supabase Auth, que o app
 passa para a RevenueCat com `Purchases.logIn` (ver `SupabaseIdentityService.swift`).
 
@@ -73,6 +81,11 @@ curl -i -X POST http://127.0.0.1:54321/functions/v1/revenuecat-webhook \
 ```
 
 ## Pendências
+
+A RevenueCat não garante a ordem dos eventos, e aqui vale o último que chegar. Um `BILLING_ISSUE` ou
+`EXPIRATION` reenviado depois de uma `RENEWAL` cortaria um assinante válido até o próximo evento.
+Consultar o estado atual na RevenueCat a cada webhook resolve isso e o `TRANSFER` (ver
+`docs/proposta-seguranca.md`).
 
 A verificação ponta a ponta com um evento real do painel da RevenueCat ("Send test event") ainda não
 foi feita — precisa da key e do app configurados lá primeiro.

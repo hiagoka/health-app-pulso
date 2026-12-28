@@ -14,6 +14,9 @@ const WebhookPayloadSchema = z.object({
     entitlement_ids: z.array(z.string()).optional(),
     /** Milissegundos desde epoch, ou `null`/ausente para eventos sem expiração. */
     expiration_at_ms: z.number().nullable().optional(),
+    /** Só em BILLING_ISSUE: até quando a loja mantém o acesso enquanto tenta cobrar. */
+    grace_period_expiration_at_ms: z.number().nullable().optional(),
+    cancel_reason: z.string().nullable().optional(),
   }),
 });
 
@@ -46,7 +49,8 @@ export interface EntitlementUpsert {
   user_id: string;
   /** Omitido = não mexe no valor atual da coluna (ver EVENTOS_QUE_SO_ATUALIZAM_EXPIRACAO). */
   is_premium?: boolean;
-  expires_at: string | null;
+  /** Omitido = não mexe no valor atual da coluna. */
+  expires_at?: string | null;
   updated_at: string;
 }
 
@@ -96,14 +100,21 @@ export async function handleRevenueCatWebhook(
   const { event } = parsed.data;
   const now = deps.now ?? (() => new Date());
 
-  const relevante = event.type !== 'TEST' &&
+  // Chega logo depois de BILLING_ISSUE, sobre a mesma falha, mas sem a data da
+  // carência: gravá-lo encurtaria o prazo que BILLING_ISSUE acabou de gravar.
+  const repeteBillingIssue = event.type === 'CANCELLATION' &&
+    event.cancel_reason === 'BILLING_ERROR';
+
+  const relevante = event.type !== 'TEST' && !repeteBillingIssue &&
     (event.entitlement_ids ?? []).includes(PREMIUM_ENTITLEMENT_ID);
   if (!relevante) {
     return { status: 200, body: { received: true } };
   }
 
-  const expiresAt = event.expiration_at_ms != null
-    ? new Date(event.expiration_at_ms).toISOString()
+  const vencimentos = [event.expiration_at_ms, event.grace_period_expiration_at_ms]
+    .filter((ms) => ms != null);
+  const expiresAt = vencimentos.length > 0
+    ? new Date(Math.max(...vencimentos)).toISOString()
     : null;
   const updatedAt = now().toISOString();
 
@@ -122,7 +133,8 @@ export async function handleRevenueCatWebhook(
       expires_at: expiresAt,
       updated_at: updatedAt,
     };
-  } else if (EVENTOS_QUE_SO_ATUALIZAM_EXPIRACAO.has(event.type)) {
+  } else if (EVENTOS_QUE_SO_ATUALIZAM_EXPIRACAO.has(event.type) && expiresAt !== null) {
+    // Sem data não há o que atualizar, e gravar nulo daria acesso sem fim.
     row = { user_id: event.app_user_id, expires_at: expiresAt, updated_at: updatedAt };
   }
   // Tipo de evento não reconhecido (ex.: INVOICE_ISSUANCE, EXPERIMENT_ENROLLMENT,
