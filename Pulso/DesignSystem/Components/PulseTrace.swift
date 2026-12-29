@@ -6,12 +6,13 @@ import SwiftUI
 struct PulseTrace: View {
     let color: Color
     let lineWidth: CGFloat
+    var beats = 1
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fase: CGFloat = 0
 
     var body: some View {
-        TraceShape(fase: fase)
+        TraceShape(beats: beats, fase: fase)
             .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
             .onAppear {
                 guard !reduceMotion else { return }
@@ -28,6 +29,7 @@ private struct TraceShape: Shape {
     /// Parte do ciclo em movimento; o resto é a pausa.
     private static let movimento: CGFloat = 0.6
 
+    let beats: Int
     var fase: CGFloat
 
     var animatableData: CGFloat {
@@ -40,7 +42,7 @@ private struct TraceShape: Shape {
         let inicio = max(0, frente - Self.comprimento)
         let fim = min(1, frente)
         guard inicio < fim else { return Path() }
-        return PulseLine(beats: 1).path(in: rect).trimmedPath(from: inicio, to: fim)
+        return PulseLine(beats: beats).path(in: rect).trimmedPath(from: inicio, to: fim)
     }
 }
 

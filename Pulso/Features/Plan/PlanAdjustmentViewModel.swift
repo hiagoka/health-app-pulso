@@ -8,14 +8,17 @@ import Observation
 @Observable
 final class PlanAdjustmentViewModel {
     enum Estado: Equatable {
-        case ajustando
+        case fechado
+        /// Com quantos treinos a IA está trabalhando.
+        case ajustando(treinos: Int)
         /// O que mudaria. Ainda não está gravado.
         case proposta(Plano, [MudancaExercicio])
         /// A IA olhou e manteve tudo.
         case semMudancas
         /// Sem treino nem comentário não há o que analisar.
         case semTreinos
-        case aplicado(Plano)
+        /// Gravado; `anterior` é o plano que o desfazer devolve.
+        case aplicado(ajustes: Int, novo: Plano, anterior: Plano)
         case erro(String)
     }
 
@@ -25,60 +28,95 @@ final class PlanAdjustmentViewModel {
     private static let sessoesConsideradas = 50
 
     var feedback = ""
-    private(set) var estado: Estado = .ajustando
-    private(set) var origem = ""
+    private(set) var estado: Estado = .fechado
 
-    private var pedindo = false
-    private let plano: Plano
+    /// O plano de que a proposta partiu.
+    private var base: Plano?
+    /// Muda a cada pedido ou cancelamento: resposta de um pedido velho não conta.
+    private var pedido = 0
     private let planRepository: any PlanRepository
     private let workoutRepository: any WorkoutSessionRepository
 
-    init(plano: Plano, planRepository: any PlanRepository, workoutRepository: any WorkoutSessionRepository) {
-        self.plano = plano
+    init(planRepository: any PlanRepository, workoutRepository: any WorkoutSessionRepository) {
         self.planRepository = planRepository
         self.workoutRepository = workoutRepository
     }
 
-    /// Sempre a partir do plano atual, e não da proposta anterior: senão, um
+    /// `plano` é sempre o atual, e não a proposta anterior: senão, um
     /// comentário somaria o mesmo ajuste duas vezes.
-    func ajustar() async {
-        guard !pedindo else { return }
-        pedindo = true
-        defer { pedindo = false }
+    func ajustar(_ plano: Plano) async {
+        if case .ajustando = estado { return }
+        pedido += 1
+        let meu = pedido
+        base = plano
         let texto = String(feedback.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.limiteFeedback))
-        estado = .ajustando
+        let resultado = await proposta(plano, texto: texto, pedido: meu)
+        if pedido == meu { estado = resultado }
+    }
+
+    private func proposta(_ plano: Plano, texto: String, pedido meu: Int) async -> Estado {
         do {
             let sessoes = try await workoutRepository.recentSessions(limit: Self.sessoesConsideradas)
+            guard pedido == meu else { return .fechado }
             let resumo = ResumoSemana(plano: plano, sessoes: sessoes)
-            guard resumo.temDados || !texto.isEmpty else {
-                estado = .semTreinos
-                return
-            }
+            guard resumo.temDados || !texto.isEmpty else { return .semTreinos }
+
+            estado = .ajustando(treinos: resumo.treinosConcluidos)
             let resultado = try await planRepository.adjust(
                 plano, resumo: resumo, feedback: texto.isEmpty ? nil : texto
             )
-            guard resultado.ajustado else {
-                estado = .erro(Self.mensagemSemAjuste)
-                return
-            }
-            origem = AdjustmentVoice.origem(treinos: resumo.treinosConcluidos, comentario: !texto.isEmpty)
+            guard resultado.ajustado else { return .erro(Self.mensagemSemAjuste) }
             let mudancas = resultado.plano.mudancas(desde: plano)
-            estado = mudancas.isEmpty ? .semMudancas : .proposta(resultado.plano, mudancas)
+            return mudancas.isEmpty ? .semMudancas : .proposta(resultado.plano, mudancas)
         } catch let erro as LocalizedError {
-            estado = .erro(erro.errorDescription ?? Self.mensagemGenerica)
+            return .erro(erro.errorDescription ?? Self.mensagemGenerica)
         } catch {
-            estado = .erro(Self.mensagemGenerica)
+            return .erro(Self.mensagemGenerica)
         }
     }
 
-    /// Grava a proposta que está na tela.
-    func aceitar() async {
-        guard case .proposta(let novo, _) = estado else { return }
+    /// Grava a proposta que está no cartão. Devolve o plano que passou a valer.
+    func aceitar() async -> Plano? {
+        guard case .proposta(let novo, let mudancas) = estado, let base else { return nil }
+        guard await gravar(novo) else { return nil }
+        feedback = ""
+        estado = .aplicado(ajustes: mudancas.count, novo: novo, anterior: base)
+        return novo
+    }
+
+    /// Volta ao plano de antes do ajuste, que passa a valer de novo.
+    func desfazer() async -> Plano? {
+        guard case .aplicado(_, _, let anterior) = estado, await gravar(anterior) else { return nil }
+        fechar()
+        return anterior
+    }
+
+    func fechar() {
+        pedido += 1
+        base = nil
+        feedback = ""
+        estado = .fechado
+    }
+
+    /// Uma troca de exercício deixa a proposta (ou o desfazer) velha: gravá-la
+    /// apagaria a troca.
+    func planoMudou(para plano: Plano) {
+        let esperado: Plano? = if case .aplicado(_, let novo, _) = estado { novo } else { base }
+        if let esperado, esperado != plano { fechar() }
+    }
+
+    /// Depois de treinar com o plano novo, desfazer misturaria os dois.
+    func treinoComecou() {
+        if case .aplicado = estado { fechar() }
+    }
+
+    private func gravar(_ plano: Plano) async -> Bool {
         do {
-            try await planRepository.aplicarAjuste(novo)
-            estado = .aplicado(novo)
+            try await planRepository.aplicarAjuste(plano)
+            return true
         } catch {
-            estado = .erro(String(localized: "Não conseguimos salvar o plano novo. Tente de novo."))
+            estado = .erro(String(localized: "Não conseguimos salvar o plano. Tente de novo."))
+            return false
         }
     }
 

@@ -1,13 +1,16 @@
 import SwiftUI
 
 /// Visão da semana: o progresso, o próximo treino em destaque, os outros dias
-/// numa lista só e o ajuste do plano com IA (premium).
+/// numa lista só e o ajuste do plano com IA (premium), que abre ali mesmo.
 struct PlanWeekView: View {
     let plano: Plano
     let semana: SemanaTreinos
     let entitlementService: any EntitlementService
     var onComecarTreino: (Treino) -> Void = { _ in }
-    var onAjustar: () -> Void = {}
+    let ajuste: PlanAdjustmentViewModel
+    var onPlano: (Plano) -> Void = { _ in }
+
+    private static let idAjuste = "ajuste"
 
     private var treinos: [Treino] { plano.treinos.sorted { $0.diaIndex < $1.diaIndex } }
     private var proximo: Treino? { treinos.first { $0.diaIndex == semana.proximoDia } }
@@ -19,43 +22,52 @@ struct PlanWeekView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
-                header
+        ScrollViewReader { rolagem in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                    header
 
-                if let proximo {
-                    VStack(spacing: Theme.Spacing.sm) {
-                        NextWorkoutCard(
-                            treino: proximo,
-                            emAndamento: semana.diaEmAndamento == proximo.diaIndex
-                        ) { onComecarTreino(proximo) }
-                        WorkoutPreviewRow(exercicios: proximo.exercicios)
-                            .id(proximo.diaIndex)
+                    if let proximo {
+                        VStack(spacing: Theme.Spacing.sm) {
+                            NextWorkoutCard(
+                                treino: proximo,
+                                emAndamento: semana.diaEmAndamento == proximo.diaIndex
+                            ) { onComecarTreino(proximo) }
+                            WorkoutPreviewRow(exercicios: proximo.exercicios)
+                                .id(proximo.diaIndex)
+                        }
+                        .entrance(1)
+                    } else {
+                        // Semana fechada é a hora de ajustar a próxima.
+                        VStack(spacing: Theme.Spacing.sm) {
+                            if ajusteFechado { WeekCompleteCard(treinos: treinos.count) }
+                            ajustar
+                        }
+                        .entrance(1)
                     }
-                    .entrance(1)
-                } else {
-                    // Semana fechada é a hora de ajustar a próxima.
-                    VStack(spacing: Theme.Spacing.sm) {
-                        WeekCompleteCard(treinos: treinos.count)
+
+                    if !outros.isEmpty {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+                            titulo(proximo == nil ? "TREINOS DA SEMANA" : "RESTO DA SEMANA")
+                            dias
+                        }
+                        .entrance(2)
+                    }
+
+                    if proximo != nil {
                         ajustar
+                            .entrance(3)
                     }
-                    .entrance(1)
                 }
-
-                if !outros.isEmpty {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                        titulo(proximo == nil ? "TREINOS DA SEMANA" : "RESTO DA SEMANA")
-                        dias
-                    }
-                    .entrance(2)
-                }
-
-                if proximo != nil {
-                    ajustar
-                        .entrance(3)
-                }
+                .padding(Theme.Spacing.lg)
             }
-            .padding(Theme.Spacing.lg)
+            .scrollDismissesKeyboard(.interactively)
+            .animation(.smooth, value: ajuste.estado)
+            // No meio da semana, o cartão abre no fim da tela: leva até ele.
+            .onChange(of: ajuste.estado) { _, estado in
+                guard estado != .fechado, proximo != nil else { return }
+                withAnimation(.smooth) { rolagem.scrollTo(Self.idAjuste, anchor: .center) }
+            }
         }
         .background(Theme.Colors.background)
     }
@@ -101,41 +113,24 @@ struct PlanWeekView: View {
     }
 
     private var ajustar: some View {
-        Button(action: onAjustar) {
-            HStack(spacing: Theme.Spacing.md) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 20, weight: .semibold))
-                    .frame(width: 48, height: 48)
-                    .foregroundStyle(Theme.Colors.ai)
-                    .background(Theme.Colors.aiSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.sm))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Ajustar plano com IA")
-                        .font(Theme.Typography.body)
-                        .foregroundStyle(Theme.Colors.text)
-                    Text("A partir do que você treinou")
-                        .font(Theme.Typography.subheadline)
-                        .foregroundStyle(Theme.Colors.textMuted)
-                        .multilineTextAlignment(.leading)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: entitlementService.isPremium ? "chevron.right" : "lock.fill")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.Colors.textMuted)
-            }
-            .padding(Theme.Spacing.md)
-            .background(Theme.Colors.aiSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableButtonStyle())
-        .requiresPremium(feature: .ajustarPlano, entitlement: entitlementService)
+        PlanAdjustmentCard(
+            viewModel: ajuste, plano: plano, entitlementService: entitlementService, onPlano: onPlano
+        )
+        .id(Self.idAjuste)
     }
+
+    /// Com o ajuste aberto, ele ocupa o lugar do cartão da semana completa.
+    private var ajusteFechado: Bool { ajuste.estado == .fechado }
 }
 
 #Preview("Semana começando") {
     PlanWeekView(
         plano: .exemplo,
         semana: SemanaTreinos(plano: .exemplo, sessoes: []),
-        entitlementService: MockEntitlementService.free
+        entitlementService: MockEntitlementService.free,
+        ajuste: PlanAdjustmentViewModel(
+            planRepository: MockPlanRepository(stored: .exemplo), workoutRepository: MockWorkoutSessionRepository()
+        )
     )
 }
 
@@ -143,7 +138,10 @@ struct PlanWeekView: View {
     PlanWeekView(
         plano: .exemplo,
         semana: SemanaTreinos(diasConcluidos: [1], diaEmAndamento: nil, proximoDia: 2),
-        entitlementService: MockEntitlementService.premium
+        entitlementService: MockEntitlementService.premium,
+        ajuste: PlanAdjustmentViewModel(
+            planRepository: MockPlanRepository(stored: .exemplo), workoutRepository: MockWorkoutSessionRepository()
+        )
     )
 }
 
@@ -151,6 +149,9 @@ struct PlanWeekView: View {
     PlanWeekView(
         plano: .exemplo,
         semana: SemanaTreinos(diasConcluidos: [1, 2, 3], diaEmAndamento: nil, proximoDia: nil),
-        entitlementService: MockEntitlementService.premium
+        entitlementService: MockEntitlementService.premium,
+        ajuste: PlanAdjustmentViewModel(
+            planRepository: MockPlanRepository(stored: .exemplo), workoutRepository: MockWorkoutSessionRepository()
+        )
     )
 }

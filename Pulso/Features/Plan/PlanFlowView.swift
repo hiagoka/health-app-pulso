@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// `NavigationStack` da semana do plano: a lista de dias, a execução do
-/// treino, e o resumo ao concluir. Também abre o ajuste semanal (premium).
+/// treino, e o resumo ao concluir. Guarda também o ajuste do plano (premium),
+/// que sobrevive a entrar e sair de um treino.
 struct PlanFlowView: View {
-    private let planRepository: any PlanRepository
     private let workoutRepository: any WorkoutSessionRepository
     private let entitlementService: any EntitlementService
 
@@ -11,7 +11,7 @@ struct PlanFlowView: View {
     @State private var plano: Plano
     @State private var semanaViewModel: PlanWeekViewModel
     @State private var path: [WorkoutRoute] = []
-    @State private var mostrandoAjuste = false
+    @State private var ajuste: PlanAdjustmentViewModel
 
     init(
         plano: Plano,
@@ -21,7 +21,9 @@ struct PlanFlowView: View {
     ) {
         _plano = State(initialValue: plano)
         _semanaViewModel = State(initialValue: PlanWeekViewModel(workoutRepository: workoutRepository))
-        self.planRepository = planRepository
+        _ajuste = State(initialValue: PlanAdjustmentViewModel(
+            planRepository: planRepository, workoutRepository: workoutRepository
+        ))
         self.workoutRepository = workoutRepository
         self.entitlementService = entitlementService
     }
@@ -34,8 +36,12 @@ struct PlanFlowView: View {
                         plano: plano,
                         semana: semana,
                         entitlementService: entitlementService,
-                        onComecarTreino: { path.append(.session($0)) },
-                        onAjustar: { mostrandoAjuste = true }
+                        onComecarTreino: {
+                            ajuste.treinoComecou()
+                            path.append(.session($0))
+                        },
+                        ajuste: ajuste,
+                        onPlano: { plano = $0 }
                     )
                 } else {
                     Theme.Colors.background.ignoresSafeArea()
@@ -60,19 +66,13 @@ struct PlanFlowView: View {
                 }
             }
         }
-        .onChange(of: plano) { recarregarSemana() }
+        .onChange(of: plano) {
+            ajuste.planoMudou(para: plano)
+            recarregarSemana()
+        }
         // A semana pode ter virado com o app em segundo plano.
         .onChange(of: scenePhase) { _, fase in
             if fase == .active { recarregarSemana() }
-        }
-        .sheet(isPresented: $mostrandoAjuste) {
-            PlanAdjustmentView(
-                plano: plano,
-                planRepository: planRepository,
-                workoutRepository: workoutRepository
-            ) { ajustado in
-                plano = ajustado
-            }
         }
     }
 
