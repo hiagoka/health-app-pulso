@@ -223,13 +223,10 @@ struct WorkoutSessionView: View {
     // MARK: Descanso
 
     private func descanso(_ exercicio: Exercicio, terminaEm: Date) -> some View {
-        let numero = viewModel.registros(for: exercicio).count + 1
-        return VStack(spacing: Theme.Spacing.md) {
+        VStack(spacing: Theme.Spacing.md) {
             RestCard(
                 terminaEm: terminaEm,
-                proxima: numero == 1
-                    ? String(localized: "Depois: \(exercicio.nome)")
-                    : String(localized: "Depois: série \(numero) de \(exercicio.nome)"),
+                proximo: exercicio.nome,
                 onPular: { viewModel.pularDescanso() }
             )
             esforco

@@ -4,8 +4,8 @@ import SwiftUI
 /// o que vem depois.
 struct RestCard: View {
     let terminaEm: Date
-    /// Ex.: "Depois: série 3 de Supino reto".
-    let proxima: String
+    /// Nome do exercício da próxima série.
+    let proximo: String
     let onPular: () -> Void
 
     var body: some View {
@@ -22,9 +22,14 @@ struct RestCard: View {
                     .animation(.smooth, value: restante)
             }
 
-            Text(proxima)
-                .font(Theme.Typography.subheadline)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                Text("Próximo:")
+                    .font(Theme.Typography.subheadline)
+                Text(proximo)
+                    .font(Theme.Typography.title3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
 
             PrimaryButton(title: "Já estou pronto", variant: .onPrimary, action: onPular)
                 .lineLimit(1)
@@ -39,8 +44,8 @@ struct RestCard: View {
 
 #Preview {
     VStack {
-        RestCard(terminaEm: .now + 90, proxima: "Depois: série 3 de Supino reto", onPular: {})
-        RestCard(terminaEm: .now + 12, proxima: "Depois: Tríceps corda", onPular: {})
+        RestCard(terminaEm: .now + 90, proximo: "Remada com triângulo", onPular: {})
+        RestCard(terminaEm: .now + 12, proximo: "Desenvolvimento com halteres em pé", onPular: {})
     }
     .padding(Theme.Spacing.lg)
     .background(Theme.Colors.background)
