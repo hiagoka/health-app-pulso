@@ -47,11 +47,14 @@ struct LoadProgressCard: View {
 
     private var seletor: some View {
         Menu {
-            Picker("Exercício", selection: $selecionado) {
+            // Um Picker aqui dentro esconderia os títulos das seções.
+            if antigos.isEmpty {
                 opcoes(exercicios)
-                if !antigos.isEmpty {
-                    Section("Fora do plano atual") { opcoes(antigos) }
+            } else {
+                if !exercicios.isEmpty {
+                    Section("No plano atual") { opcoes(exercicios) }
                 }
+                Section("Fora do plano atual") { opcoes(antigos) }
             }
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.sm) {
@@ -73,7 +76,7 @@ struct LoadProgressCard: View {
 
     private func opcoes(_ nomes: [String]) -> some View {
         ForEach(nomes, id: \.self) { nome in
-            Text(nome).tag(Optional(nome))
+            Toggle(nome, isOn: Binding(get: { selecionado == nome }, set: { _ in selecionado = nome }))
         }
     }
 
@@ -129,7 +132,7 @@ struct LoadProgressCard: View {
     }
     VStack(spacing: Theme.Spacing.lg) {
         if let varios = EvolucaoCarga(pontos: pontos), let um = EvolucaoCarga(pontos: Array(pontos.prefix(1))) {
-            LoadProgressCard(exercicios: ["Supino reto", "Puxada frontal"], selecionado: $nome, evolucao: varios)
+            LoadProgressCard(exercicios: ["Supino reto", "Puxada frontal"], antigos: ["Leg press"], selecionado: $nome, evolucao: varios)
             LoadProgressCard(exercicios: ["Supino reto"], selecionado: $nome, evolucao: um)
         }
     }
