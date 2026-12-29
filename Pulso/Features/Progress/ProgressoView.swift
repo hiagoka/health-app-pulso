@@ -1,4 +1,3 @@
-import Charts
 import SwiftUI
 
 /// Aba de Progresso. O histórico recente é grátis; gráficos e recordes são
@@ -61,157 +60,49 @@ struct ProgressoView: View {
 
     private func pronto(_ resumo: ResumoProgresso) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                 Text("Progresso")
                     .font(Theme.Typography.largeTitle)
                     .foregroundStyle(Theme.Colors.text)
+                    .accessibilityAddTraits(.isHeader)
 
-                HStack(spacing: Theme.Spacing.sm) {
-                    stat("TREINOS", valor: "\(resumo.totalTreinos)", unidade: nil)
-                    stat("VOLUME", valor: formatado(resumo.volumeTotalKg), unidade: "kg")
+                WeekHighlightCard(
+                    treinos: resumo.semanas.last?.treinos ?? 0,
+                    anterior: resumo.semanas.dropLast().last?.treinos ?? 0,
+                    totalTreinos: resumo.totalTreinos,
+                    volumeTotalKg: resumo.volumeTotalKg
+                )
+
+                // Quem é free vê primeiro o que está liberado.
+                if entitlementService.isPremium {
+                    detalhes(resumo)
+                    RecentWorkoutsCard(sessoes: resumo.recentes)
+                } else {
+                    RecentWorkoutsCard(sessoes: resumo.recentes)
+                    detalhes(resumo)
+                        .blur(radius: 7)
+                        .accessibilityHidden(true)
+                        .overlay { cadeado }
+                        .requiresPremium(feature: .progressoDetalhado, entitlement: entitlementService)
                 }
-
-                recentes(resumo.recentes)
-
-                detalhes(resumo)
-                    .blur(radius: entitlementService.isPremium ? 0 : 7)
-                    .accessibilityHidden(!entitlementService.isPremium)
-                    .overlay { if !entitlementService.isPremium { cadeado } }
-                    .requiresPremium(feature: .progressoDetalhado, entitlement: entitlementService)
             }
             .padding(Theme.Spacing.lg)
         }
     }
 
-    private func stat(_ rotulo: String, valor: String, unidade: String?) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            Text(rotulo)
-                .font(Theme.Typography.caption)
-                .tracking(Theme.Typography.captionTracking)
-                .foregroundStyle(Theme.Colors.textMuted)
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs) {
-                Text(valor)
-                    .font(Theme.Typography.title2)
-                    .foregroundStyle(Theme.Colors.text)
-                if let unidade {
-                    Text(unidade)
-                        .font(Theme.Typography.subheadline)
-                        .foregroundStyle(Theme.Colors.textMuted)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.Spacing.md)
-        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
-    }
-
-    // MARK: Histórico recente (grátis)
-
-    private func recentes(_ sessoes: [SessaoRecente]) -> some View {
-        card("ÚLTIMAS SESSÕES") {
-            VStack(spacing: Theme.Spacing.md) {
-                ForEach(sessoes) { sessao in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(sessao.foco)
-                                .font(Theme.Typography.body)
-                                .foregroundStyle(Theme.Colors.text)
-                            Text(sessao.concluidaEm, format: .dateTime.day().month(.abbreviated))
-                                .font(Theme.Typography.subheadline)
-                                .foregroundStyle(Theme.Colors.textMuted)
-                        }
-                        Spacer()
-                        Text("\(Int(sessao.duracao / 60)) min · \(formatado(sessao.volumeKg)) kg · \(sessao.series) séries")
-                            .font(Theme.Typography.subheadline)
-                            .foregroundStyle(Theme.Colors.textMuted)
-                            .multilineTextAlignment(.trailing)
-                    }
-                }
-            }
-        }
-    }
-
-    // MARK: Gráficos e recordes (premium)
+    // MARK: Carga e semanas (premium)
 
     private func detalhes(_ resumo: ResumoProgresso) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
-            card("VOLUME POR SEMANA (KG)") {
-                Chart(resumo.semanas) { semana in
-                    BarMark(
-                        x: .value("Semana", semana.inicioSemana, unit: .weekOfYear),
-                        y: .value("Volume (kg)", semana.volumeKg)
-                    )
-                    .foregroundStyle(Theme.Colors.primary)
-                }
-                .frame(height: 160)
-                .accessibilityLabel("Gráfico de volume por semana")
+        VStack(spacing: Theme.Spacing.md) {
+            if let nome = viewModel.exercicioSelecionado,
+               let evolucao = EvolucaoCarga(pontos: resumo.evolucao[nome] ?? []) {
+                LoadProgressCard(
+                    exercicios: resumo.exercicios,
+                    selecionado: $viewModel.exercicioSelecionado,
+                    evolucao: evolucao
+                )
             }
-
-            card("TREINOS POR SEMANA") {
-                Chart(resumo.semanas) { semana in
-                    BarMark(
-                        x: .value("Semana", semana.inicioSemana, unit: .weekOfYear),
-                        y: .value("Treinos", semana.treinos)
-                    )
-                    .foregroundStyle(Theme.Colors.ai)
-                }
-                .chartYAxis { AxisMarks(values: .stride(by: 1)) }
-                .frame(height: 120)
-                .accessibilityLabel("Gráfico de treinos por semana")
-            }
-
-            if !resumo.recordes.isEmpty {
-                card("RECORDES") {
-                    VStack(spacing: Theme.Spacing.md) {
-                        ForEach(resumo.recordes) { recorde in
-                            HStack {
-                                Text(recorde.exercicio)
-                                    .font(Theme.Typography.body)
-                                    .foregroundStyle(Theme.Colors.text)
-                                Spacer()
-                                Text("\(formatado(recorde.cargaKg)) kg × \(recorde.repeticoes)")
-                                    .font(Theme.Typography.subheadline)
-                                    .foregroundStyle(Theme.Colors.energy)
-                            }
-                        }
-                    }
-                }
-            }
-
-            evolucao(resumo)
-        }
-    }
-
-    @ViewBuilder
-    private func evolucao(_ resumo: ResumoProgresso) -> some View {
-        if !resumo.exercicios.isEmpty {
-            card("EVOLUÇÃO DE CARGA") {
-                VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-                    Picker("Exercício", selection: $viewModel.exercicioSelecionado) {
-                        ForEach(resumo.exercicios, id: \.self) { nome in
-                            Text(nome).tag(Optional(nome))
-                        }
-                    }
-                    .tint(Theme.Colors.primaryText)
-
-                    let pontos = viewModel.exercicioSelecionado.flatMap { resumo.evolucao[$0] } ?? []
-                    Chart(pontos) { ponto in
-                        LineMark(
-                            x: .value("Data", ponto.data),
-                            y: .value("Carga (kg)", ponto.cargaMaximaKg)
-                        )
-                        .foregroundStyle(Theme.Colors.primary)
-                        PointMark(
-                            x: .value("Data", ponto.data),
-                            y: .value("Carga (kg)", ponto.cargaMaximaKg)
-                        )
-                        .foregroundStyle(Theme.Colors.primary)
-                    }
-                    .chartYScale(domain: .automatic(includesZero: false))
-                    .frame(height: 160)
-                    .accessibilityLabel("Gráfico de evolução de carga")
-                }
-            }
+            WeeklyVolumeCard(semanas: resumo.semanas)
         }
     }
 
@@ -222,23 +113,6 @@ struct ProgressoView: View {
             .padding(.horizontal, Theme.Spacing.md)
             .padding(.vertical, Theme.Spacing.sm)
             .background(Theme.Colors.surfaceElevated, in: Capsule())
-    }
-
-    private func card<Content: View>(_ titulo: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            Text(titulo)
-                .font(Theme.Typography.caption)
-                .tracking(Theme.Typography.captionTracking)
-                .foregroundStyle(Theme.Colors.primaryText)
-            content()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.Spacing.md)
-        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
-    }
-
-    private func formatado(_ valor: Double) -> String {
-        valor.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(valor)) : String(format: "%.1f", valor)
     }
 }
 
