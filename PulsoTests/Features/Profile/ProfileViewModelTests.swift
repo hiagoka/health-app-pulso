@@ -35,22 +35,58 @@ struct ProfileViewModelTests {
         #expect(!viewModel.planoFicouVelho)
     }
 
-    @Test func mudarSoOPesoSalvaSemEnvelhecerOPlano() async {
+    /// O que a tela de edição faz: muda uma cópia e salva só a resposta dela.
+    private func editar(
+        _ etapa: OnboardingStep, em viewModel: ProfileViewModel, _ mudanca: (inout OnboardingDraft) -> Void
+    ) async -> String? {
+        var editado = viewModel.draft
+        mudanca(&editado)
+        return await viewModel.salvar(etapa, de: editado)
+    }
+
+    @Test func salvarOPesoGravaNaHoraSemEnvelhecerOPlano() async {
         let viewModel = await makeViewModel()
-        viewModel.mudar { $0.pesoKg = 76 }
-        #expect(viewModel.mudou)
-        #expect(!viewModel.planoFicouVelho)
-        #expect(await viewModel.salvar())
+        #expect(await editar(.peso, em: viewModel) { $0.pesoKg = 76 } == nil)
         #expect(onboarding.stored?.pesoKg == 76)
+        #expect(viewModel.pesoMudou)
+        #expect(!viewModel.mudou)
+        #expect(!viewModel.planoFicouVelho)
         #expect(planos.stored == .exemplo)
     }
 
     @Test func pesoInvalidoNaoSalva() async {
         let viewModel = await makeViewModel()
-        viewModel.mudar { $0.pesoKg = 5 }
-        #expect(await !viewModel.salvar())
-        #expect(viewModel.erro == "Informe um peso entre 30 e 250 kg")
+        #expect(await editar(.peso, em: viewModel) { $0.pesoKg = 5 } == "Informe um peso entre 30 e 250 kg")
         #expect(onboarding.stored?.pesoKg == 80)
+        #expect(viewModel.draft.pesoKg == 80)
+    }
+
+    @Test func salvarADorGravaNaHoraEAindaOferecePlanoNovo() async {
+        planos.planoNovo = planoNovo()
+        let viewModel = await makeViewModel()
+        #expect(await editar(.dor, em: viewModel) { $0.dor = "Dor no ombro" } == nil)
+        #expect(onboarding.stored?.dor == "Dor no ombro")
+        #expect(!viewModel.mudou)
+        #expect(viewModel.planoFicouVelho)
+        await viewModel.montarPlano()
+        #expect(planos.ultimoPedidoDeNovo?.dor == "Dor no ombro")
+    }
+
+    @Test func salvarUmaRespostaNaoGravaOFocoAindaEmAberto() async {
+        let viewModel = await makeViewModel()
+        viewModel.mudar { $0.objetivo = outroObjetivo }
+        #expect(await editar(.dor, em: viewModel) { $0.dor = "Dor no ombro" } == nil)
+        #expect(onboarding.stored?.objetivo == Plano.exemplo.objetivo)
+        #expect(viewModel.draft.objetivo == outroObjetivo)
+        #expect(viewModel.mudou)
+    }
+
+    @Test func falhaAoSalvarAvisaENaoMudaNada() async {
+        onboarding.saveError = Falha()
+        let viewModel = await makeViewModel()
+        #expect(await editar(.dor, em: viewModel) { $0.dor = "Dor no ombro" } != nil)
+        #expect(viewModel.draft.dor == nil)
+        #expect(!viewModel.planoFicouVelho)
     }
 
     @Test func mudarOFocoPropoeEAceitarGravaPlanoERespostas() async {
@@ -111,14 +147,5 @@ struct ProfileViewModelTests {
         await viewModel.montarPlano()
         #expect(viewModel.estado == .editando)
         #expect(viewModel.erro?.contains("treino em andamento") == true)
-    }
-
-    @Test func contarUmaDorEnvelheceOPlanoEVaiNoPedido() async {
-        planos.planoNovo = planoNovo()
-        let viewModel = await makeViewModel()
-        viewModel.mudar { $0.dor = "Dor no ombro" }
-        #expect(viewModel.planoFicouVelho)
-        await viewModel.montarPlano()
-        #expect(planos.ultimoPedidoDeNovo?.dor == "Dor no ombro")
     }
 }

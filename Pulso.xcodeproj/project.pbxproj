@@ -137,6 +137,7 @@
 		8DBE1C6BB50DC3274C07E853 /* RevenueCatUI in Frameworks */ = {isa = PBXBuildFile; productRef = A8D0012192E3745895B57813 /* RevenueCatUI */; };
 		8E2FF577A8C74BEB60DFC1B3 /* SetEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18B6D436F1216DFC3B5DEF2A /* SetEntry.swift */; };
 		8ECF61B0D6F5D24CEB993FE5 /* OnboardingRepositoryError.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAB4D60C6289DD008C895CD7 /* OnboardingRepositoryError.swift */; };
+		8F667AAE10111F525BE52E81 /* ProfileAnswerEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E616A0CF1436A05D7695054B /* ProfileAnswerEditor.swift */; };
 		9070C56ADE25A59C7E5A12CC /* SwiftDataWorkoutSessionRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6086FB1730B58B455669C7F /* SwiftDataWorkoutSessionRepositoryTests.swift */; };
 		916F1DE9EE6D10F1A991E877 /* WorkoutDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C46EC17A5BCFD8080B771FC /* WorkoutDisplay.swift */; };
 		9309971139D5666BA1D7EDB3 /* PlanVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7DEDEE1D3D8DA04CADE116D /* PlanVoice.swift */; };
@@ -468,6 +469,7 @@
 		E2971C9AA7ABD018D5F7063C /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		E5E1EAE61014591FC5067F32 /* WeekHighlightCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekHighlightCard.swift; sourceTree = "<group>"; };
 		E6086FB1730B58B455669C7F /* SwiftDataWorkoutSessionRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftDataWorkoutSessionRepositoryTests.swift; sourceTree = "<group>"; };
+		E616A0CF1436A05D7695054B /* ProfileAnswerEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileAnswerEditor.swift; sourceTree = "<group>"; };
 		E706D9C02E94FC3D24E785E8 /* MockAdjustPlanRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAdjustPlanRemoteDataSource.swift; sourceTree = "<group>"; };
 		E7B29644C9EAC6B41D5082F9 /* MockSubstituteExerciseRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockSubstituteExerciseRemoteDataSource.swift; sourceTree = "<group>"; };
 		E7BF8B200E666F9F679D3580 /* SetEntryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetEntryTests.swift; sourceTree = "<group>"; };
@@ -753,6 +755,7 @@
 			isa = PBXGroup;
 			children = (
 				76C911B52ACF330DA1B085B3 /* NewPlanProposalView.swift */,
+				E616A0CF1436A05D7695054B /* ProfileAnswerEditor.swift */,
 				5AC197B9FF8F2C2033D723CE /* ProfileDaysCard.swift */,
 				83A80936F4A6DCF3D0137C13 /* ProfileFocusCard.swift */,
 				B4C319AB5A0B4B245F5DA7B2 /* ProfileTile.swift */,
@@ -1270,6 +1273,7 @@
 				5A7D48055108C5F3B4125799 /* PremiumGate.swift in Sources */,
 				C7EEBE13CE7B6234027833E4 /* PressableButtonStyle.swift in Sources */,
 				DA1423E846EFF7369D31628D /* PrimaryButton.swift in Sources */,
+				8F667AAE10111F525BE52E81 /* ProfileAnswerEditor.swift in Sources */,
 				58F35451C2AC7FA9B5283CEA /* ProfileDaysCard.swift in Sources */,
 				2CF653744D5F002A816AF6FF /* ProfileFocusCard.swift in Sources */,
 				ADCCE9BCE517F820453135DF /* ProfileTile.swift in Sources */,

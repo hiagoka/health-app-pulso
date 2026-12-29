@@ -20,6 +20,8 @@ final class ProfileViewModel {
     private(set) var erro: String?
 
     private var salvo: OnboardingDraft
+    /// As respostas de quando a tela abriu: o plano atual vem delas.
+    private var inicial: OnboardingDraft
     private let onboardingRepository: any OnboardingRepository
     private let planRepository: any PlanRepository
     private let workoutRepository: any WorkoutSessionRepository
@@ -39,6 +41,7 @@ final class ProfileViewModel {
         )
         draft = doPlano
         salvo = doPlano
+        inicial = doPlano
     }
 
     /// Sem respostas legíveis, segue com o que dá para saber pelo plano.
@@ -46,22 +49,46 @@ final class ProfileViewModel {
         guard let dados = try? await onboardingRepository.load() else { return }
         draft = OnboardingDraft(dados)
         salvo = draft
+        inicial = draft
     }
 
+    /// Há mudança ainda não gravada.
     var mudou: Bool { draft != salvo }
 
     /// O plano atual não serve mais para as respostas: muda tudo, menos o peso,
     /// que só entra nas cargas iniciais.
     var planoFicouVelho: Bool {
         var semPeso = draft
-        semPeso.pesoKg = salvo.pesoKg
-        if semPeso != salvo { return true }
+        semPeso.pesoKg = inicial.pesoKg
+        if semPeso != inicial { return true }
         return draft.complete().map { !plano.segue($0) } ?? false
     }
+
+    var pesoMudou: Bool { draft.pesoKg != inicial.pesoKg }
 
     func mudar(_ mudanca: (inout OnboardingDraft) -> Void) {
         mudanca(&draft)
         erro = nil
+    }
+
+    /// Grava só a resposta de `etapa`, sem levar junto o que ainda está em
+    /// aberto na tela. Devolve o que mostrar se não der certo.
+    func salvar(_ etapa: OnboardingStep, de editado: OnboardingDraft) async -> String? {
+        if let invalido = editado.validate(etapa) { return invalido.errorDescription }
+        var novo = salvo
+        novo.adotar(etapa, de: editado)
+        // Faltando outra resposta não há o que gravar: fica para o Salvar do perfil.
+        if let dados = novo.complete() {
+            do {
+                try await onboardingRepository.save(dados)
+            } catch {
+                return Self.falhaAoSalvar
+            }
+            salvo = novo
+        }
+        draft.adotar(etapa, de: editado)
+        erro = nil
+        return nil
     }
 
     /// Guarda as respostas sem mexer no plano. `true` se deu certo.
