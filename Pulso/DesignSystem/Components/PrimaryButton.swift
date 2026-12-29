@@ -57,7 +57,7 @@ struct PrimaryButtonLabel: View {
     }
 
     private var background: Color {
-        guard isEnabled else { return Theme.Colors.surface }
+        guard isEnabled else { return Theme.Colors.surfaceElevated.opacity(0.5) }
         return switch variant {
         case .primary: Theme.Colors.primary
         case .secondary: Theme.Colors.surfaceElevated

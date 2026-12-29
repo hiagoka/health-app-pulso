@@ -16,7 +16,8 @@ extension SemanaTreinos {
         let dias = plano.semPausados.treinos.map(\.diaIndex).sorted()
         let concluidos = Set(sessoes.compactMap { sessao -> Int? in
             guard let fim = sessao.feitoEm,
-                  calendar.isDate(fim, equalTo: agora, toGranularity: .weekOfYear)
+                  calendar.isDate(fim, equalTo: agora, toGranularity: .weekOfYear),
+                  fim >= plano.comecouEm ?? .distantPast
             else { return nil }
             return sessao.diaIndex
         }).intersection(dias)

@@ -79,7 +79,6 @@ struct WorkoutPoster: View {
         return VStack(alignment: .leading, spacing: 0) {
             Text(mostrado.formatted(.number.precision(.fractionLength(0))))
                 .font(Theme.Typography.poster)
-                .monospacedDigit()
                 .contentTransition(.numericText(value: mostrado))
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)

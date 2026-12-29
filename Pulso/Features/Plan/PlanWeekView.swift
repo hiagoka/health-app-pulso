@@ -9,6 +9,7 @@ struct PlanWeekView: View {
     var onComecarTreino: (Treino) -> Void = { _ in }
     let ajuste: PlanAdjustmentViewModel
     var onPlano: (Plano) -> Void = { _ in }
+    var onPerfil: () -> Void = {}
 
     private static let idAjuste = "ajuste"
 
@@ -90,9 +91,21 @@ struct PlanWeekView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                Text("Sua semana")
-                    .font(Theme.Typography.largeTitle)
-                    .foregroundStyle(Theme.Colors.text)
+                HStack {
+                    Text("Sua semana")
+                        .font(Theme.Typography.largeTitle)
+                        .foregroundStyle(Theme.Colors.text)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button(action: onPerfil) {
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(Theme.Colors.text)
+                            .frame(width: 44, height: 44)
+                            .background(Theme.Colors.surface, in: Circle())
+                    }
+                    .buttonStyle(PressableButtonStyle())
+                    .accessibilityLabel("Seu perfil")
+                }
                 Text(PlanVoice.semana(feitos: semana.diasConcluidos.count, total: treinos.count))
                     .font(Theme.Typography.subtitle)
                     .foregroundStyle(Theme.Colors.textMuted)
@@ -116,7 +129,7 @@ struct PlanWeekView: View {
                 ) { onComecarTreino(treino) }
             }
         }
-        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .cardBackground()
     }
 
     private var ajustar: some View {

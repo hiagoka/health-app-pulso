@@ -8,6 +8,9 @@ struct Plano: Codable, Equatable {
     var nivel: Nivel
     var diasPorSemana: Int
     var treinos: [Treino]
+    /// Quando este plano tomou o lugar de outro. O que foi treinado antes é do
+    /// plano anterior. `nil` no primeiro plano; um ajuste não muda.
+    var comecouEm: Date?
 }
 
 extension Plano {

@@ -4,6 +4,7 @@ enum OnboardingStep: Int, CaseIterable {
     case nivel
     case diasDisponiveis
     case equipamento
+    case peso
 
     /// Posição da etapa, começando em 0.
     var index: Int { rawValue }

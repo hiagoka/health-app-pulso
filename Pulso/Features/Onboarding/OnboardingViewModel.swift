@@ -39,11 +39,12 @@ final class OnboardingViewModel {
     }
 
     func toggleEquipamento(_ item: Equipamento) {
-        if let index = draft.equipamento.firstIndex(of: item) {
-            draft.equipamento.remove(at: index)
-        } else {
-            draft.equipamento.append(item)
-        }
+        draft.alternar(item)
+        errorMessage = nil
+    }
+
+    func informarPeso(_ pesoKg: Double?) {
+        draft.pesoKg = pesoKg
         errorMessage = nil
     }
 

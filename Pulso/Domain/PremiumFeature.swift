@@ -3,9 +3,8 @@
 ///
 /// `ajustarPlano` tem o botão "Ajustar plano" em `PlanFlowView`,
 /// `progressoDetalhado` os gráficos e recordes de `ProgressoView` e
-/// `substituirExercicio` o botão "Trocar exercício" na execução do treino. Gerar novo
-/// plano ainda não existe no app, e o modificador já fica pronto para o dia
-/// em que existir.
+/// `substituirExercicio` o botão "Trocar exercício" na execução do treino.
+/// `gerarNovoPlano` é o botão "Montar plano novo" em `ProfileView`.
 enum PremiumFeature: String, CaseIterable {
     case ajustarPlano
     case gerarNovoPlano

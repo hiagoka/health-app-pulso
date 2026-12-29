@@ -27,6 +27,7 @@ struct WeekCompleteCard: View {
         .background { PulseBackdrop() }
         .background(Theme.Colors.successFill)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .cardBackground(Theme.Colors.successFill)
         .accessibilityElement(children: .combine)
     }
 }

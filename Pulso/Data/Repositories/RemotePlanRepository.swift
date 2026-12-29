@@ -41,6 +41,15 @@ final class RemotePlanRepository: PlanRepository {
         try save(plano)
     }
 
+    func proporNovo(para onboarding: OnboardingData, noLugarDe atual: Plano) async throws -> Plano {
+        let response = try await remote.generatePlan(onboarding)
+        // O plano reserva e o da geração grátis não seguem as respostas.
+        guard !response.meta.fallbackUsed, response.meta.savedPlanReturned != true else {
+            throw PlanoErro.servidor(status: nil)
+        }
+        return try response.plan.toDomain().herdando(de: atual)
+    }
+
     func adjust(_ plano: Plano, resumo: ResumoSemana, feedback: String?) async throws -> AjustePlanoResultado {
         let request = AdjustPlanRequestDTO(plano: plano, resumo: resumo, feedback: feedback)
         let response = try await adjustRemote.adjustPlan(request)
@@ -48,7 +57,9 @@ final class RemotePlanRepository: PlanRepository {
         guard !response.meta.fallbackUsed else {
             return AjustePlanoResultado(plano: plano, ajustado: false, dor: dor)
         }
-        guard let ajustado = try? response.plan.toDomain() else { throw AjusteErro.respostaInvalida }
+        guard var ajustado = try? response.plan.toDomain() else { throw AjusteErro.respostaInvalida }
+        // O servidor não conhece este campo.
+        ajustado.comecouEm = plano.comecouEm
         return AjustePlanoResultado(plano: ajustado.reaproveitandoIds(de: plano), ajustado: true, dor: dor)
     }
 

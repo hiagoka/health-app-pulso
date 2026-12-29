@@ -21,8 +21,16 @@ import { getUserId } from '../_shared/auth.ts';
  * tentativa em diante, recebe o plano guardado — ver `handler.ts`.
  */
 
+/**
+ * Um plano leva de 2 a 5 segundos. Desistir cedo de uma chamada travada deixa
+ * as 3 tentativas caberem nos 60 segundos que o app espera.
+ */
+const AI_TIMEOUT_MS = 15_000;
+
 function createAiClient(): AiClient {
-  return Deno.env.get('AI_PROVIDER') === 'gemini' ? new GeminiAiClient() : new AnthropicAiClient();
+  return Deno.env.get('AI_PROVIDER') === 'gemini'
+    ? new GeminiAiClient({ timeoutMs: AI_TIMEOUT_MS })
+    : new AnthropicAiClient({ timeoutMs: AI_TIMEOUT_MS });
 }
 
 const CORS_HEADERS: Record<string, string> = {

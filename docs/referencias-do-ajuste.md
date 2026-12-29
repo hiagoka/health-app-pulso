@@ -1,0 +1,117 @@
+# Referências das regras de ajuste
+
+De onde vêm (ou não vêm) os números de `supabase/functions/adjust-plan/domain/progression.ts` e da
+volta de uma pausa em `Pulso/Domain/Workout/Plano+Pausa.swift`. Pesquisa feita em 29/12/2026, depois
+de as regras já estarem escritas: elas foram comparadas com a literatura, não tiradas dela.
+
+> **Nenhum profissional revisou estas regras.** Antes do lançamento, alguém de educação física (e,
+> na parte de dor, de fisioterapia) precisa conferir a tabela, começando pelo que não tem fonte.
+
+Os números de criação do plano (séries, repetições, descanso) estão em
+[`estudo-do-treino.md`](estudo-do-treino.md).
+
+## Resumo
+
+| Regra | Número no Pulso | Base | Referências |
+| --- | --- | --- | --- |
+| Subir a carga | 2,5% ou 5% | **Boa.** Dentro dos 2 a 10% recomendados, na parte cautelosa | 1 |
+| Sem carga, subir repetições | 1 repetição ou 5 s | **Boa** para a ideia; o tamanho do passo é nosso | 3 |
+| Manter com esforço acima de 7 e abaixo de 9 | mantém | **Parcial.** Perto das 2 a 3 repetições de sobra citadas como esforço suficiente; não há alvo exato comprovado | 2 |
+| Ajustar pelo esforço relatado | por faixas | **Parcial.** O método funciona tão bem quanto porcentagens fixas, não melhor; os cortes são nossos | 4, 5 |
+| Descer com esforço 9 ou mais, ou "foi pesado" | 5% | **Fraca.** A direção é usada em estudos, mas de uma série para a outra | 4, 11 |
+| Descer com até metade das séries feitas | 5% | **Sem fonte** | |
+| Pausar o que força a região com dor | sai do treino | **Escolha de cautela**, mais conservadora que os estudos (ver abaixo) | 8, 9, 10 |
+| Voltar de uma pausa | 10% mais leve | **Fraca.** Voltar mais leve tem base; os 10%, iguais para qualquer duração, não | 6, 7, 12 |
+| Trocar por uma variação | 10% mais leve | **Sem fonte** | |
+| Trocar por outro movimento | metade da carga | **Sem fonte** para o número | 13, 14 |
+
+## O que cada tema diz
+
+### Subir a carga
+
+O ACSM (1) recomenda subir de 2 a 10% quando a pessoa faz uma ou duas repetições além da meta. O
+Pulso segue isso quando não há esforço anotado. Com esforço baixo, sobe mesmo sem passar da meta de
+repetições, o que é decisão nossa.
+
+Aumentar repetições em vez de carga deu resultados parecidos em 8 semanas, em pessoas já treinadas (3).
+
+### Esforço de 1 a 10
+
+- A atualização do ACSM (2) diz que treinar até a falha não é necessário, cita 2 a 3 repetições de
+  sobra como esforço suficiente e avisa que **faltam provas para um alvo exato**.
+- Helms e colegas (4) mudavam a carga em 2% a cada 0,5 ponto fora da meta, **de uma série para a
+  outra** e em pessoas treinadas. O Pulso muda entre semanas.
+- Numa revisão com meta-análise (5), ajustar pelo esforço ou por porcentagem deu ganhos de força
+  parecidos.
+- Iniciantes: 15 jovens repetiram bem a escolha de carga com 1 repetição de sobra (15), e 13 novatos
+  no supino usaram a escala de forma parecida com os experientes, exceto na carga máxima (16). São
+  amostras pequenas, só de homens jovens.
+- A precisão cai com muitas repetições, cargas leves e longe da falha (17). **É o caso de vários
+  exercícios do Pulso, com 12 a 15 repetições.**
+- Nesses estudos a nota conta repetições de sobra. No Pulso a pessoa escolhe uma nota com uma
+  palavra, então a comparação é aproximada.
+
+### Dor
+
+- Em dor musculoesquelética **crônica**, uma revisão de 2017 (8) viu pequena vantagem de curto prazo
+  em exercícios que doem. A atualização de 2025 (9), com 16 ensaios, não achou diferença, com
+  certeza baixa ou muito baixa, e concluiu que a dor durante o exercício talvez não precise ser
+  evitada.
+- Em 38 pessoas com tendinopatia de Aquiles (10), continuar a atividade com a dor monitorada não
+  foi pior que parar por 6 semanas.
+
+Ou seja: **pausar tudo o que força a região não é o que os estudos mostram como necessário.** Eles,
+porém, tratam de pessoas diagnosticadas e seguindo um programa de reabilitação. O app não sabe se a
+dor é nova, forte ou de uma lesão, então pausa e orienta a procurar um profissional. Vale discutir
+com um fisioterapeuta se dor leve poderia só reduzir a carga.
+
+### Volta depois de parar
+
+- A força cai com a parada, e cai mais quanto maior ela for (6). Em 10 semanas paradas, iniciantes
+  perderam parte dos ganhos e os recuperaram rápido (7).
+- O consenso CSCCa/NSCA (12), para atletas universitários parados há 2 semanas ou mais, pede ao menos
+  50% menos **volume de condicionamento** na primeira semana e 30% na segunda. Não é uma regra de
+  carga na musculação.
+
+**Lacuna do Pulso:** voltamos sempre 10% mais leves, seja a pausa de 3 dias ou de 3 meses.
+
+### Descarga
+
+Uma revisão prática (11) sugere cerca de 10% menos intensidade numa semana de descarga, para fadiga.
+Os nossos 5% são menores que isso, e a situação não é a mesma.
+
+### Troca de exercício
+
+Supino e crucifixo com halteres deram crescimento parecido do peitoral em 10 semanas (14), o que
+apoia a troca. Com cargas de 6 repetições máximas, o crucifixo ativou menos a maioria dos músculos
+que o supino com barra (13). Nenhum dos resumos dá uma conta para converter a carga de um no outro.
+
+## Perguntas para o profissional
+
+1. Descer 5% com metade das séries feitas faz sentido? Pode ter faltado tempo, e não força.
+2. A volta de uma pausa deveria depender de quantos dias ela durou? Quanto?
+3. Dor leve deveria pausar ou só reduzir a carga? Quais sinais exigem parar tudo?
+4. Metade da carga é um bom começo ao trocar por outro movimento?
+5. Os cortes de esforço (6, 7 e 9) servem para iniciantes e para séries de 12 a 15?
+
+## Referências
+
+Entre parênteses, o que foi lido.
+
+1. ACSM. Progression models in resistance training for healthy adults. 2009. <https://pubmed.ncbi.nlm.nih.gov/19204579/> (resumo)
+2. ACSM. Resistance training prescription for muscle function, hypertrophy, and physical performance in healthy adults: an overview of reviews. 2026. <https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823> (trechos sobre progressão e esforço)
+3. Plotkin e colegas. Progressive overload without progressing load? 2022. <https://pubmed.ncbi.nlm.nih.gov/36199287/> (resumo)
+4. Helms e colegas. RPE e porcentagem de 1RM em programas periodizados. 2018. <https://pmc.ncbi.nlm.nih.gov/articles/PMC5877330> (trechos do método)
+5. Hickmott e colegas. The effect of load and volume autoregulation on muscular strength and hypertrophy. 2022. <https://pubmed.ncbi.nlm.nih.gov/35038063/> (resumo)
+6. Bosquet e colegas. Effect of training cessation on muscular performance. 2013. <https://pubmed.ncbi.nlm.nih.gov/23347054/> (resumo)
+7. Halonen e colegas. Does taking a break matter? 2024. <https://pubmed.ncbi.nlm.nih.gov/39364857/> (resumo)
+8. Smith e colegas. Should exercises be painful in the management of chronic musculoskeletal pain? 2017. <https://pubmed.ncbi.nlm.nih.gov/28596288/> (resumo)
+9. Tran e colegas. Effectiveness of painful versus nonpainful exercise. 2025. <https://pubmed.ncbi.nlm.nih.gov/40699606/> (resumo)
+10. Silbernagel e colegas. Continued sports activity, using a pain-monitoring model. 2007. <https://pubmed.ncbi.nlm.nih.gov/17307888/> (resumo)
+11. Bell e colegas. A practical approach to deloading. 2025. <https://doras.dcu.ie/31501/> (trechos sobre intensidade)
+12. Caterisano e colegas. CSCCa and NSCA joint consensus guidelines for transition periods. 2019. <https://www.nsca.com/contentassets/202023e9d6c440dab582d9d87c0f3729/cscca_and_nsca_joint_consensus_guidelines_for.1.pdf> (trechos sobre a regra 50/30/20/10)
+13. Solstad e colegas. Muscle activation between barbell bench press and dumbbell flyes. 2020. <https://pubmed.ncbi.nlm.nih.gov/33239937/> (resumo)
+14. Dell'Avanzi e colegas. Dumbbell bench press and dumbbell fly elicit similar hypertrophy. 2026. <https://pubmed.ncbi.nlm.nih.gov/43044059/> (resumo)
+15. Lovegrove e colegas. Repetitions in reserve is a reliable tool for prescribing load. 2022. <https://pubmed.ncbi.nlm.nih.gov/36135029/> (resumo)
+16. Ormsbee e colegas. RIR-based RPE for the bench press in experienced and novice benchers. 2019. <https://pubmed.ncbi.nlm.nih.gov/28301439/> (resumo)
+17. Russo e colegas. Factors influencing the accuracy of the repetition in reserve scale. 2025. <https://dspace.uevora.pt/rdpc/handle/10174/39438> (resumo)

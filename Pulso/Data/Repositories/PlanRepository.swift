@@ -7,6 +7,10 @@ protocol PlanRepository {
     func generate(from onboarding: OnboardingData) async throws -> GeracaoPlanoResultado
     /// Salva no cache local o plano reserva que o usuário aceitou usar.
     func usarReserva(_ plano: Plano) async throws
+    /// Pede um plano para tomar o lugar de `atual` (premium). É só uma proposta,
+    /// ainda não salva: quem decide é o usuário, ver `aplicarAjuste`. Lança se o
+    /// servidor não fizer um plano para estas respostas.
+    func proporNovo(para onboarding: OnboardingData, noLugarDe atual: Plano) async throws -> Plano
     /// Pede à Edge Function `adjust-plan` (premium) uma versão ajustada de
     /// `plano`, a partir do resumo da semana e de um feedback opcional. É só uma
     /// proposta: quem decide usá-la é o usuário, ver `aplicarAjuste`.

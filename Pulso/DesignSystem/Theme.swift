@@ -7,12 +7,15 @@ import UIKit
 /// documentados na prancha de identidade visual.
 enum Theme {
     enum Colors {
-        // Fundo e superfícies.
-        static let background = Color(light: 0xFBF7F8, dark: 0x070D20)
-        static let surface = Color(light: 0xF3E9ED, dark: 0x101830)
-        static let surfaceElevated = Color(light: 0xE9DCE2, dark: 0x1A2442)
-        static let border = Color(light: 0xE2D4DA, dark: 0x242F50)
-        static let borderStrong = Color(light: 0xCDBCC4, dark: 0x354268)
+        // Fundo e superfícies. No claro, o fundo tem cor para os cartões brancos
+        // se destacarem dele.
+        static let background = Color(light: 0xEFE4E9, dark: 0x070D20)
+        static let surface = Color(light: 0xFFFFFF, dark: 0x101830)
+        static let surfaceElevated = Color(light: 0xE0CFD7, dark: 0x1A2442)
+        static let border = Color(light: 0xD9C8D0, dark: 0x242F50)
+        static let borderStrong = Color(light: 0xC2AEB8, dark: 0x354268)
+        /// Sombra dos cartões. No escuro quase não aparece: ali quem separa é a cor.
+        static let shadow = Color(light: 0x5A1F38, dark: 0x000000).opacity(0.14)
 
         // Texto.
         static let text = Color(light: 0x17111C, dark: 0xF6F2F7)
@@ -75,7 +78,6 @@ enum Theme {
     /// `Font.custom(_:size:).weight(_:)` seleciona a instância nomeada mais
     /// próxima do peso pedido.
     private enum FontFamily {
-        static let display = "Unbounded"
         static let body = "Instrument Sans"
         static let mono = "JetBrains Mono"
     }
@@ -84,26 +86,26 @@ enum Theme {
     /// prancha de identidade já associa aos text styles do SwiftUI.
     /// `Font.custom` com tamanho relativo a `.body` respeita Dynamic Type.
     enum Typography {
-        /// Unbounded 84/800. O número do pôster de fim de treino.
-        static let poster = Font.custom(FontFamily.display, size: 84, relativeTo: .largeTitle)
+        /// Instrument Sans 96/800. O número do pôster de fim de treino.
+        static let poster = Font.custom(FontFamily.body, size: 96, relativeTo: .largeTitle)
             .weight(.heavy)
         /// Instrument Sans 19/600. Números de uma escala para tocar.
         static let scale = Font.custom(FontFamily.body, size: 19, relativeTo: .title3)
             .weight(.semibold)
-        /// Unbounded 56/700. Contagem grande do descanso.
-        static let timer = Font.custom(FontFamily.display, size: 56, relativeTo: .largeTitle)
+        /// Instrument Sans 64/700. Contagem grande do descanso.
+        static let timer = Font.custom(FontFamily.body, size: 64, relativeTo: .largeTitle)
             .weight(.bold)
-        /// Unbounded 32/700. Título de tela de destaque (ex.: "Seu plano").
-        static let largeTitle = Font.custom(FontFamily.display, size: 32, relativeTo: .largeTitle)
+        /// Instrument Sans 37/700. Título de tela de destaque (ex.: "Seu plano").
+        static let largeTitle = Font.custom(FontFamily.body, size: 37, relativeTo: .largeTitle)
             .weight(.bold)
-        /// Unbounded 28/700. Título de etapa do onboarding, confirmação.
-        static let title = Font.custom(FontFamily.display, size: 28, relativeTo: .title)
+        /// Instrument Sans 32/700. Título de etapa do onboarding, confirmação.
+        static let title = Font.custom(FontFamily.body, size: 32, relativeTo: .title)
             .weight(.bold)
-        /// Unbounded 22/700. Título de card grande (ex.: nome do exercício em foco).
-        static let title2 = Font.custom(FontFamily.display, size: 22, relativeTo: .title2)
+        /// Instrument Sans 25/700. Título de card grande (ex.: nome do exercício em foco).
+        static let title2 = Font.custom(FontFamily.body, size: 25, relativeTo: .title2)
             .weight(.bold)
-        /// Unbounded 20/700. Título de card médio (ex.: foco do dia de treino).
-        static let title3 = Font.custom(FontFamily.display, size: 20, relativeTo: .title3)
+        /// Instrument Sans 23/700. Título de card médio (ex.: foco do dia de treino).
+        static let title3 = Font.custom(FontFamily.body, size: 23, relativeTo: .title3)
             .weight(.bold)
         /// Instrument Sans 17/600. Texto de peso médio (título de item de lista).
         static let body = Font.custom(FontFamily.body, size: 17, relativeTo: .body)

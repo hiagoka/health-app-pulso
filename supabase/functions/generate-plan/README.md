@@ -51,6 +51,7 @@ partir dos eventos de assinatura da RevenueCat.
 | `prompt.ts`                          | Monta o texto do prompt a partir do onboarding validado.                                                                                              |
 | `fallbackPlan.ts`                    | Plano fixo devolvido quando os retries se esgotam.                                                                                                    |
 | `logger.ts`                          | Log estruturado, uma linha JSON por invocação.                                                                                                        |
+| `domain/planQuality.ts`              | As regras que o plano precisa cumprir.                                                                                                                |
 | `domain/`                            | Schemas Zod do contrato (onboarding, plano, resposta da IA) e a função `parseAiPlan`.                                                                 |
 | `entitlementGateway.ts`              | `EntitlementGateway` real, sobre a tabela `entitlements` via service role.                                                                            |
 | `entitlementGateway.fake.ts`         | `FakeEntitlementGateway` em memória, usado só nos testes.                                                                                             |
@@ -80,6 +81,17 @@ Resposta 200:
 segue as respostas atuais. O header `x-generate-plan-fallback` espelha `meta.fallbackUsed`. Resposta
 400 quando o onboarding é inválido e 401 sem login válido. Resposta 403 quando o usuário é free, já
 usou a geração grátis e não há plano guardado para devolver.
+
+`pesoKg` (30 a 250) é opcional e só serve de referência para as cargas iniciais. Ele vai para o
+provedor de IA dentro do pedido, sem nada que identifique a pessoa, e não é gravado no Postgres.
+
+## Regras do plano
+
+O pedido à IA leva regras com número, e `domain/planQuality.ts` confere a resposta: séries por
+semana de peito, costas, frente e parte de trás da coxa, cada músculo em 2 dias quando o objetivo é
+força, e nenhum exercício repetido no dia. Um plano que descumpre algo é pedido de novo, com a
+explicação. Se nenhum sair perfeito, vai o de menos problemas, e o log traz `planProblems`. De onde
+vem cada número está em [`docs/estudo-do-treino.md`](../../../docs/estudo-do-treino.md).
 
 ## Retry e fallback
 

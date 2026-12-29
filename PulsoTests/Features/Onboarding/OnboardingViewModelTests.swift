@@ -52,7 +52,7 @@ struct OnboardingViewModelTests {
         #expect(viewModel.errorMessage == "Selecione um objetivo")
     }
 
-    @Test func percorreAsQuatroEtapasNaOrdem() {
+    @Test func percorreAsEtapasNaOrdem() {
         let viewModel = makeViewModel()
         viewModel.selectObjetivo(.forca)
         viewModel.advance()
@@ -63,6 +63,15 @@ struct OnboardingViewModelTests {
         viewModel.selectDias(5)
         viewModel.advance()
         #expect(viewModel.currentStep == .equipamento)
+        viewModel.toggleEquipamento(.nenhum)
+        viewModel.advance()
+        #expect(viewModel.currentStep == .peso)
+    }
+
+    @Test func pesoAceitaVirgulaOuPontoEVazio() {
+        #expect(StepPesoView.valor("82,5") == 82.5)
+        #expect(StepPesoView.valor("82.5") == 82.5)
+        #expect(StepPesoView.valor("") == nil)
     }
 
     @Test func voltarPreservaAsRespostas() {
@@ -106,6 +115,9 @@ struct OnboardingViewModelTests {
     @Test func naUltimaEtapaAvancarAbreAConfirmacao() {
         let viewModel = makeViewModel()
         fillAll(viewModel)
+        viewModel.advance()
+        #expect(viewModel.currentStep == .peso)
+        #expect(viewModel.canContinue) // opcional
         viewModel.advance()
         #expect(viewModel.path == [.confirmation])
     }

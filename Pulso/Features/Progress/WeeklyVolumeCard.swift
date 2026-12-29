@@ -56,7 +56,7 @@ struct WeeklyVolumeCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Spacing.lg)
-        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .cardBackground()
     }
 
     private func batida(_ semana: PontoSemanal, indice: Int) -> some View {

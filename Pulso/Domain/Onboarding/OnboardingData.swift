@@ -3,4 +3,6 @@ struct OnboardingData: Codable, Equatable {
     var nivel: Nivel
     var diasDisponiveis: Int // 1...7
     var equipamento: [Equipamento] // mínimo 1
+    /// Opcional: ajuda a IA a escolher as cargas do começo.
+    var pesoKg: Double?
 }

@@ -12,6 +12,8 @@ export const FeedbackReadingSchema = z.object({
   overall: z.enum(['leve', 'normal', 'pesado']),
   /** O usuário relatou dor, lesão ou desconforto em alguma parte do corpo. */
   pain: z.boolean(),
+  /** A parte do corpo que dói. `null` quando o usuário não disse. */
+  painArea: z.string().trim().nullable().optional(),
   /** Só os exercícios que o feedback cita ou atinge. */
   exercises: z.array(z.object({
     dayIndex: z.number().int().min(1),
@@ -37,6 +39,7 @@ export const FEEDBACK_OUTPUT_SPEC: StructuredOutputSpec = {
     properties: {
       overall: { type: 'STRING', enum: ['leve', 'normal', 'pesado'] },
       pain: { type: 'BOOLEAN' },
+      painArea: { type: 'STRING', nullable: true },
       exercises: {
         type: 'ARRAY',
         items: {
@@ -53,7 +56,7 @@ export const FEEDBACK_OUTPUT_SPEC: StructuredOutputSpec = {
       },
       avoid: { type: 'ARRAY', items: { type: 'STRING' } },
     },
-    required: ['overall', 'pain', 'exercises', 'avoid'],
+    required: ['overall', 'pain', 'painArea', 'exercises', 'avoid'],
   },
 };
 

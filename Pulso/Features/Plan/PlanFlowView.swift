@@ -4,13 +4,16 @@ import SwiftUI
 /// treino, e o resumo ao concluir. Guarda também o ajuste do plano (premium),
 /// que sobrevive a entrar e sair de um treino.
 struct PlanFlowView: View {
+    private let planRepository: any PlanRepository
     private let workoutRepository: any WorkoutSessionRepository
     private let entitlementService: any EntitlementService
 
+    @Environment(AppContainer.self) private var container
     @Environment(\.scenePhase) private var scenePhase
     @State private var plano: Plano
     @State private var semanaViewModel: PlanWeekViewModel
     @State private var path: [WorkoutRoute] = []
+    @State private var mostrandoPerfil = false
     @State private var ajuste: PlanAdjustmentViewModel
 
     init(
@@ -24,6 +27,7 @@ struct PlanFlowView: View {
         _ajuste = State(initialValue: PlanAdjustmentViewModel(
             planRepository: planRepository, workoutRepository: workoutRepository
         ))
+        self.planRepository = planRepository
         self.workoutRepository = workoutRepository
         self.entitlementService = entitlementService
     }
@@ -41,7 +45,8 @@ struct PlanFlowView: View {
                             path.append(.session($0))
                         },
                         ajuste: ajuste,
-                        onPlano: { plano = $0 }
+                        onPlano: { plano = $0 },
+                        onPerfil: { mostrandoPerfil = true }
                     )
                 } else {
                     Theme.Colors.background.ignoresSafeArea()
@@ -65,6 +70,17 @@ struct PlanFlowView: View {
                     }
                 }
             }
+        }
+        .sheet(isPresented: $mostrandoPerfil) {
+            ProfileView(
+                viewModel: ProfileViewModel(
+                    plano: plano,
+                    onboardingRepository: container.onboardingRepository,
+                    planRepository: planRepository,
+                    workoutRepository: workoutRepository
+                ),
+                entitlementService: entitlementService
+            ) { plano = $0 }
         }
         .onChange(of: plano) {
             ajuste.planoMudou(para: plano)
@@ -93,6 +109,7 @@ enum WorkoutRoute: Hashable {
         workoutRepository: MockWorkoutSessionRepository(),
         entitlementService: MockEntitlementService.premium
     )
+    .environment(AppContainer.preview())
 }
 
 #Preview("Free") {
@@ -102,4 +119,5 @@ enum WorkoutRoute: Hashable {
         workoutRepository: MockWorkoutSessionRepository(),
         entitlementService: MockEntitlementService.free
     )
+    .environment(AppContainer.preview())
 }

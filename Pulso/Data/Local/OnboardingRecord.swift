@@ -10,6 +10,8 @@ final class OnboardingRecord {
     var nivel: String
     var diasDisponiveis: Int
     var equipamento: [String]
+    /// Opcional: registros gravados antes de existir o peso continuam legíveis.
+    var pesoKg: Double?
     var updatedAt: Date
 
     init(from data: OnboardingData, updatedAt: Date = .now) {
@@ -17,6 +19,7 @@ final class OnboardingRecord {
         self.nivel = data.nivel.rawValue
         self.diasDisponiveis = data.diasDisponiveis
         self.equipamento = data.equipamento.map(\.rawValue)
+        self.pesoKg = data.pesoKg
         self.updatedAt = updatedAt
     }
 
@@ -25,6 +28,7 @@ final class OnboardingRecord {
         nivel = data.nivel.rawValue
         diasDisponiveis = data.diasDisponiveis
         equipamento = data.equipamento.map(\.rawValue)
+        pesoKg = data.pesoKg
         self.updatedAt = updatedAt
     }
 
@@ -40,7 +44,8 @@ final class OnboardingRecord {
             objetivo: objetivo,
             nivel: nivel,
             diasDisponiveis: diasDisponiveis,
-            equipamento: equipamentos
+            equipamento: equipamentos,
+            pesoKg: pesoKg
         )
     }
 }

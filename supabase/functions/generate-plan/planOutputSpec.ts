@@ -1,4 +1,5 @@
 import { AiPlanResponseSchema } from './domain/aiPlanResponse.ts';
+import { MusculoSchema } from './domain/planQuality.ts';
 
 import type { StructuredOutputSpec } from './outputSpec.ts';
 
@@ -39,13 +40,14 @@ const GEMINI_PLAN_SCHEMA = {
               properties: {
                 order: { type: 'INTEGER' },
                 name: { type: 'STRING' },
+                muscle: { type: 'STRING', enum: MusculoSchema.options },
                 sets: { type: 'INTEGER' },
                 reps: { type: 'STRING' },
                 loadKg: { type: 'NUMBER' },
                 restSeconds: { type: 'INTEGER' },
                 notes: { type: 'STRING' },
               },
-              required: ['order', 'name', 'sets', 'reps', 'loadKg'],
+              required: ['order', 'name', 'muscle', 'sets', 'reps', 'loadKg'],
             },
           },
         },

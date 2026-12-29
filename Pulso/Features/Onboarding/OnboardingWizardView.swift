@@ -24,7 +24,11 @@ struct OnboardingWizardView: View {
 
             ScrollView {
                 stepContent
+                // Margem dentro da rolagem, para a sombra dos cartões caber.
+                    .padding(.horizontal, Theme.Spacing.lg)
+                    .padding(.bottom, Theme.Spacing.lg)
             }
+            .padding(.horizontal, -Theme.Spacing.lg)
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
 
@@ -65,6 +69,8 @@ struct OnboardingWizardView: View {
                 selected: viewModel.draft.equipamento,
                 onToggle: viewModel.toggleEquipamento
             )
+        case .peso:
+            StepPesoView(pesoKg: viewModel.draft.pesoKg, onChange: viewModel.informarPeso)
         }
     }
 }
