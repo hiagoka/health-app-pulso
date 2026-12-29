@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// Sheet com as respostas do usuário: foco, peso, nível, dias e equipamento.
+/// Sheet com as respostas do usuário. Foco e dias mudam ali mesmo; peso, nível
+/// e equipamento abrem a tela do onboarding.
 struct ProfileView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: ProfileViewModel
     @State private var path: [OnboardingStep] = []
     private let entitlementService: any EntitlementService
     private let onPlano: (Plano) -> Void
-
-    private static let ordem: [OnboardingStep] = [.objetivo, .peso, .nivel, .diasDisponiveis, .equipamento]
 
     init(
         viewModel: ProfileViewModel,
@@ -40,50 +40,52 @@ struct ProfileView: View {
             }
             .background(Theme.Colors.background)
             .animation(.smooth, value: viewModel.estado)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fechar") { dismiss() }
-                        .tint(Theme.Colors.primaryText)
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: OnboardingStep.self) { etapa in
                 ScrollView { editor(etapa).padding(Theme.Spacing.lg) }
                     .scrollDismissesKeyboard(.interactively)
                     .background(Theme.Colors.background)
                     .navigationBarTitleDisplayMode(.inline)
+                    .toolbar(.visible, for: .navigationBar)
             }
         }
         .task { await viewModel.carregar() }
     }
 
     private var respostas: some View {
-        VStack(spacing: Theme.Spacing.lg) {
+        let draft = viewModel.draft
+        return VStack(spacing: Theme.Spacing.md) {
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
-                    Text("Seu perfil")
-                        .font(Theme.Typography.largeTitle)
-                        .foregroundStyle(Theme.Colors.text)
-                        .accessibilityAddTraits(.isHeader)
-                    VStack(spacing: 0) {
-                        ForEach(Self.ordem, id: \.self) { etapa in
-                            if etapa != Self.ordem.first {
-                                Rectangle()
-                                    .fill(Theme.Colors.border)
-                                    .frame(height: 1)
-                                    .padding(.horizontal, Theme.Spacing.md)
-                            }
-                            linha(etapa)
+                VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+                    cabecalho
+                        .padding(.bottom, Theme.Spacing.md)
+                    ProfileFocusCard(foco: draft.objetivo) { valor in viewModel.mudar { $0.objetivo = valor } }
+                        .entrance(1)
+                    ProfileDaysCard(dias: draft.diasDisponiveis) { valor in viewModel.mudar { $0.diasDisponiveis = valor } }
+                        .entrance(2)
+                    ladoALado {
+                        ProfileTile(rotulo: "Peso", valor: OnboardingDraft.pesoDisplayName(draft.pesoKg)) {
+                            path.append(.peso)
+                        } detalhe: {
+                            Image(systemName: "scalemass.fill")
+                                .font(.system(size: 22, weight: .semibold))
+                                .foregroundStyle(Theme.Colors.primary)
+                                .frame(height: 30, alignment: .bottom)
+                        }
+                        ProfileTile(rotulo: "Nível", valor: draft.nivel?.displayName ?? Self.semResposta) {
+                            path.append(.nivel)
+                        } detalhe: {
+                            LevelBars(nivel: draft.nivel)
                         }
                     }
-                    .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
-                    if let aviso {
-                        Text(aviso)
-                            .font(Theme.Typography.subheadline)
-                            .foregroundStyle(Theme.Colors.textMuted)
-                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .entrance(3)
+                    ProfileEquipmentRow(texto: equipamento) { path.append(.equipamento) }
+                    .entrance(4)
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
 
             if let erro = viewModel.erro {
                 Text(erro)
@@ -93,15 +95,51 @@ struct ProfileView: View {
             }
             botoes
         }
-        .padding(Theme.Spacing.lg)
+        .padding([.horizontal, .top], Theme.Spacing.lg)
+        .padding(.bottom, Theme.Spacing.sm)
+        .animation(.smooth, value: viewModel.planoFicouVelho)
+        .animation(.smooth, value: viewModel.mudou)
     }
+
+    private var cabecalho: some View {
+        HStack {
+            Text("Seu perfil")
+                .font(Theme.Typography.largeTitle)
+                .foregroundStyle(Theme.Colors.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+            Button { dismiss() } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.Colors.text)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.Colors.surface, in: Circle())
+            }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityLabel("Fechar")
+        }
+    }
+
+    /// Lado a lado, ou empilhados quando a letra é muito grande.
+    private var ladoALado: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Theme.Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Theme.Spacing.sm))
+    }
+
+    private var equipamento: String {
+        let itens = viewModel.draft.equipamento
+        return itens.isEmpty ? Self.semResposta : itens.map(\.displayName).joined(separator: ", ")
+    }
+
+    private static let semResposta = String(localized: "Não informado")
 
     private var aviso: String? {
         if viewModel.planoFicouVelho {
-            return String(localized: "Seu plano atual foi feito para outras respostas. Monte um novo para ele acompanhar a mudança.")
+            return String(localized: "Seu plano atual não muda sozinho.")
         }
         return viewModel.mudou
-            ? String(localized: "O peso só entra nas cargas de um plano novo. As do seu plano atual já seguem os seus treinos.")
+            ? String(localized: "O peso só entra nas cargas de um plano novo.")
             : nil
     }
 
@@ -111,6 +149,11 @@ struct ProfileView: View {
     private var botoes: some View {
         if viewModel.planoFicouVelho || viewModel.mudou {
             VStack(spacing: Theme.Spacing.sm) {
+                if let aviso {
+                    Text(aviso)
+                        .font(Theme.Typography.subheadline)
+                        .foregroundStyle(Theme.Colors.textMuted)
+                }
                 if viewModel.planoFicouVelho {
                     montarBotao(.primary)
                     if viewModel.mudou { salvarBotao(.secondary) }
@@ -119,6 +162,7 @@ struct ProfileView: View {
                     montarBotao(.secondary)
                 }
             }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 
@@ -144,54 +188,6 @@ struct ProfileView: View {
                 .foregroundStyle(Theme.Colors.textMuted)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private func linha(_ etapa: OnboardingStep) -> some View {
-        NavigationLink(value: etapa) {
-            HStack(spacing: Theme.Spacing.md) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(nome(etapa))
-                        .font(Theme.Typography.subheadline)
-                        .foregroundStyle(Theme.Colors.textMuted)
-                    Text(valor(etapa))
-                        .font(Theme.Typography.body)
-                        .foregroundStyle(Theme.Colors.text)
-                        .multilineTextAlignment(.leading)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.Colors.textMuted)
-                    .accessibilityHidden(true)
-            }
-            .padding(Theme.Spacing.md)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableButtonStyle())
-        .accessibilityElement(children: .combine)
-    }
-
-    private func nome(_ etapa: OnboardingStep) -> LocalizedStringKey {
-        switch etapa {
-        case .objetivo: "Foco"
-        case .peso: "Peso"
-        case .nivel: "Nível"
-        case .diasDisponiveis: "Dias por semana"
-        case .equipamento: "Equipamento"
-        }
-    }
-
-    private func valor(_ etapa: OnboardingStep) -> String {
-        let draft = viewModel.draft
-        let texto: String? = switch etapa {
-        case .objetivo: draft.objetivo?.displayName
-        case .peso: OnboardingDraft.pesoDisplayName(draft.pesoKg)
-        case .nivel: draft.nivel?.displayName
-        case .diasDisponiveis: draft.diasDisponiveis.map(OnboardingDraft.diasDisplayName)
-        case .equipamento:
-            draft.equipamento.isEmpty ? nil : draft.equipamento.map(\.displayName).joined(separator: ", ")
-        }
-        return texto ?? String(localized: "Não informado")
     }
 
     /// As mesmas telas do onboarding. Nas de escolha única, tocar já volta.
