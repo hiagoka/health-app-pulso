@@ -26,6 +26,8 @@ const GEMINI_PLAN_SCHEMA = {
       enum: ['iniciante', 'intermediario', 'avancado'],
     },
     daysPerWeek: { type: 'INTEGER' },
+    avoid: { type: 'ARRAY', items: { type: 'STRING' } },
+    skippedMuscles: { type: 'ARRAY', items: { type: 'STRING', enum: MusculoSchema.options } },
     days: {
       type: 'ARRAY',
       items: {
@@ -55,7 +57,9 @@ const GEMINI_PLAN_SCHEMA = {
       },
     },
   },
-  required: ['goal', 'level', 'daysPerWeek', 'days'],
+  required: ['goal', 'level', 'daysPerWeek', 'avoid', 'skippedMuscles', 'days'],
+  // O que evitar vem antes dos dias, para a IA já montar o plano sabendo.
+  propertyOrdering: ['goal', 'level', 'daysPerWeek', 'avoid', 'skippedMuscles', 'days'],
 } as const;
 
 /** Saída estruturada do plano de treino, usada por `generatePlan`. */

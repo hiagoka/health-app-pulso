@@ -434,3 +434,102 @@ Deno.test('handleGeneratePlan — o peso é opcional, vai no pedido e tem limite
   await handleGeneratePlan(oneDayPayload, 'user-3', deps);
   assert(aiClient.lastPrompt?.includes('não informou o próprio peso'));
 });
+
+/** O plano bom, com supino no peito e a lista do que a dor no ombro não deixa. */
+const shoulderPayload = { ...oneDayPayload, dor: 'dor no ombro direito' };
+function shoulderPlan(chest: string) {
+  const plan = structuredClone(goodPlan);
+  plan.days[0]!.exercises[0]!.name = chest;
+  return { ...plan, avoid: ['supino', 'desenvolvimento'] };
+}
+
+Deno.test('handleGeneratePlan — com dor, o exercício proibido volta para a IA com a explicação', async () => {
+  const aiClient = new FakeAiClient([shoulderPlan('Supino reto'), shoulderPlan('Peck deck')]);
+  const result = await handleGeneratePlan(shoulderPayload, userId, {
+    aiClient,
+    entitlement: new FakeEntitlementGateway(),
+    clock: fakeClock(),
+  });
+
+  assert(result.status === 200);
+  assertEquals(result.body.meta.retries, 1);
+  assertEquals(result.body.plan.days[0]?.exercises[0]?.name, 'Peck deck');
+  assert(aiClient.lastPrompt?.includes('dor no ombro direito'));
+  assert(aiClient.lastPrompt?.includes('"Supino reto", que força o lugar com dor'));
+  assert(!('avoid' in result.body.plan));
+});
+
+Deno.test('handleGeneratePlan — se a IA insistir, o exercício que força a dor sai do plano', async () => {
+  const logs: string[] = [];
+  const original = console.log;
+  console.log = (line: string) => logs.push(line);
+  try {
+    const result = await handleGeneratePlan(shoulderPayload, userId, {
+      aiClient: new FakeAiClient([shoulderPlan('SUPINO inclinado')]),
+      entitlement: new FakeEntitlementGateway(),
+      clock: fakeClock(),
+    });
+    assert(result.status === 200);
+    assertEquals(result.body.meta.fallbackUsed, false);
+    assertEquals(
+      result.body.plan.days[0]?.exercises.map(({ order, name }) => [order, name]),
+      [[1, 'Exercício costas'], [2, 'Exercício quadriceps'], [3, 'Exercício posterior']],
+    );
+  } finally {
+    console.log = original;
+  }
+  // Dado de saúde fica fora do log.
+  assert(logs.join().includes('"painfulRemoved":1'));
+  assert(!/ombro|supino/i.test(logs.join()));
+});
+
+Deno.test('handleGeneratePlan — um dia que só tem o que força a dor não é entregue', async () => {
+  const plan = { ...rawPlanWith(['peito', 'costas']), avoid: ['exercício'] };
+  const result = await handleGeneratePlan(shoulderPayload, userId, {
+    aiClient: new FakeAiClient([plan]),
+    entitlement: new FakeEntitlementGateway(),
+    clock: fakeClock(),
+  });
+  assert(result.status === 200);
+  assertEquals(result.body.meta.fallbackUsed, true);
+});
+
+Deno.test('handleGeneratePlan — sem dor contada, a lista da IA não tira nada', async () => {
+  for (const dor of [undefined, '  ']) {
+    const aiClient = new FakeAiClient([shoulderPlan('Supino reto')]);
+    const result = await handleGeneratePlan({ ...oneDayPayload, dor }, userId, {
+      aiClient,
+      entitlement: new FakeEntitlementGateway(),
+      clock: fakeClock(),
+    });
+    assert(result.status === 200);
+    assertEquals(result.body.plan.days[0]?.exercises.length, 4);
+    assert(!aiClient.lastPrompt?.includes('<dor>'));
+  }
+});
+
+Deno.test('handleGeneratePlan — músculo sem exercício seguro fica livre do mínimo, até dois', async () => {
+  const run = async (muscles: string[], skippedMuscles: string[]) => {
+    const aiClient = new FakeAiClient([{
+      ...rawPlanWith(muscles),
+      avoid: ['supino'],
+      skippedMuscles,
+    }]);
+    await handleGeneratePlan(shoulderPayload, userId, {
+      aiClient,
+      entitlement: new FakeEntitlementGateway(),
+      clock: fakeClock(),
+    });
+    return aiClient.callCount;
+  };
+  assertEquals(await run(['costas', 'quadriceps', 'posterior'], ['peito']), 1);
+  assertEquals(await run(['costas', 'biceps'], ['peito', 'quadriceps', 'posterior']), 3);
+});
+
+Deno.test('handleGeneratePlan — dor longa demais devolve 400', async () => {
+  const result = await handleGeneratePlan({ ...oneDayPayload, dor: 'a'.repeat(301) }, userId, {
+    aiClient: new FakeAiClient([goodPlan]),
+    entitlement: new FakeEntitlementGateway(),
+  });
+  assertEquals(result.status, 400);
+});
