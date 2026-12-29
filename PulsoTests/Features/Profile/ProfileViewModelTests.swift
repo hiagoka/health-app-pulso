@@ -112,4 +112,13 @@ struct ProfileViewModelTests {
         #expect(viewModel.estado == .editando)
         #expect(viewModel.erro?.contains("treino em andamento") == true)
     }
+
+    @Test func contarUmaDorEnvelheceOPlanoEVaiNoPedido() async {
+        planos.planoNovo = planoNovo()
+        let viewModel = await makeViewModel()
+        viewModel.mudar { $0.dor = "Dor no ombro" }
+        #expect(viewModel.planoFicouVelho)
+        await viewModel.montarPlano()
+        #expect(planos.ultimoPedidoDeNovo?.dor == "Dor no ombro")
+    }
 }

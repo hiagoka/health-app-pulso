@@ -73,9 +73,16 @@ struct OnboardingValidationTests {
         }
     }
 
+    @Test func dorEOpcionalESoEspacosEhNaoTer() {
+        #expect(completo.validate(.dor) == nil)
+        #expect(OnboardingDraft.limparDor(" \n ") == nil)
+        #expect(OnboardingDraft.limparDor(" dor no joelho ") == "dor no joelho")
+    }
+
     @Test func rascunhoDeRespostasDadasVoltaIgual() {
         let data = OnboardingData(
-            objetivo: .perdaPeso, nivel: .avancado, diasDisponiveis: 5, equipamento: [.kettlebell], pesoKg: 70
+            objetivo: .perdaPeso, nivel: .avancado, diasDisponiveis: 5, equipamento: [.kettlebell], pesoKg: 70,
+            dor: "Dor no ombro"
         )
         #expect(OnboardingDraft(data).complete() == data)
     }
@@ -116,11 +123,11 @@ struct OnboardingValidationTests {
     }
 
     @Test func etapasSeguemAOrdemDoWizard() {
-        #expect(OnboardingStep.allCases == [.objetivo, .nivel, .diasDisponiveis, .equipamento, .peso])
+        #expect(OnboardingStep.allCases == [.objetivo, .nivel, .diasDisponiveis, .equipamento, .peso, .dor])
         #expect(OnboardingStep.objetivo.isFirst)
-        #expect(OnboardingStep.peso.isLast)
+        #expect(OnboardingStep.dor.isLast)
         #expect(OnboardingStep.objetivo.previous == nil)
-        #expect(OnboardingStep.peso.next == nil)
+        #expect(OnboardingStep.dor.next == nil)
         #expect(OnboardingStep.nivel.next == .diasDisponiveis)
     }
 }

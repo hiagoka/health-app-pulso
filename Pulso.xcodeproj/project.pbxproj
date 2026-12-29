@@ -234,6 +234,7 @@
 		F006246FC5885A47B88FEF47 /* MockGeneratePlanRemoteDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9272EF7B6BA81BF0B7F62F98 /* MockGeneratePlanRemoteDataSource.swift */; };
 		F14D7C55960B53064CA2B9DE /* WorkoutHeartbeat.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0C99DB572CCA9A6956DCBC1 /* WorkoutHeartbeat.swift */; };
 		F211D94B309D2D454FE5F5EF /* OnboardingDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CAD80A9044B9E3832AB14A2 /* OnboardingDraft.swift */; };
+		F4417CD2C733C273115CD5A4 /* StepDorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16DD1813CE7C209F9DB10AE1 /* StepDorView.swift */; };
 		F5CA155BC3431B97A9FDF044 /* SessaoRecente.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0898CEAEF19B34812F5FEE0 /* SessaoRecente.swift */; };
 		F828F0D3FCADBF63A41EEDCA /* PlanFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5B9348696E76F249D448040 /* PlanFlowView.swift */; };
 		F94AE4647E8E4B7E058EA998 /* Functions in Frameworks */ = {isa = PBXBuildFile; productRef = AB367487D968B18C0E0F0B99 /* Functions */; };
@@ -276,6 +277,7 @@
 		14FDF6C142BA3144DF9F307F /* OnboardingWizardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingWizardView.swift; sourceTree = "<group>"; };
 		15094AF1104EB65A0F0868AE /* Treino+Estimativa.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Treino+Estimativa.swift"; sourceTree = "<group>"; };
 		159AEEFE62C8503F338E3ACB /* GeneratePlanRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratePlanRemoteDataSource.swift; sourceTree = "<group>"; };
+		16DD1813CE7C209F9DB10AE1 /* StepDorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepDorView.swift; sourceTree = "<group>"; };
 		16EAFD10675C90CD74415467 /* LocalRestNotifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalRestNotifierTests.swift; sourceTree = "<group>"; };
 		1783A33DD175586FEA705144 /* Entitlement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Entitlement.swift; sourceTree = "<group>"; };
 		181E897368A8B6642E7EC33A /* ThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeTests.swift; sourceTree = "<group>"; };
@@ -676,6 +678,7 @@
 			children = (
 				420D7AD5DD8CEA1E57237000 /* OnboardingStepLayout.swift */,
 				735B1398EE622459C8054305 /* StepDiasView.swift */,
+				16DD1813CE7C209F9DB10AE1 /* StepDorView.swift */,
 				714F7FA334CBC674458D3C61 /* StepEquipamentoView.swift */,
 				CA23C76ECAED164CB39F6CBA /* StepNivelView.swift */,
 				5082286C17B5B3797F4AE9E4 /* StepObjetivoView.swift */,
@@ -1302,6 +1305,7 @@
 				447BE0B5994CE6CDFB85FE41 /* SetEntryCard.swift in Sources */,
 				090142316C835C86F83904A6 /* SetNumberField.swift in Sources */,
 				B53635ABEA3F6BDDE58529D7 /* StepDiasView.swift in Sources */,
+				F4417CD2C733C273115CD5A4 /* StepDorView.swift in Sources */,
 				703307188712E454E5E71641 /* StepEquipamentoView.swift in Sources */,
 				DB3B23F379DF71ABF82A9B40 /* StepNivelView.swift in Sources */,
 				4FC93ACEABBE35826E76EFCE /* StepObjetivoView.swift in Sources */,

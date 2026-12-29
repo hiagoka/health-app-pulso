@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Sheet com as respostas do usuário. Foco e dias mudam ali mesmo; peso, nível
-/// e equipamento abrem a tela do onboarding.
+/// Sheet com as respostas do usuário. Foco e dias mudam ali mesmo; as outras
+/// abrem a tela do onboarding.
 struct ProfileView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -27,7 +27,7 @@ struct ProfileView: View {
                 case .editando: respostas
                 case .montando: montando
                 case .proposta(let novo):
-                    NewPlanProposalView(novo: novo, temPausados: !viewModel.plano.pausados.isEmpty, erro: viewModel.erro) {
+                    NewPlanProposalView(novo: novo, temPausados: !viewModel.plano.pausados.isEmpty, temDor: viewModel.draft.dor != nil, erro: viewModel.erro) {
                         Task {
                             guard let plano = await viewModel.aceitar() else { return }
                             onPlano(plano)
@@ -80,8 +80,10 @@ struct ProfileView: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     .entrance(3)
-                    ProfileEquipmentRow(texto: equipamento) { path.append(.equipamento) }
-                    .entrance(4)
+                    ProfileRow(rotulo: "Equipamento", texto: equipamento) { path.append(.equipamento) }
+                        .entrance(4)
+                    ProfileRow(rotulo: "Dor ou lesão", texto: OnboardingDraft.dorDisplayName(draft.dor)) { path.append(.dor) }
+                        .entrance(5)
                 }
                 // Margem dentro da rolagem, para a sombra dos cartões caber.
                 .padding(.horizontal, Theme.Spacing.lg)
@@ -209,6 +211,8 @@ struct ProfileView: View {
             StepEquipamentoView(selected: draft.equipamento) { item in viewModel.mudar { $0.alternar(item) } }
         case .peso:
             StepPesoView(pesoKg: draft.pesoKg) { valor in viewModel.mudar { $0.pesoKg = valor } }
+        case .dor:
+            StepDorView(dor: draft.dor) { valor in viewModel.mudar { $0.dor = valor } }
         }
     }
 

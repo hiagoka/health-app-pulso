@@ -99,7 +99,9 @@ comuns. São dados de atletas, mas servem para montar a pergunta sobre lesão no
 1. **Dar regras à IA que cria o plano, e conferir a resposta no código:** séries por músculo na
    semana conforme objetivo e nível, todo plano com costas e parte de trás da coxa, e tempo sempre
    com "s". Se não cumprir, pedir de novo, como já é feito no ajuste.
-2. **Perguntar sobre dor ou lesão antes do primeiro plano.**
+2. **Perguntar sobre dor ou lesão antes do primeiro plano.** Feito em 29/12/2026: a IA lista os
+   movimentos que forçam o lugar, e o código tira do plano o que for deles. Falta um fisioterapeuta
+   conferir os exemplos por lugar que estão em `generate-plan/prompt.ts`.
 3. **Calibrar a carga na primeira semana.**
 4. **Voltar da pausa conforme o tempo parado** (ver o outro arquivo).
 5. **Passo menor nos botões de carga** quando ela for baixa.

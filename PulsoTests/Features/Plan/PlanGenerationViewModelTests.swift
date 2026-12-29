@@ -122,4 +122,19 @@ struct PlanGenerationViewModelTests {
         #expect(viewModel.estado == .sucesso(.exemplo))
         #expect(viewModel.falhaAoSalvarReserva == false)
     }
+
+    @Test func planoAnteriorComDorAvisaMesmoSeguindoAsOutrasRespostas() async {
+        let plano = Plano.exemplo
+        let repository = MockPlanRepository(stored: plano)
+        repository.planoAnterior = true
+        let viewModel = PlanGenerationViewModel(
+            onboarding: OnboardingData(
+                objetivo: plano.objetivo, nivel: plano.nivel, diasDisponiveis: plano.treinos.count,
+                equipamento: [.halteres], dor: "Dor no ombro"
+            ),
+            repository: repository
+        )
+        await viewModel.gerar()
+        #expect(viewModel.estado == .anterior(plano))
+    }
 }

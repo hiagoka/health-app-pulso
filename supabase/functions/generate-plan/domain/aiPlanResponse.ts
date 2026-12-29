@@ -52,6 +52,10 @@ export const AiPlanResponseSchema = z.object({
     .int('daysPerWeek deve ser inteiro')
     .min(1, 'daysPerWeek mínimo é 1')
     .max(7, 'daysPerWeek máximo é 7'),
+  /** Movimentos que forçam o lugar com dor, ver `pain.ts`. Não seguem para o app. */
+  avoid: z.array(z.string().trim().min(3)).optional(),
+  /** Músculos sem exercício que poupe o lugar com dor. */
+  skippedMuscles: z.array(MusculoSchema).optional(),
   days: z.array(AiPlanDaySchema).min(1, 'o plano precisa de ao menos 1 dia'),
 });
 export type AiPlanResponse = z.infer<typeof AiPlanResponseSchema>;

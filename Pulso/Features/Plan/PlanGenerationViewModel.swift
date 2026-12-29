@@ -28,6 +28,9 @@ final class PlanGenerationViewModel {
         self.repository = repository
     }
 
+    /// O plano reserva não considera a dor, e o anterior pode não considerar.
+    var temDor: Bool { onboarding.dor != nil }
+
     func gerar() async {
         falhaAoSalvarReserva = false
         estado = .carregando
@@ -35,7 +38,7 @@ final class PlanGenerationViewModel {
             let resultado = try await repository.generate(from: onboarding)
             if resultado.reserva {
                 estado = .reserva(resultado.plano)
-            } else if resultado.anterior, !resultado.plano.segue(onboarding) {
+            } else if resultado.anterior, temDor || !resultado.plano.segue(onboarding) {
                 estado = .anterior(resultado.plano)
             } else {
                 estado = .sucesso(resultado.plano)

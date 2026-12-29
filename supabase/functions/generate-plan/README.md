@@ -52,6 +52,7 @@ partir dos eventos de assinatura da RevenueCat.
 | `fallbackPlan.ts`                    | Plano fixo devolvido quando os retries se esgotam.                                                                                                    |
 | `logger.ts`                          | Log estruturado, uma linha JSON por invocação.                                                                                                        |
 | `domain/planQuality.ts`              | As regras que o plano precisa cumprir.                                                                                                                |
+| `domain/pain.ts`                     | Tira do plano o que força o lugar com dor.                                                                                                            |
 | `domain/`                            | Schemas Zod do contrato (onboarding, plano, resposta da IA) e a função `parseAiPlan`.                                                                 |
 | `entitlementGateway.ts`              | `EntitlementGateway` real, sobre a tabela `entitlements` via service role.                                                                            |
 | `entitlementGateway.fake.ts`         | `FakeEntitlementGateway` em memória, usado só nos testes.                                                                                             |
@@ -84,6 +85,12 @@ usou a geração grátis e não há plano guardado para devolver.
 
 `pesoKg` (30 a 250) é opcional e só serve de referência para as cargas iniciais. Ele vai para o
 provedor de IA dentro do pedido, sem nada que identifique a pessoa, e não é gravado no Postgres.
+
+`dor` (até 300 caracteres) é opcional: a dor ou lesão, nas palavras da pessoa. É dado de saúde. Vai
+para o provedor de IA sem nada que identifique a pessoa, não é gravado no Postgres e não aparece no
+log. A IA lista em `avoid` os movimentos que forçam o lugar, e `domain/pain.ts` confere: um plano
+com algum deles é pedido de novo e, se a IA insistir, o exercício é retirado. O plano reserva
+**não** considera a dor.
 
 ## Regras do plano
 

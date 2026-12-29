@@ -67,8 +67,9 @@ struct LevelBars: View {
     }
 }
 
-/// O que a pessoa tem para treinar, pelo nome, numa linha que abre a escolha.
-struct ProfileEquipmentRow: View {
+/// Resposta em texto, numa linha inteira que abre a tela dela.
+struct ProfileRow: View {
+    let rotulo: LocalizedStringKey
     let texto: String
     let action: () -> Void
 
@@ -76,7 +77,7 @@ struct ProfileEquipmentRow: View {
         Button(action: action) {
             HStack(spacing: Theme.Spacing.md) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Equipamento")
+                    Text(rotulo)
                         .font(Theme.Typography.subheadline)
                         .foregroundStyle(Theme.Colors.textMuted)
                     Text(texto)
@@ -100,7 +101,8 @@ struct ProfileEquipmentRow: View {
 #Preview {
     VStack(spacing: Theme.Spacing.sm) {
         ProfileTile(rotulo: "Nível", valor: "Intermediário", action: {}) { LevelBars(nivel: .intermediario) }
-        ProfileEquipmentRow(texto: "Halteres, Kettlebell", action: {})
+        ProfileRow(rotulo: "Equipamento", texto: "Halteres, Kettlebell", action: {})
+        ProfileRow(rotulo: "Dor ou lesão", texto: "Dor no ombro direito", action: {})
     }
     .fixedSize(horizontal: false, vertical: true)
     .padding(Theme.Spacing.lg)

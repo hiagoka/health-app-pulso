@@ -5,6 +5,8 @@ import SwiftUI
 struct NewPlanProposalView: View {
     let novo: Plano
     let temPausados: Bool
+    /// A pessoa contou uma dor ou lesão no perfil.
+    var temDor = false
     let erro: String?
     let onUsar: () -> Void
     let onRecusar: () -> Void
@@ -22,7 +24,7 @@ struct NewPlanProposalView: View {
                             .font(Theme.Typography.subtitle)
                             .foregroundStyle(Theme.Colors.textMuted)
                     }
-                    if temPausados { avisoDeDor }
+                    if let avisoDeDor { aviso(avisoDeDor) }
                     ForEach(novo.treinos.sorted { $0.diaIndex < $1.diaIndex }) { treino in
                         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
                             Text(treino.foco)
@@ -56,8 +58,17 @@ struct NewPlanProposalView: View {
         .padding(Theme.Spacing.lg)
     }
 
-    private var avisoDeDor: some View {
-        Text("Você tem exercícios em pausa por dor. A IA não sabe disso ao montar um plano: confira se este não força o mesmo lugar.")
+    private var avisoDeDor: String? {
+        if temDor {
+            return String(localized: "A IA evitou o que força o lugar que você contou, mas pode errar. Confira antes de usar.")
+        }
+        return temPausados
+            ? String(localized: "Você tem exercícios em pausa por dor. Se ela continua, conte em Dor ou lesão no perfil antes de usar este plano.")
+            : nil
+    }
+
+    private func aviso(_ texto: String) -> some View {
+        Text(texto)
             .font(Theme.Typography.subheadline)
             .foregroundStyle(Theme.Colors.energy)
             .frame(maxWidth: .infinity, alignment: .leading)

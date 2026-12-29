@@ -14,6 +14,8 @@ export interface InvocationLogEntry {
   savedPlanReturned?: boolean;
   /** O que o plano entregue ainda descumpre das regras de `planQuality.ts`. */
   planProblems?: string[];
+  /** Quantos exercícios saíram do plano entregue por forçarem o lugar com dor. */
+  painfulRemoved?: number;
   /** Motivo do erro: payload de onboarding inválido, por ex., ou, com `success: true`, a falha ao guardar o plano grátis. Nunca inclui a resposta da IA nem a API key. */
   errorReason?: string;
 }

@@ -67,11 +67,13 @@ export function needsTwoDays(onboarding: OnboardingData): boolean {
 
 /**
  * O que o plano descumpre, em frases que voltam para a IA na próxima tentativa.
- * Sem o músculo dos exercícios não há o que contar, e a lista sai vazia.
+ * Sem o músculo dos exercícios não há o que contar, e a lista sai vazia. Os de
+ * `skipped` ficam sem mínimo, porque a dor da pessoa não deixa treinar.
  */
 export function findPlanProblems(
   days: AiPlanResponse['days'],
   onboarding: OnboardingData,
+  skipped: Musculo[] = [],
 ): string[] {
   const problems: string[] = [];
 
@@ -91,6 +93,8 @@ export function findPlanProblems(
     const label = MUSCLE_LABELS[muscle];
     const direct = exercises.filter((exercise) => exercise.muscle === muscle);
     const sets = direct.reduce((total, exercise) => total + exercise.sets, 0);
+    const isSkipped = skipped.includes(muscle);
+    if (isSkipped && sets <= max) continue;
     if (sets === 0) {
       problems.push(`O plano não tem nenhum exercício de ${label}.`);
     } else if (sets < min) {

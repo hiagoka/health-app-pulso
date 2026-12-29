@@ -2,6 +2,7 @@ import { UNAUTHENTICATED_ERROR } from '../_shared/auth.ts';
 import { OnboardingSchema } from './domain/onboarding.ts';
 import { parseWithResult } from './domain/result.ts';
 import { AiPlanResponseSchema, parseAiPlan } from './domain/aiPlanResponse.ts';
+import { findPainProblems, skippedMuscles, withoutPainful } from './domain/pain.ts';
 import { findPlanProblems } from './domain/planQuality.ts';
 import { buildPrompt, buildRetryPrompt } from './prompt.ts';
 import { buildFallbackPlan } from './fallbackPlan.ts';
@@ -179,6 +180,8 @@ export async function handleGeneratePlan(
 
   let plan: TrainingPlan | undefined;
   let problems: string[] = [];
+  /** Os primeiros de `problems`. */
+  let painProblems = 0;
   let attemptsUsed = 0;
 
   for (let attempt = 0; attempt < totalAttempts; attempt += 1) {
@@ -191,15 +194,22 @@ export async function handleGeneratePlan(
       // O schema aceita de 1 a 7 dias, então um plano com menos (ou mais) dias
       // do que o usuário pediu só é barrado aqui.
       if (parsed.success && parsed.data.days.length === onboardingResult.data.diasDisponiveis) {
-        const found = findPlanProblems(
-          AiPlanResponseSchema.parse(raw).days,
-          onboardingResult.data,
-        );
+        const onboarding = onboardingResult.data;
+        const answer = AiPlanResponseSchema.parse(raw);
+        const painful = findPainProblems(answer, onboarding);
+        const found = [
+          ...painful,
+          ...findPlanProblems(answer.days, onboarding, skippedMuscles(answer, onboarding)),
+        ];
+        // O que força o lugar com dor sai de qualquer jeito, mesmo que a IA
+        // insista até a última tentativa.
+        const safe = painful.length > 0 ? withoutPainful(parsed.data, answer.avoid) : parsed.data;
         // Um plano imperfeito ainda é melhor que o reserva: fica o de menos
         // problemas.
-        if (!plan || found.length < problems.length) {
-          plan = parsed.data;
+        if (safe && (!plan || found.length < problems.length)) {
+          plan = safe;
           problems = found;
+          painProblems = painful.length;
         }
         if (problems.length === 0) break;
       }
@@ -238,7 +248,9 @@ export async function handleGeneratePlan(
     retries,
     fallbackUsed,
     success: true,
-    ...(problems.length > 0 && { planProblems: problems }),
+    // A dor é dado de saúde: vai só a quantidade.
+    ...(problems.length > painProblems && { planProblems: problems.slice(painProblems) }),
+    ...(painProblems > 0 && { painfulRemoved: painProblems }),
     ...(saveError !== undefined && {
       errorReason: `falha ao guardar o plano grátis: ${saveError}`,
     }),

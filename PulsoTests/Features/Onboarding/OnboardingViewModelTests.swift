@@ -119,6 +119,9 @@ struct OnboardingViewModelTests {
         #expect(viewModel.currentStep == .peso)
         #expect(viewModel.canContinue) // opcional
         viewModel.advance()
+        #expect(viewModel.currentStep == .dor)
+        #expect(viewModel.canContinue) // opcional
+        viewModel.advance()
         #expect(viewModel.path == [.confirmation])
     }
 

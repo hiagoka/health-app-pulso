@@ -5,4 +5,6 @@ struct OnboardingData: Codable, Equatable {
     var equipamento: [Equipamento] // mínimo 1
     /// Opcional: ajuda a IA a escolher as cargas do começo.
     var pesoKg: Double?
+    /// Dor ou lesão, nas palavras da pessoa. `nil` quando ela não tem.
+    var dor: String?
 }

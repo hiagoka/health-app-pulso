@@ -65,15 +65,7 @@ export function reportsPain(reading: FeedbackReading): boolean {
   return reading.pain || reading.exercises.some((e) => e.feeling === 'dor');
 }
 
-/** Para comparar nomes sem ligar para maiúsculas e acentos. */
-export function normalizeName(name: string): string {
-  return name.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-}
-
-/** Se o exercício é um dos movimentos que o usuário não quer. */
-export function isAvoided(name: string, avoid: string[] = []): boolean {
-  return avoid.some((movement) => normalizeName(name).includes(normalizeName(movement)));
-}
+export { isAvoided, normalizeName } from '../../generate-plan/domain/exerciseName.ts';
 
 /**
  * Rede de segurança para quando a IA não percebe um relato de dor. Um falso

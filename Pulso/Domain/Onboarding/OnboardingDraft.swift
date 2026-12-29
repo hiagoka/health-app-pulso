@@ -1,16 +1,20 @@
+import Foundation
+
 /// Respostas parciais do onboarding. Cada campo é opcional até o usuário
 /// responder a etapa. A validação é pura: não toca em UI nem em persistência.
 struct OnboardingDraft: Equatable {
     static let diasPermitidos = 1...7
     /// Os mesmos limites do `generate-plan`.
     static let pesoPermitido = 30.0...250.0
+    static let limiteDor = 300
 
     var objetivo: Objetivo?
     var nivel: Nivel?
     var diasDisponiveis: Int?
     var equipamento: [Equipamento] = []
-    /// A única resposta opcional.
+    /// Opcionais: vazias também valem.
     var pesoKg: Double?
+    var dor: String?
 
     /// Devolve o erro da etapa, ou `nil` se a resposta dela for válida.
     func validate(_ step: OnboardingStep) -> OnboardingValidationError? {
@@ -25,6 +29,8 @@ struct OnboardingDraft: Equatable {
             equipamento.isEmpty ? .equipamentoVazio : nil
         case .peso:
             pesoKg.map(Self.pesoPermitido.contains) == false ? .pesoForaDoLimite : nil
+        case .dor:
+            nil
         }
     }
 
@@ -39,7 +45,8 @@ struct OnboardingDraft: Equatable {
             nivel: nivel,
             diasDisponiveis: diasDisponiveis,
             equipamento: equipamento,
-            pesoKg: pesoKg
+            pesoKg: pesoKg,
+            dor: dor
         )
     }
 
@@ -56,8 +63,14 @@ extension OnboardingDraft {
     init(_ data: OnboardingData) {
         self.init(
             objetivo: data.objetivo, nivel: data.nivel, diasDisponiveis: data.diasDisponiveis,
-            equipamento: data.equipamento, pesoKg: data.pesoKg
+            equipamento: data.equipamento, pesoKg: data.pesoKg, dor: data.dor
         )
+    }
+
+    /// Sem espaços sobrando; só espaços é o mesmo que não ter dor.
+    static func limparDor(_ texto: String) -> String? {
+        let limpo = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+        return limpo.isEmpty ? nil : limpo
     }
 
     /// Marca ou desmarca um equipamento.
