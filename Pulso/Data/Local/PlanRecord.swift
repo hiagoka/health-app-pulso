@@ -14,6 +14,7 @@ final class PlanRecord {
     var nivel: Nivel
     var diasPorSemana: Int
     var treinos: [Treino]
+    var comecouEm: Date?
 
     init(from plano: Plano) {
         versao = plano.versao
@@ -23,6 +24,7 @@ final class PlanRecord {
         nivel = plano.nivel
         diasPorSemana = plano.diasPorSemana
         treinos = plano.treinos
+        comecouEm = plano.comecouEm
     }
 
     func update(from plano: Plano) {
@@ -33,12 +35,13 @@ final class PlanRecord {
         nivel = plano.nivel
         diasPorSemana = plano.diasPorSemana
         treinos = plano.treinos
+        comecouEm = plano.comecouEm
     }
 
     func toDomain() -> Plano {
         Plano(
             versao: versao, status: status, geradoEm: geradoEm, objetivo: objetivo,
-            nivel: nivel, diasPorSemana: diasPorSemana, treinos: treinos
+            nivel: nivel, diasPorSemana: diasPorSemana, treinos: treinos, comecouEm: comecouEm
         )
     }
 }

@@ -9,6 +9,9 @@ final class MockPlanRepository: PlanRepository {
     var planoReserva: Plano?
     /// Faz `generate` dizer que o plano é o da geração grátis já usada.
     var planoAnterior = false
+    /// O que `proporNovo` devolve; `nil` lança `PlanoErro.desconhecido`.
+    var planoNovo: Plano?
+    private(set) var ultimoPedidoDeNovo: OnboardingData?
     var usarReservaError: (any Error)?
     var adjustError: (any Error)?
     var aplicarAjusteError: (any Error)?
@@ -39,6 +42,13 @@ final class MockPlanRepository: PlanRepository {
     func usarReserva(_ plano: Plano) async throws {
         if let usarReservaError { throw usarReservaError }
         stored = plano
+    }
+
+    func proporNovo(para onboarding: OnboardingData, noLugarDe atual: Plano) async throws -> Plano {
+        ultimoPedidoDeNovo = onboarding
+        if let generateResult { throw generateResult }
+        guard let planoNovo else { throw PlanoErro.desconhecido }
+        return planoNovo
     }
 
     func adjust(_ plano: Plano, resumo: ResumoSemana, feedback: String?) async throws -> AjustePlanoResultado {

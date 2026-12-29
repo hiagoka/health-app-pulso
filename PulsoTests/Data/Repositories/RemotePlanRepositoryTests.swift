@@ -54,6 +54,30 @@ struct RemotePlanRepositoryTests {
         #expect(try await repository.load() == plano)
     }
 
+    @Test func proporNovoNaoSalvaERecusaPlanoQueNaoSegueAsRespostas() async throws {
+        let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
+        let remote = MockGeneratePlanRemoteDataSource()
+        let repository = RemotePlanRepository(
+            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), substituteRemote: MockSubstituteExerciseRemoteDataSource(), modelContainer: try makeContainer()
+        )
+        try await repository.aplicarAjuste(.exemplo)
+
+        remote.result = .success(makeResponse())
+        let novo = try await repository.proporNovo(para: onboarding, noLugarDe: .exemplo)
+        #expect(novo.treinos.first?.exercicios.first?.nome == "Agachamento")
+        #expect(novo.comecouEm != nil)
+        for resposta in [makeResponse(fallbackUsed: true), makeResponse(savedPlanReturned: true)] {
+            remote.result = .success(resposta)
+            await #expect(throws: PlanoErro.self) {
+                try await repository.proporNovo(para: onboarding, noLugarDe: .exemplo)
+            }
+        }
+        #expect(try await repository.load() == .exemplo)
+
+        try await repository.aplicarAjuste(novo)
+        #expect(try await repository.load() == novo)
+    }
+
     @Test func planoAnteriorEIdentificadoESalvo() async throws {
         let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
         // `nil`: servidor que ainda não manda o campo.

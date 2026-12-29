@@ -27,8 +27,9 @@ extension Exercicio {
 
     /// `true` para exercícios isométricos, com alvo em tempo (ex.: prancha,
     /// `repsAlvo` "30-45s") em vez de repetições. A IA e o plano de fallback
-    /// usam essa convenção: um sufixo "s" em `repsAlvo` é tempo, não reps.
+    /// usam essa convenção: um "s" logo depois do número é tempo, não reps
+    /// ("20-30s por lado" também vale).
     var alvoEmSegundos: Bool {
-        repsAlvo.trimmingCharacters(in: .whitespaces).hasSuffix("s")
+        repsAlvo.range(of: #"\d\s*s\b"#, options: .regularExpression) != nil
     }
 }

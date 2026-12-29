@@ -42,6 +42,16 @@ struct SemanaTreinosTests {
         #expect(resultado.proximoDia == 1)
     }
 
+    @Test func treinoFeitoAntesDoPlanoNovoNaoConta() {
+        var plano = Plano.exemplo
+        plano.comecouEm = agora.addingTimeInterval(-86_400 * 1.5)
+        let resultado = SemanaTreinos(
+            plano: plano, sessoes: [sessao(dia: 1, diasAtras: 2), sessao(dia: 2, diasAtras: 1)],
+            agora: agora, calendar: calendar
+        )
+        #expect(resultado.diasConcluidos == [2])
+    }
+
     @Test func treinoEmAndamentoTemPrioridade() {
         let resultado = semana([sessao(dia: 3, diasAtras: 0, concluida: false)])
         #expect(resultado.diaEmAndamento == 3)
