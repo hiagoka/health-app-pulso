@@ -50,7 +50,7 @@ Requisição, `POST` com o JWT do usuário em `Authorization`:
   chamada.
 
 Resposta 200:
-`{ "plan": TrainingPlan, "meta": { "fallbackUsed": bool, "painReported": bool, "retries": number, "latencyMs": number } }`.
+`{ "plan": TrainingPlan, "meta": { "fallbackUsed": bool, "painReported": bool, "painAreaMissing": bool, "retries": number, "latencyMs": number } }`.
 O header `x-adjust-plan-fallback` espelha `meta.fallbackUsed`. 400 para header ausente ou payload
 inválido, 403 para quem não é premium.
 
@@ -83,6 +83,9 @@ Um exercício pausado (`paused: true`) continua no plano, sem mudar de carga, e 
 dos treinos. Nenhum ajuste o altera: quem decide a volta é o usuário, no app. `meta.painReported`
 diz que houve relato de dor mesmo quando nenhum exercício foi pausado, para o app não responder que
 está tudo bem.
+
+Se ele não disse onde dói nem em qual exercício, o plano volta sem mudanças com
+`meta.painAreaMissing: true`, e o app pergunta a região.
 
 A troca de exercício só acontece quando o usuário pede, e nunca quando há relato de dor: a variação
 costuma forçar a mesma região. O exercício novo entra 10% mais leve. Quando o usuário rejeita um

@@ -264,6 +264,34 @@ Deno.test('handleAdjustPlan — não troca um movimento rejeitado por outro igua
   }
 });
 
+Deno.test('handleAdjustPlan — dor sem lugar não muda o plano e pede a região', async () => {
+  const todos = currentPlan.days.flatMap((d) =>
+    d.exercises.map((e) => ({ dayIndex: d.dayIndex, order: e.order, feeling: 'dor' }))
+  );
+  const casos = [
+    { painArea: null, exercises: [], falta: true },
+    { painArea: null, exercises: todos, falta: true },
+    // Disse em qual exercício dói: dá para pausar.
+    { painArea: null, exercises: todos.slice(0, 1), falta: false },
+    { painArea: 'ombro', exercises: todos.slice(0, 1), falta: false },
+    // Nada no plano força a região: não adianta perguntar de novo.
+    { painArea: 'dedo do pé', exercises: [], falta: false },
+  ];
+  for (const { falta, ...caso } of casos) {
+    const ai = new FakeAiClient([{ overall: 'normal', pain: true, ...caso }]);
+    const result = await handleAdjustPlan(
+      requestBody({ feedback: 'Estou com dor' }),
+      userId,
+      deps(ai),
+    );
+    assertEquals(result.status, 200);
+    if (result.status !== 200) return;
+    assertEquals(result.body.meta.painAreaMissing, falta, JSON.stringify(caso));
+    assertEquals(result.body.meta.painReported, true);
+    if (falta) assertEquals(result.body.plan, currentPlan);
+  }
+});
+
 Deno.test('handleAdjustPlan — sem conseguir ler o comentário, ainda avisa da dor', async () => {
   const ai = new FakeAiClient([new Error('timeout')]);
   const result = await handleAdjustPlan(

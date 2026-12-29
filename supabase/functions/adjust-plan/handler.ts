@@ -41,6 +41,8 @@ export interface AdjustPlanResponseBody {
     fallbackUsed: boolean;
     /** O usuário falou de dor, mesmo que nenhum exercício tenha sido pausado. */
     painReported: boolean;
+    /** Há dor, mas não se sabe onde: o plano volta sem mudanças e o app pergunta. */
+    painAreaMissing: boolean;
     retries: number;
     latencyMs: number;
   };
@@ -134,7 +136,9 @@ export async function handleAdjustPlan(
   const painReported = (feedback !== null && mentionsPain(feedback)) ||
     (reading !== null && reportsPain(reading));
 
-  const plan: TrainingPlan = fallbackUsed ? current : {
+  const painAreaMissing = reading !== null && lacksPainArea(reading, current);
+
+  const plan: TrainingPlan = fallbackUsed || painAreaMissing ? current : {
     ...current,
     version: current.version + 1,
     status: 'active',
@@ -152,7 +156,10 @@ export async function handleAdjustPlan(
     success: true,
   });
 
-  return { status: 200, body: { plan, meta: { fallbackUsed, painReported, retries, latencyMs } } };
+  return {
+    status: 200,
+    body: { plan, meta: { fallbackUsed, painReported, painAreaMissing, retries, latencyMs } },
+  };
 }
 
 /** Um exercício que não está no plano indica que a IA se perdeu. */
@@ -162,6 +169,22 @@ function pointsToPlan(reading: FeedbackReading, plan: TrainingPlan): boolean {
       day.dayIndex === noted.dayIndex && day.exercises.some((e) => e.order === noted.order)
     )
   );
+}
+
+/**
+ * "Estou com dor", sem a parte do corpo nem o exercício. Sem saber onde, a IA
+ * não aponta nada ou aponta o plano inteiro.
+ */
+function lacksPainArea(reading: FeedbackReading, plan: TrainingPlan): boolean {
+  if (!reportsPain(reading) || reading.painArea) return false;
+  const active = plan.days.flatMap((day) =>
+    day.exercises.filter((e) => !e.paused).map((e) => `${day.dayIndex}-${e.order}`)
+  );
+  const hurting = new Set(
+    reading.exercises.filter((e) => e.feeling === 'dor').map((e) => `${e.dayIndex}-${e.order}`),
+  );
+  const count = active.filter((key) => hurting.has(key)).length;
+  return count === 0 || (count === active.length && count > 1);
 }
 
 /**
