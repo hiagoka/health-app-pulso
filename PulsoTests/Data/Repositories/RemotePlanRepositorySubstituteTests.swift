@@ -7,7 +7,7 @@ import Testing
 struct RemotePlanRepositorySubstituteTests {
     private func makeContainer(comPlano: Bool = true) throws -> ModelContainer {
         let container = try ModelContainer(
-            for: PlanRecord.self,
+            for: PlanRecord.self, WorkoutSessionRecord.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         if comPlano { container.mainContext.insert(PlanRecord(from: .exemplo)) }

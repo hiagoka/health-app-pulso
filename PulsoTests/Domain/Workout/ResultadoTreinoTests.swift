@@ -78,4 +78,11 @@ struct ResultadoTreinoTests {
         atual.concluidaEm = atual.iniciadaEm.addingTimeInterval(10)
         #expect(resultado(atual).minutos == 1)
     }
+
+    @Test func exercicioQueVoltouAoPlanoComparaComAMarcaAntiga() {
+        var antiga = sessao("antes", diasAtras: 30, [("id-velho", 50, 8)])
+        antiga.nomes = ["id-velho": "supino"]
+        #expect(resultado(sessao("hoje", [("a", 45, 8)]), [antiga]).recordes.isEmpty)
+        #expect(resultado(sessao("hoje", [("a", 55, 8)]), [antiga]).recordes == ["a"])
+    }
 }

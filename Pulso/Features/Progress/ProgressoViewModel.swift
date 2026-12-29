@@ -46,7 +46,7 @@ final class ProgressoViewModel {
                 return
             }
             if let atual = exercicioSelecionado, resumo.evolucao[atual] != nil {} else {
-                exercicioSelecionado = resumo.exercicios.first
+                exercicioSelecionado = resumo.exercicios.first ?? resumo.exerciciosAntigos.first
             }
             estado = .pronto(resumo)
         } catch let erro as LocalizedError {

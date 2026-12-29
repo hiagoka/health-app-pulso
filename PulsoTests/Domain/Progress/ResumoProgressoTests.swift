@@ -127,4 +127,24 @@ struct ResumoProgressoTests {
         #expect(r.recentes.first?.id == "s14")
         #expect(r.totalTreinos == 14)
     }
+
+    @Test func exercicioQueSaiuDoPlanoContinuaNosRecordesPeloNomeGuardado() {
+        var antiga = sessao("a", dia: 1, fim: data(7), [registro(1, ex: "antigo", carga: 80, reps: 5, em: data(7))])
+        antiga.nomes = ["antigo": "Barra fixa"]
+        antiga.foco = "Pernas e glúteos"
+        let r = resumo([antiga, sessao("b", fim: data(14), [registro(1, carga: 40, reps: 10, em: data(14))])])
+        #expect(r.recordes.map(\.exercicio) == ["Barra fixa", "Supino reto"])
+        #expect(r.exercicios == ["Supino reto"])
+        #expect(r.exerciciosAntigos == ["Barra fixa"])
+        // O dia 1 do plano atual é outro treino.
+        #expect(r.recentes.last?.foco == "Pernas e glúteos")
+    }
+
+    @Test func exercicioQueVoltouComOutroIdFicaNaMesmaEvolucao() {
+        var antiga = sessao("a", fim: data(7), [registro(1, ex: "antigo", carga: 35, reps: 10, em: data(7))])
+        antiga.nomes = ["antigo": "supino Reto "]
+        let r = resumo([antiga, sessao("b", fim: data(14), [registro(1, carga: 40, reps: 10, em: data(14))])])
+        #expect(r.evolucao["Supino reto"]?.map(\.cargaMaximaKg) == [35, 40])
+        #expect(r.exerciciosAntigos.isEmpty)
+    }
 }

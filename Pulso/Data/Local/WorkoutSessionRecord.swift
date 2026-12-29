@@ -13,6 +13,8 @@ final class WorkoutSessionRecord {
     var iniciadaEm: Date
     var concluidaEm: Date?
     var registros: [RegistroSerie]
+    var foco: String?
+    var nomes: [String: String]?
 
     init(from sessao: SessaoTreino) {
         id = sessao.id
@@ -20,6 +22,8 @@ final class WorkoutSessionRecord {
         iniciadaEm = sessao.iniciadaEm
         concluidaEm = sessao.concluidaEm
         registros = sessao.registros
+        foco = sessao.foco
+        nomes = sessao.nomes
     }
 
     func update(from sessao: SessaoTreino) {
@@ -27,12 +31,14 @@ final class WorkoutSessionRecord {
         iniciadaEm = sessao.iniciadaEm
         concluidaEm = sessao.concluidaEm
         registros = sessao.registros
+        foco = sessao.foco
+        nomes = sessao.nomes
     }
 
     func toDomain() -> SessaoTreino {
         SessaoTreino(
             id: id, diaIndex: diaIndex, iniciadaEm: iniciadaEm,
-            concluidaEm: concluidaEm, registros: registros
+            concluidaEm: concluidaEm, registros: registros, foco: foco, nomes: nomes
         )
     }
 }
