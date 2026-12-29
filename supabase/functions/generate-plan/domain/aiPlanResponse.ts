@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { NivelSchema, ObjetivoSchema } from './onboarding.ts';
 import { TrainingPlanSchema } from './plan.ts';
+import { MusculoSchema, normalizeReps } from './planQuality.ts';
 import { parseWithResult } from './result.ts';
 
 import type { Result } from './result.ts';
@@ -30,6 +31,8 @@ const AiExerciseSchema = z.object({
   loadKg: z.number().min(0, 'loadKg não pode ser negativo'),
   restSeconds: z.number().min(0).nullable().optional(),
   notes: z.string().nullable().optional(),
+  /** Só para conferir o plano (`planQuality.ts`): não segue para o app. */
+  muscle: MusculoSchema.optional(),
 });
 
 const AiPlanDaySchema = z.object({
@@ -72,7 +75,7 @@ function normalize(data: AiPlanResponse): TrainingPlan {
           order: exercise.order,
           name: exercise.name,
           sets: exercise.sets,
-          reps: exercise.reps,
+          reps: normalizeReps(exercise.name, exercise.reps),
           loadKg: exercise.loadKg,
           restSeconds: exercise.restSeconds ?? null,
           notes: exercise.notes ?? null,

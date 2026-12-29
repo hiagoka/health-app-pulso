@@ -8,6 +8,10 @@ Feito em 29/12/2026. As regras de ajuste de carga, de dor e de troca têm um arq
 > Isto não substitui a revisão de um profissional de educação física, que ainda não aconteceu, e não
 > vale para quem tem doença, lesão ou está grávida.
 
+> **Depois deste estudo**, os itens 1 e 5 das conclusões começaram a ser corrigidos: a IA agora recebe
+> as regras, o código confere o plano (`generate-plan/domain/planQuality.ts`) e o peso da pessoa, se
+> informado, ajuda na carga inicial. O texto abaixo descreve como era antes.
+
 ## Conclusões
 
 1. **Ao criar o plano, o Pulso não dá nenhum número à IA.** O pedido só diz "realistas para o

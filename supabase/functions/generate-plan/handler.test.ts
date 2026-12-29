@@ -350,3 +350,87 @@ Deno.test('handleGeneratePlan — falha ao ler o plano guardado responde 403 sem
   assertEquals(result.status, 403);
   assertEquals(aiClient.callCount, 0);
 });
+
+/** Plano de 1 dia com `muscles` como músculo principal de cada exercício. */
+function rawPlanWith(muscles: string[]) {
+  return {
+    goal: 'ganho_massa',
+    level: 'intermediario',
+    daysPerWeek: 1,
+    days: [{
+      dayIndex: 1,
+      focus: 'Corpo inteiro',
+      exercises: muscles.map((muscle, index) => ({
+        order: index + 1,
+        name: `Exercício ${muscle}`,
+        muscle,
+        sets: 3,
+        reps: '10',
+        loadKg: 10,
+      })),
+    }],
+  };
+}
+const oneDayPayload = { ...validOnboardingPayload, diasDisponiveis: 1 };
+const goodPlan = rawPlanWith(['peito', 'costas', 'quadriceps', 'posterior']);
+const noBackPlan = rawPlanWith(['peito', 'quadriceps', 'posterior']);
+const chestOnlyPlan = rawPlanWith(['peito', 'triceps']);
+
+Deno.test('handleGeneratePlan — plano sem costas volta para a IA com a explicação', async () => {
+  const aiClient = new FakeAiClient([noBackPlan, goodPlan]);
+  const result = await handleGeneratePlan(oneDayPayload, userId, {
+    aiClient,
+    entitlement: new FakeEntitlementGateway(),
+    clock: fakeClock(),
+  });
+
+  assertEquals(result.status, 200);
+  if (result.status !== 200) return;
+  assertEquals(result.body.meta.retries, 1);
+  assertEquals(result.body.plan.days[0]?.exercises.length, 4);
+  assert(aiClient.lastPrompt?.includes('O plano não tem nenhum exercício de costas.'));
+  // O músculo serve só para a conferência.
+  assert(!('muscle' in result.body.plan.days[0]!.exercises[0]!));
+});
+
+Deno.test('handleGeneratePlan — sem plano perfeito, entrega o de menos problemas e não o reserva', async () => {
+  const aiClient = new FakeAiClient([chestOnlyPlan, noBackPlan, chestOnlyPlan]);
+  const result = await handleGeneratePlan(oneDayPayload, userId, {
+    aiClient,
+    entitlement: new FakeEntitlementGateway(),
+    clock: fakeClock(),
+  });
+
+  assertEquals(result.status, 200);
+  if (result.status !== 200) return;
+  assertEquals(result.body.meta.fallbackUsed, false);
+  assertEquals(aiClient.callCount, 3);
+  assertEquals(result.body.plan.days[0]?.exercises.length, 3);
+});
+
+Deno.test('handleGeneratePlan — demorando, não insiste em melhorar um plano utilizável', async () => {
+  const aiClient = new FakeAiClient([noBackPlan, goodPlan]);
+  let t = 0;
+  const result = await handleGeneratePlan(oneDayPayload, userId, {
+    aiClient,
+    entitlement: new FakeEntitlementGateway(),
+    clock: () => (t += 26_000),
+  });
+
+  assertEquals(result.status, 200);
+  assertEquals(aiClient.callCount, 1);
+});
+
+Deno.test('handleGeneratePlan — o peso é opcional, vai no pedido e tem limites', async () => {
+  const aiClient = new FakeAiClient([goodPlan]);
+  const deps = { aiClient, entitlement: new FakeEntitlementGateway(), clock: fakeClock() };
+
+  await handleGeneratePlan({ ...oneDayPayload, pesoKg: 82.5 }, userId, deps);
+  assert(aiClient.lastPrompt?.includes('A pessoa pesa 82.5 kg'));
+
+  const invalid = await handleGeneratePlan({ ...oneDayPayload, pesoKg: 5 }, 'user-2', deps);
+  assertEquals(invalid.status, 400);
+
+  await handleGeneratePlan(oneDayPayload, 'user-3', deps);
+  assert(aiClient.lastPrompt?.includes('não informou o próprio peso'));
+});

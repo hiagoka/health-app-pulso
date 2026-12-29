@@ -1,8 +1,9 @@
 import { UNAUTHENTICATED_ERROR } from '../_shared/auth.ts';
 import { OnboardingSchema } from './domain/onboarding.ts';
 import { parseWithResult } from './domain/result.ts';
-import { parseAiPlan } from './domain/aiPlanResponse.ts';
-import { buildPrompt } from './prompt.ts';
+import { AiPlanResponseSchema, parseAiPlan } from './domain/aiPlanResponse.ts';
+import { findPlanProblems } from './domain/planQuality.ts';
+import { buildPrompt, buildRetryPrompt } from './prompt.ts';
 import { buildFallbackPlan } from './fallbackPlan.ts';
 import { logInvocation } from './logger.ts';
 
@@ -78,6 +79,12 @@ export type GeneratePlanResult =
 
 /** Cabeçalho espelhando `meta.fallbackUsed`, exposto via CORS em index.ts. */
 export const FALLBACK_HEADER = 'x-generate-plan-fallback';
+
+/**
+ * Com um plano utilizável na mão, só vale pedir outro melhor dentro deste
+ * tempo: o app desiste da resposta em 60 s.
+ */
+const IMPROVE_WITHIN_MS = 25_000;
 
 export async function handleGeneratePlan(
   rawBody: unknown,
@@ -171,23 +178,36 @@ export async function handleGeneratePlan(
   const prompt = buildPrompt(onboardingResult.data);
 
   let plan: TrainingPlan | undefined;
+  let problems: string[] = [];
   let attemptsUsed = 0;
 
   for (let attempt = 0; attempt < totalAttempts; attempt += 1) {
     attemptsUsed = attempt + 1;
     try {
-      const raw = await deps.aiClient.generatePlan(prompt);
+      const raw = await deps.aiClient.generatePlan(
+        problems.length > 0 ? buildRetryPrompt(prompt, problems) : prompt,
+      );
       const parsed = parseAiPlan(raw);
       // O schema aceita de 1 a 7 dias, então um plano com menos (ou mais) dias
       // do que o usuário pediu só é barrado aqui.
       if (parsed.success && parsed.data.days.length === onboardingResult.data.diasDisponiveis) {
-        plan = parsed.data;
-        break;
+        const found = findPlanProblems(
+          AiPlanResponseSchema.parse(raw).days,
+          onboardingResult.data,
+        );
+        // Um plano imperfeito ainda é melhor que o reserva: fica o de menos
+        // problemas.
+        if (!plan || found.length < problems.length) {
+          plan = parsed.data;
+          problems = found;
+        }
+        if (problems.length === 0) break;
       }
     } catch {
       // Erro de rede/HTTP/timeout da chamada de IA conta como tentativa
       // inválida, igual a uma resposta que falhou o schema — segue pro retry.
     }
+    if (plan && clock() - start > IMPROVE_WITHIN_MS) break;
   }
 
   const fallbackUsed = plan === undefined;
@@ -218,6 +238,7 @@ export async function handleGeneratePlan(
     retries,
     fallbackUsed,
     success: true,
+    ...(problems.length > 0 && { planProblems: problems }),
     ...(saveError !== undefined && {
       errorReason: `falha ao guardar o plano grátis: ${saveError}`,
     }),

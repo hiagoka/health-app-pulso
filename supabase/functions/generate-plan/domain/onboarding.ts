@@ -33,6 +33,8 @@ export const OnboardingSchema = z.object({
   nivel: NivelSchema,
   diasDisponiveis: DiasDisponiveisSchema,
   equipamento: z.array(EquipamentoSchema).min(1, 'Selecione ao menos um equipamento'),
+  /** Opcional: só ajuda a escolher as cargas do começo. */
+  pesoKg: z.number().min(30, 'Peso mínimo é 30 kg').max(250, 'Peso máximo é 250 kg').optional(),
 });
 export type OnboardingData = z.infer<typeof OnboardingSchema>;
 

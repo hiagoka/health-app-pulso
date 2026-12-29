@@ -1,3 +1,10 @@
+import {
+  MUSCLE_LABELS,
+  needsTwoDays,
+  REQUIRED_MUSCLES,
+  weeklySetRange,
+} from './domain/planQuality.ts';
+
 import type { OnboardingData } from './domain/onboarding.ts';
 
 export const OBJETIVO_LABELS: Record<OnboardingData['objetivo'], string> = {
@@ -23,16 +30,39 @@ export const EQUIPAMENTO_LABELS: Record<OnboardingData['equipamento'][number], s
   kettlebell: 'kettlebell',
 };
 
+/** Repetições e descanso por objetivo, ver `docs/estudo-do-treino.md`. */
+function buildEffortRule({ objetivo, nivel }: OnboardingData): string {
+  if (objetivo === 'forca') {
+    return nivel === 'iniciante'
+      ? 'Nos exercícios principais, 6 a 10 repetições e 90 a 120 segundos de descanso. Nos outros, 8 a 12 repetições e 60 a 90 segundos.'
+      : 'Nos exercícios principais, 3 a 6 repetições e 150 a 180 segundos de descanso. Nos outros, 6 a 12 repetições e 60 a 120 segundos.';
+  }
+  return objetivo === 'ganho_massa'
+    ? 'De 6 a 15 repetições, com 60 a 120 segundos de descanso.'
+    : 'De 8 a 15 repetições, com 45 a 90 segundos de descanso.';
+}
+
+function buildLoadRule({ pesoKg }: OnboardingData): string {
+  const reference = pesoKg === undefined
+    ? 'A pessoa não informou o próprio peso, então seja ainda mais cauteloso.'
+    : `A pessoa pesa ${pesoKg} kg: use isso, junto com o nível, como referência.`;
+  return `Carga inicial em kg (0 para peso corporal), leve o bastante para sobrarem 2 a 3 repetições no fim da série. ${reference} Na dúvida, escolha a menor: a pessoa sobe depois.`;
+}
+
 /**
  * Monta o prompt em texto a partir do payload de onboarding JÁ validado.
  *
  * A estrutura de saída não é descrita em prosa aqui: quem a garante é o
  * `input_schema` da tool forçada em `aiClient.ts` (derivado do próprio
  * `AiPlanResponseSchema`). O prompt só precisa comunicar a intenção de
- * treino — o "o quê" — nunca o formato.
+ * treino — o "o quê" — nunca o formato. As regras com número são conferidas
+ * depois por `findPlanProblems`.
  */
 export function buildPrompt(onboarding: OnboardingData): string {
   const equipamentoList = onboarding.equipamento.map((item) => EQUIPAMENTO_LABELS[item]).join(', ');
+
+  const { min, max } = weeklySetRange(onboarding);
+  const muscles = REQUIRED_MUSCLES.map((muscle) => MUSCLE_LABELS[muscle]).join(', ');
 
   return [
     'Você é um personal trainer que monta planos de treino de musculação personalizados.',
@@ -45,7 +75,30 @@ export function buildPrompt(onboarding: OnboardingData): string {
     '',
     `O plano deve ter exatamente ${onboarding.diasDisponiveis} dia(s) de treino, um dia por sessão semanal, com foco muscular coerente entre os dias (ex.: divisão por grupo muscular, como "Peito e Tríceps" ou "Costas e Bíceps", ou full body — escolha a divisão mais adequada ao nível e à quantidade de dias). Não use nomenclatura de push/pull/legs (empurrar, puxar) nos nomes dos dias.`,
     'Cada dia deve ter exercícios adequados ao equipamento disponível listado acima — nunca proponha um exercício que exija equipamento fora dessa lista.',
-    'Séries, repetições, carga inicial (em kg; 0 para exercícios de peso corporal) e descanso entre séries devem ser realistas para o nível de experiência informado.',
+    '',
+    'Regras:',
+    `- Some as séries da semana: ${muscles} precisam de ${min} a ${max} séries CADA UM, contando só os exercícios em que o músculo é o principal. Confira a soma antes de responder.`,
+    ...(needsTwoDays(onboarding)
+      ? ['- Cada um desses músculos precisa aparecer em pelo menos 2 dias diferentes.']
+      : []),
+    '- De 2 a 5 séries por exercício. Não repita um exercício no mesmo dia. Comece cada dia pelos exercícios maiores.',
+    `- ${buildEffortRule(onboarding)}`,
+    `- ${buildLoadRule(onboarding)}`,
+    '- Exercício de segurar a posição, como prancha, tem o alvo em segundos, sempre com "s": "30-45s".',
+    '- Sem equipamento, treine as costas com exercícios no chão, como superman e nadador, ou remada com uma mochila.',
+    '- Em "muscle", informe o músculo principal do exercício.',
+    '',
     'Responda emitindo o plano estruturado através da ferramenta fornecida — não escreva o plano como texto corrido.',
+  ].join('\n');
+}
+
+/** Repete o pedido, explicando o que a resposta anterior descumpriu. */
+export function buildRetryPrompt(prompt: string, problems: string[]): string {
+  return [
+    prompt,
+    '',
+    'Uma resposta anterior foi recusada por estes problemas:',
+    ...problems.map((problem) => `- ${problem}`),
+    'Monte o plano de novo, corrigindo todos sem criar outros.',
   ].join('\n');
 }
