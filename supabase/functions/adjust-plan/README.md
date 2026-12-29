@@ -59,6 +59,10 @@ No plano ajustado, a função define `version` como a versão atual + 1, `status
 
 ## Regras do ajuste
 
+De onde vem cada número, e quais ainda não têm fonte, está em
+[`docs/referencias-do-ajuste.md`](../../../docs/referencias-do-ajuste.md). Nenhum profissional as
+revisou ainda.
+
 Vale a primeira linha que se aplicar a cada exercício:
 
 | Situação                                                                   | Carga        |
@@ -85,7 +89,7 @@ diz que houve relato de dor mesmo quando nenhum exercício foi pausado, para o a
 está tudo bem.
 
 Se ele não disse onde dói nem em qual exercício, o plano volta sem mudanças com
-`meta.painAreaMissing: true`, e o app pergunta a região.
+`meta.painAreaMissing: true`, e o app pede que ele comente onde dói.
 
 A troca de exercício só acontece quando o usuário pede, e nunca quando há relato de dor: a variação
 costuma forçar a mesma região. O exercício novo entra 10% mais leve. Quando o usuário rejeita um
