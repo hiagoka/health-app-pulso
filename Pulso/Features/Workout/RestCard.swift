@@ -38,7 +38,9 @@ struct RestCard: View {
         .foregroundStyle(Theme.Colors.onPrimary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Spacing.lg)
-        .background(Theme.Colors.successFill, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .background { PulseBackdrop() }
+        .background(Theme.Colors.successFill)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.xl))
     }
 }
 

@@ -97,6 +97,7 @@
 		73AD2FCB84990690C3DE8D76 /* WorkoutDayRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0F2383A5F49E31DBC375767 /* WorkoutDayRow.swift */; };
 		751CACDE3CE1FF70E08F5932 /* OnboardingViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D6A79D5E897D6955E9F3BBA /* OnboardingViewModel.swift */; };
 		75A448D78CC56D03D9D48AC0 /* EffortFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45796B9169477308214FB6E8 /* EffortFace.swift */; };
+		75DC8EBAE02499EBB7F6335A /* PulseBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80314954B0520AAB428862C5 /* PulseBackdrop.swift */; };
 		76731DFF80F196451AE1B6EC /* ExercicioTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FDD06E5E330D8A965662397 /* ExercicioTests.swift */; };
 		787ABC7AC0921EF27C37044B /* Exercicio.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2FD64455C9B4F2DC4FC32A /* Exercicio.swift */; };
 		79CEA1878F13DB5B7E9ABAC8 /* MockWorkoutSyncRemoteDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A771B028B128405BB6A13C6 /* MockWorkoutSyncRemoteDataSource.swift */; };
@@ -330,6 +331,7 @@
 		7BDCD11036D676C5956E04B6 /* RevenueCatEntitlementServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevenueCatEntitlementServiceTests.swift; sourceTree = "<group>"; };
 		7EC630F1D5B6545A2B8EED56 /* LocalRestNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalRestNotifier.swift; sourceTree = "<group>"; };
 		7EF29C6D0FA5BE238CB46454 /* WorkoutSessionRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSessionRecord.swift; sourceTree = "<group>"; };
+		80314954B0520AAB428862C5 /* PulseBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseBackdrop.swift; sourceTree = "<group>"; };
 		80920643CE0C1668348B2277 /* SyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncService.swift; sourceTree = "<group>"; };
 		82F3AA2AC101B16B05F6097B /* WorkoutPoster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutPoster.swift; sourceTree = "<group>"; };
 		83CE4D4704AFFDC47337B670 /* Serie.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Serie.swift; sourceTree = "<group>"; };
@@ -448,6 +450,7 @@
 				5804989592AD966C95D94591 /* EntranceModifier.swift */,
 				F507C22A682D1EA83D3B9938 /* PressableButtonStyle.swift */,
 				B37A3B42972477152E357140 /* PrimaryButton.swift */,
+				80314954B0520AAB428862C5 /* PulseBackdrop.swift */,
 				AA75587D8F4699AD1B75F2E5 /* PulseTrace.swift */,
 				535F716686C24D1F735B6AE9 /* SelectableChip.swift */,
 				03CD017D9E11EEA4E5215674 /* StepProgress.swift */,
@@ -1154,6 +1157,7 @@
 				A3949A08A0F9AD050A6CD366 /* ProgressoPreviewFixture.swift in Sources */,
 				678B7B4A4F5D143DFB07B520 /* ProgressoView.swift in Sources */,
 				A8D2ED26374D154EFC93B304 /* ProgressoViewModel.swift in Sources */,
+				75DC8EBAE02499EBB7F6335A /* PulseBackdrop.swift in Sources */,
 				824269D8123C8C6CD6AF84D8 /* PulseTrace.swift in Sources */,
 				BB03521A3DF3888AA7D9E9A0 /* PulsoApp.swift in Sources */,
 				085E56709BB58BDBB52941B1 /* RecordeExercicio.swift in Sources */,

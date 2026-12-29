@@ -36,33 +36,7 @@ struct NextWorkoutCard: View {
         .foregroundStyle(Theme.Colors.onPrimary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Spacing.lg)
-        .background {
-            PulseLine(beats: 1)
-                .stroke(
-                    // Some à esquerda, para não disputar com os números.
-                    LinearGradient(
-                        colors: [.clear, Theme.Colors.onPrimary.opacity(0.1)],
-                        startPoint: UnitPoint(x: 0.25, y: 0.5),
-                        endPoint: UnitPoint(x: 0.6, y: 0.5)
-                    ),
-                    style: StrokeStyle(lineWidth: 14, lineCap: .round, lineJoin: .round)
-                )
-                .overlay {
-                    PulseTrace(color: Theme.Colors.textOnDark.opacity(0.55), lineWidth: 4)
-                        .mask {
-                            LinearGradient(
-                                colors: [.clear, .black],
-                                startPoint: UnitPoint(x: 0.35, y: 0.5),
-                                endPoint: UnitPoint(x: 0.6, y: 0.5)
-                            )
-                            // A ponta da linha passa um pouco da moldura.
-                            .padding(-Theme.Spacing.sm)
-                        }
-                }
-                .padding(.vertical, Theme.Spacing.lg)
-                .offset(x: 90)
-                .accessibilityHidden(true)
-        }
+        .background { PulseBackdrop() }
         .background(Theme.Colors.primary)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.xl))
     }
