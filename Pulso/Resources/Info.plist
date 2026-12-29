@@ -30,7 +30,6 @@
 	<string>O Pulso salva a imagem do seu treino nas suas fotos quando você pede.</string>
 	<key>UIAppFonts</key>
 	<array>
-		<string>Unbounded.ttf</string>
 		<string>InstrumentSans.ttf</string>
 		<string>JetBrainsMono.ttf</string>
 	</array>

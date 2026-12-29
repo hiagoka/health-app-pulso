@@ -75,7 +75,6 @@ enum Theme {
     /// `Font.custom(_:size:).weight(_:)` seleciona a instância nomeada mais
     /// próxima do peso pedido.
     private enum FontFamily {
-        static let display = "Unbounded"
         static let body = "Instrument Sans"
         static let mono = "JetBrains Mono"
     }
@@ -84,26 +83,26 @@ enum Theme {
     /// prancha de identidade já associa aos text styles do SwiftUI.
     /// `Font.custom` com tamanho relativo a `.body` respeita Dynamic Type.
     enum Typography {
-        /// Unbounded 84/800. O número do pôster de fim de treino.
-        static let poster = Font.custom(FontFamily.display, size: 84, relativeTo: .largeTitle)
+        /// Instrument Sans 96/800. O número do pôster de fim de treino.
+        static let poster = Font.custom(FontFamily.body, size: 96, relativeTo: .largeTitle)
             .weight(.heavy)
         /// Instrument Sans 19/600. Números de uma escala para tocar.
         static let scale = Font.custom(FontFamily.body, size: 19, relativeTo: .title3)
             .weight(.semibold)
-        /// Unbounded 56/700. Contagem grande do descanso.
-        static let timer = Font.custom(FontFamily.display, size: 56, relativeTo: .largeTitle)
+        /// Instrument Sans 64/700. Contagem grande do descanso.
+        static let timer = Font.custom(FontFamily.body, size: 64, relativeTo: .largeTitle)
             .weight(.bold)
-        /// Unbounded 32/700. Título de tela de destaque (ex.: "Seu plano").
-        static let largeTitle = Font.custom(FontFamily.display, size: 32, relativeTo: .largeTitle)
+        /// Instrument Sans 37/700. Título de tela de destaque (ex.: "Seu plano").
+        static let largeTitle = Font.custom(FontFamily.body, size: 37, relativeTo: .largeTitle)
             .weight(.bold)
-        /// Unbounded 28/700. Título de etapa do onboarding, confirmação.
-        static let title = Font.custom(FontFamily.display, size: 28, relativeTo: .title)
+        /// Instrument Sans 32/700. Título de etapa do onboarding, confirmação.
+        static let title = Font.custom(FontFamily.body, size: 32, relativeTo: .title)
             .weight(.bold)
-        /// Unbounded 22/700. Título de card grande (ex.: nome do exercício em foco).
-        static let title2 = Font.custom(FontFamily.display, size: 22, relativeTo: .title2)
+        /// Instrument Sans 25/700. Título de card grande (ex.: nome do exercício em foco).
+        static let title2 = Font.custom(FontFamily.body, size: 25, relativeTo: .title2)
             .weight(.bold)
-        /// Unbounded 20/700. Título de card médio (ex.: foco do dia de treino).
-        static let title3 = Font.custom(FontFamily.display, size: 20, relativeTo: .title3)
+        /// Instrument Sans 23/700. Título de card médio (ex.: foco do dia de treino).
+        static let title3 = Font.custom(FontFamily.body, size: 23, relativeTo: .title3)
             .weight(.bold)
         /// Instrument Sans 17/600. Texto de peso médio (título de item de lista).
         static let body = Font.custom(FontFamily.body, size: 17, relativeTo: .body)
