@@ -1,17 +1,21 @@
 import Foundation
 import Observation
 
-/// Pedido de ajuste semanal do plano: junta o resumo das sessões da semana
-/// com o feedback livre do usuário e pede o ajuste ao repositório (premium).
+/// Ajuste semanal do plano (premium): pede uma proposta à IA a partir dos
+/// treinos feitos e só grava quando o usuário aceita. Um comentário é
+/// opcional e gera outra proposta.
 @MainActor
 @Observable
 final class PlanAdjustmentViewModel {
     enum Estado: Equatable {
-        case ocioso
         case ajustando
+        /// O que mudaria. Ainda não está gravado.
+        case proposta(Plano, [MudancaExercicio])
+        /// A IA olhou e manteve tudo.
+        case semMudancas
+        /// Sem treino nem comentário não há o que analisar.
+        case semTreinos
         case aplicado(Plano)
-        /// O servidor não conseguiu ajustar e devolveu o plano como estava.
-        case semMudanca
         case erro(String)
     }
 
@@ -21,35 +25,45 @@ final class PlanAdjustmentViewModel {
     private static let sessoesConsideradas = 50
 
     var feedback = ""
-    private(set) var estado: Estado = .ocioso
+    private(set) var estado: Estado = .ajustando
+    private(set) var origem = ""
 
+    private var pedindo = false
+    private let plano: Plano
     private let planRepository: any PlanRepository
     private let workoutRepository: any WorkoutSessionRepository
 
-    init(planRepository: any PlanRepository, workoutRepository: any WorkoutSessionRepository) {
+    init(plano: Plano, planRepository: any PlanRepository, workoutRepository: any WorkoutSessionRepository) {
+        self.plano = plano
         self.planRepository = planRepository
         self.workoutRepository = workoutRepository
     }
 
-    var estaAjustando: Bool { estado == .ajustando }
-
-    var caracteresRestantes: Int { max(0, Self.limiteFeedback - feedback.count) }
-
-    func ajustar(plano: Plano) async {
-        guard !estaAjustando else { return }
+    /// Sempre a partir do plano atual, e não da proposta anterior: senão, um
+    /// comentário somaria o mesmo ajuste duas vezes.
+    func ajustar() async {
+        guard !pedindo else { return }
+        pedindo = true
+        defer { pedindo = false }
         let texto = String(feedback.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.limiteFeedback))
         estado = .ajustando
         do {
             let sessoes = try await workoutRepository.recentSessions(limit: Self.sessoesConsideradas)
             let resumo = ResumoSemana(plano: plano, sessoes: sessoes)
             guard resumo.temDados || !texto.isEmpty else {
-                estado = .erro(AjusteErro.semDados.errorDescription ?? Self.mensagemGenerica)
+                estado = .semTreinos
                 return
             }
             let resultado = try await planRepository.adjust(
                 plano, resumo: resumo, feedback: texto.isEmpty ? nil : texto
             )
-            estado = resultado.aplicado ? .aplicado(resultado.plano) : .semMudanca
+            guard resultado.ajustado else {
+                estado = .erro(Self.mensagemSemAjuste)
+                return
+            }
+            origem = AdjustmentVoice.origem(treinos: resumo.treinosConcluidos, comentario: !texto.isEmpty)
+            let mudancas = resultado.plano.mudancas(desde: plano)
+            estado = mudancas.isEmpty ? .semMudancas : .proposta(resultado.plano, mudancas)
         } catch let erro as LocalizedError {
             estado = .erro(erro.errorDescription ?? Self.mensagemGenerica)
         } catch {
@@ -57,5 +71,17 @@ final class PlanAdjustmentViewModel {
         }
     }
 
+    /// Grava a proposta que está na tela.
+    func aceitar() async {
+        guard case .proposta(let novo, _) = estado else { return }
+        do {
+            try await planRepository.aplicarAjuste(novo)
+            estado = .aplicado(novo)
+        } catch {
+            estado = .erro(String(localized: "Não conseguimos salvar o plano novo. Tente de novo."))
+        }
+    }
+
+    private static let mensagemSemAjuste = String(localized: "Não conseguimos ajustar agora. Seu plano continua o mesmo.")
     private static let mensagemGenerica = String(localized: "Algo deu errado ao ajustar seu plano. Tente de novo.")
 }

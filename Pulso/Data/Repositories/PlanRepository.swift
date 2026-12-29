@@ -8,9 +8,11 @@ protocol PlanRepository {
     /// Salva no cache local o plano reserva que o usuário aceitou usar.
     func usarReserva(_ plano: Plano) async throws
     /// Pede à Edge Function `adjust-plan` (premium) uma versão ajustada de
-    /// `plano`, a partir do resumo da semana e de um feedback opcional. Se o
-    /// ajuste for aplicado, substitui o plano no cache local.
+    /// `plano`, a partir do resumo da semana e de um feedback opcional. É só uma
+    /// proposta: quem decide usá-la é o usuário, ver `aplicarAjuste`.
     func adjust(_ plano: Plano, resumo: ResumoSemana, feedback: String?) async throws -> AjustePlanoResultado
+    /// Salva no cache local o plano ajustado que o usuário aceitou.
+    func aplicarAjuste(_ plano: Plano) async throws
     /// Pede à Edge Function `substitute-exercise` (premium) uma alternativa para
     /// o exercício `exercicioId` do plano em cache e, se vier, a grava no lugar
     /// do original. O equipamento vem do onboarding, pra IA não sugerir algo

@@ -39,7 +39,7 @@ struct RemotePlanRepositoryAdjustTests {
         ResumoSemana(plano: atual, sessoes: [])
     }
 
-    @Test func ajusteAplicadoSubstituiOPlanoNoCache() async throws {
+    @Test func ajusteSoSubstituiOPlanoNoCacheDepoisDeAceito() async throws {
         let adjust = MockAdjustPlanRemoteDataSource()
         adjust.result = .success(response())
         let container = try makeContainer()
@@ -48,9 +48,12 @@ struct RemotePlanRepositoryAdjustTests {
 
         let resultado = try await repository.adjust(atual, resumo: resumo(), feedback: "leve")
 
-        #expect(resultado.aplicado)
+        #expect(resultado.ajustado)
         #expect(resultado.plano.versao == 2)
         #expect(resultado.plano.treinos[0].exercicios[0].cargaAlvoKg == 42.5)
+        #expect(try await repository.load() == atual)
+
+        try await repository.aplicarAjuste(resultado.plano)
         #expect(try await repository.load() == resultado.plano)
         #expect(try container.mainContext.fetchCount(FetchDescriptor<PlanRecord>()) == 1)
     }
@@ -76,7 +79,7 @@ struct RemotePlanRepositoryAdjustTests {
 
         let resultado = try await repository.adjust(atual, resumo: resumo(), feedback: nil)
 
-        #expect(resultado == AjustePlanoResultado(plano: atual, aplicado: false))
+        #expect(resultado == AjustePlanoResultado(plano: atual, ajustado: false))
         #expect(try await repository.load() == nil)
     }
 
