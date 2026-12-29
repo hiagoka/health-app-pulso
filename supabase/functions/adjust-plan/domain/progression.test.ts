@@ -161,6 +161,16 @@ Deno.test('progressão — troca pedida entra mais leve e sem a nota antiga', ()
   assertEquals(ajustar({}, { reading: citado('normal', 'crucifixo') }), supino);
 });
 
+Deno.test('progressão — no lugar de um movimento rejeitado, entra outro com metade da carga', () => {
+  const reading = { ...citado('normal', 'Flexão de braço'), avoid: ['supino'] };
+  const trocado = ajustar({}, { reading });
+  assertEquals(trocado.name, 'Flexão de braço');
+  assertEquals(trocado.loadKg, 20);
+  // Só com o peso do corpo, sem carga nenhuma.
+  reading.exercises[0].swapBodyweight = true;
+  assertEquals(ajustar({}, { reading }).loadKg, 0);
+});
+
 Deno.test('progressão — peso corporal muda repetições ou séries', () => {
   const corpo = (reps: string, sets = 3) => ({ exercise: { loadKg: 0, reps, sets } });
   const leve = { avgLoadKg: 0, avgReps: 60, avgRpe: 5 };

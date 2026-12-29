@@ -2,6 +2,8 @@ import type { Exercise, PlanDay, TrainingPlan } from '../../generate-plan/domain
 import type { ExerciseSummary, WeekSummary } from './adjustRequest.ts';
 import type { FeedbackReading, Feeling } from './feedbackReading.ts';
 
+import { isAvoided, normalizeName } from './feedbackReading.ts';
+
 /**
  * Regras de progressão, sem IA: o mesmo treino com o mesmo feedback dá sempre
  * o mesmo plano.
@@ -15,13 +17,15 @@ const FEW_SETS_RATIO = 0.5;
 
 /** Folga de um exercício que entra no lugar de outro. */
 const SWAP_CHANGE = -0.1;
+/** Outro movimento, e não uma variação: a carga antiga diz pouco sobre a nova. */
+const NEW_MOVEMENT_CHANGE = -0.5;
 const LOAD_STEP_KG = 0.5;
 const REPS_CAP = 30;
 const SECONDS_STEP = 5;
 const SECONDS_CAP = 120;
 
 /** Quanto mudar a carga, em fração. Zero mantém. */
-type Change = 0 | 0.025 | 0.05 | -0.05 | typeof SWAP_CHANGE;
+type Change = 0 | 0.025 | 0.05 | -0.05 | typeof SWAP_CHANGE | typeof NEW_MOVEMENT_CHANGE;
 
 export function decideChange(
   exercise: Pick<Exercise, 'reps'>,
@@ -116,7 +120,7 @@ function adjustExercise(exercise: Exercise, performedKg: number | null, change: 
   return { ...exercise, sets: exercise.sets > 2 ? exercise.sets - 1 : exercise.sets };
 }
 
-const normalize = (name: string) => name.trim().toLocaleLowerCase('pt-BR');
+const capitalize = (name: string) => name.charAt(0).toLocaleUpperCase('pt-BR') + name.slice(1);
 
 function adjustDay(
   day: PlanDay,
@@ -125,7 +129,7 @@ function adjustDay(
   pain: boolean,
 ): PlanDay {
   const doneDay = summary.days.find((d) => d.dayIndex === day.dayIndex && d.completed);
-  const names = new Set(day.exercises.map((e) => normalize(e.name)));
+  const names = new Set(day.exercises.map((e) => normalizeName(e.name)));
 
   const exercises = day.exercises.map((exercise) => {
     // Quem decide a volta é o usuário, no app.
@@ -146,13 +150,14 @@ function adjustDay(
 
     // Com dor não há troca: a variação costuma forçar a mesma região.
     const swap = pain ? null : noted?.swapFor;
-    if (!swap || names.has(normalize(swap))) return adjusted;
-    names.add(normalize(swap));
+    if (!swap || names.has(normalizeName(swap))) return adjusted;
+    names.add(normalizeName(swap));
     // Exercício novo, sem histórico: nunca acima do plano, e com folga.
-    const loadKg = exercise.loadKg > 0
-      ? applyToLoad(Math.min(exercise.loadKg, adjusted.loadKg), null, SWAP_CHANGE)
+    const slack = isAvoided(exercise.name, reading?.avoid) ? NEW_MOVEMENT_CHANGE : SWAP_CHANGE;
+    const loadKg = exercise.loadKg > 0 && !noted?.swapBodyweight
+      ? applyToLoad(Math.min(exercise.loadKg, adjusted.loadKg), null, slack)
       : 0;
-    return { ...adjusted, name: swap, loadKg, notes: null };
+    return { ...adjusted, name: capitalize(swap), loadKg, notes: null };
   });
 
   return { ...day, exercises };

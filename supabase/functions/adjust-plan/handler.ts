@@ -4,11 +4,13 @@ import { AdjustRequestSchema } from './domain/adjustRequest.ts';
 import {
   FEEDBACK_OUTPUT_SPEC,
   FeedbackReadingSchema,
+  isAvoided,
   mentionsPain,
+  normalizeName,
   reportsPain,
 } from './domain/feedbackReading.ts';
 import { adjustDays } from './domain/progression.ts';
-import { buildFeedbackPrompt } from './prompt.ts';
+import { buildFeedbackPrompt, buildRetryPrompt } from './prompt.ts';
 import { logInvocation } from './logger.ts';
 
 import type { AiClient } from '../generate-plan/aiClient.ts';
@@ -105,12 +107,20 @@ export async function handleAdjustPlan(
 
   if (feedback !== null) {
     const prompt = buildFeedbackPrompt(request, feedback);
+    let problem: string | null = null;
     while (reading === null && attemptsUsed < totalAttempts) {
       attemptsUsed += 1;
       try {
-        const raw = await deps.aiClient.generateStructured(prompt, FEEDBACK_OUTPUT_SPEC);
+        const raw = await deps.aiClient.generateStructured(
+          problem === null ? prompt : buildRetryPrompt(prompt, problem),
+          FEEDBACK_OUTPUT_SPEC,
+        );
         const parsed = parseWithResult(FeedbackReadingSchema, raw);
-        if (parsed.success && pointsToPlan(parsed.data, current)) reading = parsed.data;
+        if (!parsed.success || !pointsToPlan(parsed.data, current)) continue;
+        // Com dor não há troca nenhuma, então não há o que conferir.
+        const pain = mentionsPain(feedback) || reportsPain(parsed.data);
+        problem = pain ? null : findSwapProblem(parsed.data, current);
+        if (problem === null) reading = parsed.data;
       } catch {
         // Erro de rede/HTTP/timeout conta como tentativa inválida, igual ao generate-plan.
       }
@@ -152,4 +162,39 @@ function pointsToPlan(reading: FeedbackReading, plan: TrainingPlan): boolean {
       day.dayIndex === noted.dayIndex && day.exercises.some((e) => e.order === noted.order)
     )
   );
+}
+
+/**
+ * Quem diz que não gosta de supino não quer outro supino: todo exercício
+ * rejeitado precisa de um substituto que não seja do mesmo movimento nem já
+ * esteja no plano (a IA às vezes copia um exercício de outro dia, de outro
+ * músculo). Devolve tudo o que está errado, para a IA corrigir de uma
+ * vez, ou `null`.
+ */
+function findSwapProblem(reading: FeedbackReading, plan: TrainingPlan): string | null {
+  const problems: string[] = [];
+  const planned = plan.days.flatMap((day) => day.exercises.map((e) => e.name));
+  const names = new Set(planned.map(normalizeName));
+  for (const day of plan.days) {
+    for (const exercise of day.exercises) {
+      if (exercise.paused) continue;
+      const rejected = isAvoided(exercise.name, reading.avoid);
+      const swap = reading.exercises.find(
+        (e) => e.dayIndex === day.dayIndex && e.order === exercise.order,
+      )?.swapFor;
+      const where = `"${exercise.name}" (dayIndex ${day.dayIndex}, order ${exercise.order})`;
+      if (!swap) {
+        if (rejected) problems.push(`faltou o "swapFor" de ${where}`);
+        continue;
+      }
+      if (isAvoided(swap, reading.avoid)) {
+        problems.push(`"${swap}", no lugar de ${where}, é um movimento que o usuário não quer`);
+      } else if (rejected && names.has(normalizeName(swap))) {
+        problems.push(`"${swap}", no lugar de ${where}, já está no plano ou em outra troca`);
+      }
+      names.add(normalizeName(swap));
+    }
+  }
+  if (problems.length === 0) return null;
+  return `${problems.join('; ')}. Já estão no plano e não servem: ${planned.join(', ')}`;
 }

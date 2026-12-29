@@ -85,8 +85,11 @@ diz que houve relato de dor mesmo quando nenhum exercício foi pausado, para o a
 está tudo bem.
 
 A troca de exercício só acontece quando o usuário pede, e nunca quando há relato de dor: a variação
-costuma forçar a mesma região. O exercício novo entra 10% mais leve. Como rede de segurança,
-palavras de dor no texto bloqueiam aumentos e trocas mesmo que a IA não perceba o relato.
+costuma forçar a mesma região. O exercício novo entra 10% mais leve. Quando o usuário rejeita um
+movimento ("não gosto de supino"), a IA o devolve em `avoid`: o substituto precisa ser de outro
+movimento e novo no plano, senão a resposta conta como tentativa inválida, e entra com metade da
+carga, porque a antiga diz pouco sobre ele. Como rede de segurança, palavras de dor no texto
+bloqueiam aumentos e trocas mesmo que a IA não perceba o relato.
 
 ## Retry e fallback
 
