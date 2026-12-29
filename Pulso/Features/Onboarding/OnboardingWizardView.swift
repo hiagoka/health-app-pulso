@@ -30,6 +30,7 @@ struct OnboardingWizardView: View {
             }
             .padding(.horizontal, -Theme.Spacing.lg)
             .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
             .scrollIndicators(.hidden)
 
             if let errorMessage = viewModel.errorMessage {
@@ -71,6 +72,8 @@ struct OnboardingWizardView: View {
             )
         case .peso:
             StepPesoView(pesoKg: viewModel.draft.pesoKg, onChange: viewModel.informarPeso)
+        case .dor:
+            StepDorView(dor: viewModel.draft.dor, onChange: viewModel.informarDor)
         }
     }
 }

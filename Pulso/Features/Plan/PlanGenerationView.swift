@@ -78,7 +78,9 @@ struct PlanGenerationView: View {
     private var reservaView: some View {
         mensagemView(
             titulo: "Seu plano personalizado não saiu",
-            texto: Text("A IA não respondeu como esperado. Tente de novo, ou comece com um plano básico de 3 dias, só com o peso do corpo, que não considera suas respostas.")
+            texto: viewModel.temDor
+                ? Text("A IA não respondeu como esperado. Tente de novo: o plano básico não considera a dor que você contou e pode forçar esse lugar.")
+                : Text("A IA não respondeu como esperado. Tente de novo, ou comece com um plano básico de 3 dias, só com o peso do corpo, que não considera suas respostas.")
         ) {
             if viewModel.falhaAoSalvarReserva {
                 Text("Não foi possível salvar o plano básico. Toque nele para tentar de novo.")
@@ -102,10 +104,11 @@ struct PlanGenerationView: View {
             ? String(localized: "1 dia por semana")
             : String(localized: "\(plano.treinos.count) dias por semana")
         let resumo = Text("Este é o plano que você gerou antes: \(objetivo), \(dias). Ele não segue as respostas que você deu agora.")
+        let dor = viewModel.temDor ? Text(" Pode forçar o lugar que dói.") : Text(verbatim: "")
         let proximo = isPremium
             ? Text("Com o Premium, você já pode gerar um novo.")
             : Text("Para gerar um novo, assine o Premium.")
-        return mensagemView(titulo: "Você já tem um plano", texto: Text("\(resumo)\n\n\(proximo)")) {
+        return mensagemView(titulo: "Você já tem um plano", texto: Text("\(resumo)\(dor)\n\n\(proximo)")) {
             if isPremium {
                 PrimaryButton(title: "Gerar plano novo") {
                     Task { await gerar() }

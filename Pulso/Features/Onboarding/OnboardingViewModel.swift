@@ -48,6 +48,11 @@ final class OnboardingViewModel {
         errorMessage = nil
     }
 
+    func informarDor(_ dor: String?) {
+        draft.dor = dor
+        errorMessage = nil
+    }
+
     /// Avança uma etapa. Na última, abre a tela de confirmação.
     func advance() {
         if let error = draft.validate(currentStep) {

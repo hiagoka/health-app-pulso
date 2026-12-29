@@ -23,6 +23,7 @@ struct OnboardingConfirmationView: View {
                             viewModel.draft.equipamento.map(\.displayName).joined(separator: ", ")
                         )
                         summaryRow("Peso", OnboardingDraft.pesoDisplayName(viewModel.draft.pesoKg))
+                        summaryRow("Dor ou lesão", OnboardingDraft.dorDisplayName(viewModel.draft.dor))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(Theme.Spacing.md)

@@ -81,7 +81,7 @@ extension Equipamento {
 }
 
 extension OnboardingStep {
-    /// Rótulo curto em caixa alta, mostrado ao lado de "PASSO X DE 5".
+    /// Rótulo curto em caixa alta, mostrado ao lado de "PASSO X DE 6".
     var kicker: String {
         switch self {
         case .objetivo: String(localized: "OBJETIVO")
@@ -89,6 +89,7 @@ extension OnboardingStep {
         case .diasDisponiveis: String(localized: "DIAS")
         case .equipamento: String(localized: "EQUIPAMENTO")
         case .peso: String(localized: "PESO")
+        case .dor: String(localized: "DOR")
         }
     }
 }
@@ -101,5 +102,9 @@ extension OnboardingDraft {
 
     static func pesoDisplayName(_ pesoKg: Double?) -> String {
         pesoKg.map { "\($0.formatted()) kg" } ?? String(localized: "Não informado")
+    }
+
+    static func dorDisplayName(_ dor: String?) -> String {
+        dor ?? String(localized: "Nenhuma")
     }
 }
