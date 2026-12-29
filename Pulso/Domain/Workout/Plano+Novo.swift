@@ -29,6 +29,7 @@ private extension Exercicio {
         var copia = self
         copia.id = antigo.id
         copia.emPausa = antigo.emPausa
+        copia.pausadoEm = antigo.pausadoEm
         guard cargaAlvoKg > 0, antigo.cargaAlvoKg > 0 else { return copia }
         // Com mais repetições que antes, a carga antiga pode ficar pesada demais.
         let maisRepeticoes = minimoDeRepeticoes > antigo.minimoDeRepeticoes

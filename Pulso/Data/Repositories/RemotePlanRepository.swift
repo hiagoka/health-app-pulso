@@ -58,9 +58,10 @@ final class RemotePlanRepository: PlanRepository {
             return AjustePlanoResultado(plano: plano, ajustado: false, dor: dor)
         }
         guard var ajustado = try? response.plan.toDomain() else { throw AjusteErro.respostaInvalida }
-        // O servidor não conhece este campo.
+        // O servidor não conhece as datas.
         ajustado.comecouEm = plano.comecouEm
-        return AjustePlanoResultado(plano: ajustado.reaproveitandoIds(de: plano), ajustado: true, dor: dor)
+        ajustado = ajustado.reaproveitandoIds(de: plano).datandoPausas(desde: plano)
+        return AjustePlanoResultado(plano: ajustado, ajustado: true, dor: dor)
     }
 
     func aplicarAjuste(_ plano: Plano) async throws {

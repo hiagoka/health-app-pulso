@@ -12,10 +12,19 @@ struct PausedExercisesRow: View {
     /// Numerados de novo: a ordem original é a de cada dia.
     private var naVolta: [Exercicio] {
         exercicios.enumerated().map { indice, exercicio in
-            var volta = exercicio.voltandoDaPausa
+            var volta = exercicio.voltandoDaPausa()
             volta.ordem = indice + 1
             return volta
         }
+    }
+
+    private var tempoParado: [String: String] {
+        Dictionary(
+            exercicios.compactMap { exercicio in
+                exercicio.diasParado().map { (exercicio.id, AdjustmentVoice.parado(dias: $0)) }
+            },
+            uniquingKeysWith: { primeiro, _ in primeiro }
+        )
     }
 
     var body: some View {
@@ -51,8 +60,8 @@ struct PausedExercisesRow: View {
             .accessibilityHint(expandido ? "Esconde os exercícios" : "Mostra os exercícios")
 
             if expandido {
-                PlanExerciseList(exercicios: naVolta)
-                Text("Volte quando não doer mais. Eles voltam mais leves, como na lista. Se a dor continuar ou piorar, procure um médico ou fisioterapeuta.")
+                PlanExerciseList(exercicios: naVolta, detalhes: tempoParado)
+                Text("Volte quando não doer mais. Quanto mais tempo parado, mais leve cada um volta, como na lista. Se a dor continuar ou piorar, procure um médico ou fisioterapeuta.")
                     .font(Theme.Typography.subheadline)
                     .foregroundStyle(Theme.Colors.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -74,8 +83,14 @@ struct PausedExercisesRow: View {
 }
 
 #Preview {
-    ScrollView {
-        PausedExercisesRow(exercicios: Plano.exemplo.treinos[0].exercicios, falhou: false, onVoltar: {})
+    let exercicios = zip(Plano.exemplo.treinos[0].exercicios, [5, 40]).map { exercicio, dias in
+        var exercicio = exercicio
+        exercicio.emPausa = true
+        exercicio.pausadoEm = .now.addingTimeInterval(-Double(dias) * 86_400)
+        return exercicio
+    }
+    return ScrollView {
+        PausedExercisesRow(exercicios: exercicios, falhou: false, onVoltar: {})
             .padding(Theme.Spacing.lg)
     }
     .background(Theme.Colors.background)

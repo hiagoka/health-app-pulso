@@ -131,8 +131,10 @@ struct RemotePlanRepositoryAdjustTests {
         try await repository.aplicarAjuste(resultado.plano)
         let gravado = try #require(try await repository.load())
         #expect(gravado.pausados.map(\.id) == ["1"])
+        #expect(gravado.pausados[0].diasParado() == 0)
 
-        _ = try await repository.adjust(gravado, resumo: resumo(), feedback: nil)
+        let depois = try await repository.adjust(gravado, resumo: resumo(), feedback: nil)
+        #expect(depois.plano.pausados[0].pausadoEm == gravado.pausados[0].pausadoEm)
         #expect(adjust.lastRequest?.plan.days[0].exercises[0].paused == true)
     }
 

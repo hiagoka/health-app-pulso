@@ -35,9 +35,11 @@ struct PlanoNovoTests {
     }
 
     @Test func exercicioEmPausaPorDorContinuaEmPausa() {
-        let atual = plano([[exercicio("a", "Supino", carga: 40, emPausa: true)]])
+        var atual = plano([[exercicio("a", "Supino", carga: 40, emPausa: true)]])
+        atual.treinos[0].exercicios[0].pausadoEm = .distantPast
         let novo = plano([[exercicio("x", "Supino", carga: 20)]]).herdando(de: atual)
         #expect(novo.pausados.map(\.id) == ["a"])
+        #expect(novo.pausados[0].pausadoEm == .distantPast)
     }
 
     @Test func oMesmoIdNuncaApareceDuasVezes() {

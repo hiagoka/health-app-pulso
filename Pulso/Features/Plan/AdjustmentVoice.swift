@@ -22,6 +22,17 @@ enum AdjustmentVoice {
         exercicios == 1 ? String(localized: "1 exercício em pausa") : String(localized: "\(exercicios) exercícios em pausa")
     }
 
+    /// Há quanto tempo um exercício está em pausa.
+    static func parado(dias: Int) -> String {
+        switch dias {
+        case ..<1: String(localized: "parado desde hoje")
+        case 1: String(localized: "parado há 1 dia")
+        case ..<14: String(localized: "parado há \(dias) dias")
+        case ..<60: String(localized: "parado há \(dias / 7) semanas")
+        default: String(localized: "parado há \(dias / 30) meses")
+        }
+    }
+
     /// O que dizer a quem contou de uma dor, tenha dado para pausar algo ou não.
     static func dor(pausou: Bool) -> String {
         pausou

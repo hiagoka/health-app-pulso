@@ -15,6 +15,8 @@ struct Exercicio: Codable, Equatable, Hashable, Identifiable {
     /// Opcional para os planos gravados antes de existir a pausa continuarem
     /// legíveis. Quem lê usa `pausado`.
     var emPausa: Bool?
+    /// Quando entrou em pausa. `nil` nas pausas de antes de existir a data.
+    var pausadoEm: Date?
 }
 
 extension Exercicio {
