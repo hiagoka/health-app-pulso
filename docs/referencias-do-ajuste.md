@@ -7,6 +7,9 @@ de as regras já estarem escritas: elas foram comparadas com a literatura, não 
 > **Nenhum profissional revisou estas regras.** Antes do lançamento, alguém de educação física (e,
 > na parte de dor, de fisioterapia) precisa conferir a tabela, começando pelo que não tem fonte.
 
+Os números de criação do plano (séries, repetições, descanso) estão em
+[`estudo-do-treino.md`](estudo-do-treino.md).
+
 ## Resumo
 
 | Regra | Número no Pulso | Base | Referências |
