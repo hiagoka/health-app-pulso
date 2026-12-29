@@ -50,7 +50,7 @@ Requisição, `POST` com o JWT do usuário em `Authorization`:
   chamada.
 
 Resposta 200:
-`{ "plan": TrainingPlan, "meta": { "fallbackUsed": bool, "retries": number, "latencyMs": number } }`.
+`{ "plan": TrainingPlan, "meta": { "fallbackUsed": bool, "painReported": bool, "retries": number, "latencyMs": number } }`.
 O header `x-adjust-plan-fallback` espelha `meta.fallbackUsed`. 400 para header ausente ou payload
 inválido, 403 para quem não é premium.
 
@@ -63,7 +63,7 @@ Vale a primeira linha que se aplicar a cada exercício:
 
 | Situação                                                                   | Carga        |
 | -------------------------------------------------------------------------- | ------------ |
-| O usuário relatou dor que atinge o exercício                               | reduz 10%    |
+| O usuário relatou dor que atinge o exercício                               | pausa        |
 | O usuário achou o exercício (ou a semana) pesado                           | reduz 5%     |
 | Sem séries registradas                                                     | mantém       |
 | RPE médio 9 ou mais, ou até metade das séries feitas                       | reduz 5%     |
@@ -78,6 +78,11 @@ Vale a primeira linha que se aplicar a cada exercício:
 conta parte da carga que a pessoa usou, em passos de 0,5 kg, e uma redução nunca deixa a carga acima
 do plano. Em exercícios de peso corporal, aumentar soma uma repetição (ou 5 segundos) e reduzir tira
 uma série, sem descer de duas.
+
+Um exercício pausado (`paused: true`) continua no plano, sem mudar de carga, e o app o deixa fora
+dos treinos. Nenhum ajuste o altera: quem decide a volta é o usuário, no app. `meta.painReported`
+diz que houve relato de dor mesmo quando nenhum exercício foi pausado, para o app não responder que
+está tudo bem.
 
 A troca de exercício só acontece quando o usuário pede, e nunca quando há relato de dor: a variação
 costuma forçar a mesma região. O exercício novo entra 10% mais leve. Como rede de segurança,

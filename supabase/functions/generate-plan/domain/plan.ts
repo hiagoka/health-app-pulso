@@ -28,6 +28,8 @@ export const ExerciseSchema = z.object({
   loadKg: z.number().min(0, 'loadKg não pode ser negativo'),
   restSeconds: z.number().min(0).nullable().optional(),
   notes: z.string().nullable().optional(),
+  /** Fora dos treinos por causa de uma dor, até o usuário voltar com ele. */
+  paused: z.boolean().optional(),
 });
 export type Exercise = z.infer<typeof ExerciseSchema>;
 

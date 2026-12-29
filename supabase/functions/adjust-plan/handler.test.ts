@@ -179,6 +179,53 @@ Deno.test('handleAdjustPlan — dor no texto impede aumento e troca, mesmo que a
   assertEquals(result.status, 200);
   if (result.status !== 200) return;
   assertEquals(result.body.plan.days, currentPlan.days);
+  // O app precisa saber para não dizer que está tudo bem.
+  assertEquals(result.body.meta.painReported, true);
+});
+
+Deno.test('handleAdjustPlan — dor pausa só os exercícios que a IA apontou', async () => {
+  const comDor = {
+    overall: 'normal',
+    pain: true,
+    exercises: [{ dayIndex: 1, order: 1, feeling: 'dor' }],
+  };
+  const ai = new FakeAiClient([comDor]);
+  const result = await handleAdjustPlan(
+    requestBody({ feedback: 'Estou com uma dor no ombro' }),
+    userId,
+    deps(ai),
+  );
+  assertEquals(result.status, 200);
+  if (result.status !== 200) return;
+  assertEquals(result.body.meta.painReported, true);
+  const pausados = result.body.plan.days.flatMap((d) =>
+    d.exercises.filter((e) => e.paused).map((e) => [d.dayIndex, e.order])
+  );
+  assertEquals(pausados, [[1, 1]]);
+
+  // A pausa sobrevive ao próximo ajuste.
+  const depois = await handleAdjustPlan(
+    requestBody({ plan: result.body.plan, feedback: null }),
+    userId,
+    deps(ai),
+  );
+  assertEquals(depois.status, 200);
+  if (depois.status !== 200) return;
+  assertEquals(depois.body.plan.days[0].exercises[0].paused, true);
+  assertEquals(depois.body.meta.painReported, false);
+});
+
+Deno.test('handleAdjustPlan — sem conseguir ler o comentário, ainda avisa da dor', async () => {
+  const ai = new FakeAiClient([new Error('timeout')]);
+  const result = await handleAdjustPlan(
+    requestBody({ feedback: 'Meu joelho dói' }),
+    userId,
+    deps(ai),
+  );
+  assertEquals(result.status, 200);
+  if (result.status !== 200) return;
+  assertEquals(result.body.meta.fallbackUsed, true);
+  assertEquals(result.body.meta.painReported, true);
 });
 
 Deno.test('handleAdjustPlan — retries esgotados: devolve o plano atual intacto com fallbackUsed', async () => {

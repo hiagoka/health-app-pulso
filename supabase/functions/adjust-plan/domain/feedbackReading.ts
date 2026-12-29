@@ -51,6 +51,11 @@ export const FEEDBACK_OUTPUT_SPEC: StructuredOutputSpec = {
   },
 };
 
+/** A IA entendeu que há dor, no geral ou em algum exercício. */
+export function reportsPain(reading: FeedbackReading): boolean {
+  return reading.pain || reading.exercises.some((e) => e.feeling === 'dor');
+}
+
 /**
  * Rede de segurança para quando a IA não percebe um relato de dor. Um falso
  * positivo ("sem dor") só deixa o ajuste mais cauteloso.

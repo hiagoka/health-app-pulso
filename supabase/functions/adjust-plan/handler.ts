@@ -5,6 +5,7 @@ import {
   FEEDBACK_OUTPUT_SPEC,
   FeedbackReadingSchema,
   mentionsPain,
+  reportsPain,
 } from './domain/feedbackReading.ts';
 import { adjustDays } from './domain/progression.ts';
 import { buildFeedbackPrompt } from './prompt.ts';
@@ -36,6 +37,8 @@ export interface AdjustPlanResponseBody {
   meta: {
     /** true quando não deu para ler o feedback e o plano devolvido é o atual, sem mudanças. */
     fallbackUsed: boolean;
+    /** O usuário falou de dor, mesmo que nenhum exercício tenha sido pausado. */
+    painReported: boolean;
     retries: number;
     latencyMs: number;
   };
@@ -118,18 +121,15 @@ export async function handleAdjustPlan(
   // subir a carga de quem relatou dor. Nesse caso, nada muda.
   const fallbackUsed = feedback !== null && reading === null;
   const retries = Math.max(0, attemptsUsed - 1);
+  const painReported = (feedback !== null && mentionsPain(feedback)) ||
+    (reading !== null && reportsPain(reading));
 
   const plan: TrainingPlan = fallbackUsed ? current : {
     ...current,
     version: current.version + 1,
     status: 'active',
     generatedAt: now().toISOString(),
-    days: adjustDays(
-      current,
-      request.summary,
-      reading,
-      feedback !== null && mentionsPain(feedback),
-    ),
+    days: adjustDays(current, request.summary, reading, painReported),
   };
 
   const latencyMs = Math.round(clock() - start);
@@ -142,7 +142,7 @@ export async function handleAdjustPlan(
     success: true,
   });
 
-  return { status: 200, body: { plan, meta: { fallbackUsed, retries, latencyMs } } };
+  return { status: 200, body: { plan, meta: { fallbackUsed, painReported, retries, latencyMs } } };
 }
 
 /** Um exercício que não está no plano indica que a IA se perdeu. */

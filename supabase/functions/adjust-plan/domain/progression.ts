@@ -13,14 +13,15 @@ const REDUCE_FROM_RPE = 9;
 /** Fazer até esta fração das séries conta como "muitas não foram feitas". */
 const FEW_SETS_RATIO = 0.5;
 
-const PAIN_CHANGE = -0.1;
+/** Folga de um exercício que entra no lugar de outro. */
+const SWAP_CHANGE = -0.1;
 const LOAD_STEP_KG = 0.5;
 const REPS_CAP = 30;
 const SECONDS_STEP = 5;
 const SECONDS_CAP = 120;
 
 /** Quanto mudar a carga, em fração. Zero mantém. */
-type Change = 0 | 0.025 | 0.05 | -0.05 | typeof PAIN_CHANGE;
+type Change = 0 | 0.025 | 0.05 | -0.05 | typeof SWAP_CHANGE;
 
 export function decideChange(
   exercise: Pick<Exercise, 'reps'>,
@@ -29,7 +30,6 @@ export function decideChange(
   pain: boolean,
 ): Change {
   // O que o usuário disse deste exercício vale mesmo sem séries registradas.
-  if (feeling === 'dor') return PAIN_CHANGE;
   if (feeling === 'pesado') return -0.05;
 
   if (!done || done.completedSets === 0) return 0;
@@ -57,11 +57,12 @@ export function applyToLoad(plannedKg: number, performedKg: number | null, chang
   const planned = plannedKg > 0 ? plannedKg : Infinity;
   // Parte do que a pessoa levantou de verdade, que pode não ser o planejado.
   const performed = performedKg !== null && performedKg > 0 ? performedKg : plannedKg;
-  // Com dor, parte do menor dos dois, para aliviar sempre.
-  const base = change === PAIN_CHANGE ? Math.min(performed, planned) : performed;
-  const target = base * (1 + change);
+  const target = performed * (1 + change);
   if (change > 0) {
-    return Math.max(roundToStep(target, Math.round), roundToStep(base, Math.floor) + LOAD_STEP_KG);
+    return Math.max(
+      roundToStep(target, Math.round),
+      roundToStep(performed, Math.floor) + LOAD_STEP_KG,
+    );
   }
   // Reduzir nunca deixa a carga acima do plano.
   return Math.max(Math.min(roundToStep(target, Math.floor), planned), LOAD_STEP_KG);
@@ -127,10 +128,15 @@ function adjustDay(
   const names = new Set(day.exercises.map((e) => normalize(e.name)));
 
   const exercises = day.exercises.map((exercise) => {
+    // Quem decide a volta é o usuário, no app.
+    if (exercise.paused) return exercise;
     const done = doneDay?.exercises.find((e) => e.name === exercise.name);
     const noted = reading?.exercises.find(
       (e) => e.dayIndex === day.dayIndex && e.order === exercise.order,
     );
+    // Aliviar a carga ainda forçaria a região dolorida: o exercício sai do treino.
+    if (noted?.feeling === 'dor') return { ...exercise, paused: true };
+
     // O geral só vale para o que foi feito: não há o que concluir do resto.
     const overall = done && done.completedSets > 0 ? reading?.overall : undefined;
     // A IA costuma repetir o geral em cada exercício; isso não é uma citação.
@@ -144,7 +150,7 @@ function adjustDay(
     names.add(normalize(swap));
     // Exercício novo, sem histórico: nunca acima do plano, e com folga.
     const loadKg = exercise.loadKg > 0
-      ? applyToLoad(Math.min(exercise.loadKg, adjusted.loadKg), null, PAIN_CHANGE)
+      ? applyToLoad(Math.min(exercise.loadKg, adjusted.loadKg), null, SWAP_CHANGE)
       : 0;
     return { ...adjusted, name: swap, loadKg, notes: null };
   });
@@ -156,10 +162,8 @@ export function adjustDays(
   plan: TrainingPlan,
   summary: WeekSummary,
   reading: FeedbackReading | null,
-  /** O texto fala de dor, mesmo que a IA não tenha marcado. */
-  painMentioned = false,
+  /** O usuário falou de dor, no texto ou na leitura da IA. */
+  pain = false,
 ): PlanDay[] {
-  const pain = painMentioned || reading?.pain === true ||
-    (reading?.exercises.some((e) => e.feeling === 'dor') ?? false);
   return plan.days.map((day) => adjustDay(day, summary, reading, pain));
 }
