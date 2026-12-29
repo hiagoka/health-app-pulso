@@ -42,7 +42,7 @@ struct WorkoutPreviewRow: View {
             if expandido { PlanExerciseList(exercicios: exercicios) }
         }
         .padding(Theme.Spacing.md)
-        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .cardBackground()
     }
 }
 

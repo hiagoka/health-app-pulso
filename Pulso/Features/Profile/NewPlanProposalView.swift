@@ -32,10 +32,14 @@ struct NewPlanProposalView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(Theme.Spacing.md)
-                        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+                        .cardBackground()
                     }
                 }
+                // Margem dentro da rolagem, para a sombra dos cartões caber.
+                .padding(.horizontal, Theme.Spacing.lg)
+                .padding(.bottom, Theme.Spacing.lg)
             }
+            .padding(.horizontal, -Theme.Spacing.lg)
             .scrollIndicators(.hidden)
 
             if let erro {

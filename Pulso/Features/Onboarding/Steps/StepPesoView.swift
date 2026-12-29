@@ -33,7 +33,7 @@ struct StepPesoView: View {
                     .accessibilityHidden(true)
             }
             .padding(Theme.Spacing.lg)
-            .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+            .cardBackground()
             .contentShape(Rectangle())
             .onTapGesture { digitando = true }
         }

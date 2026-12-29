@@ -43,6 +43,7 @@ struct WeekHighlightCard: View {
         .background { PulseBackdrop() }
         .background(Theme.Colors.primary)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .cardBackground(Theme.Colors.primary)
     }
 
     /// Lado a lado, ou empilhados quando a letra é muito grande.

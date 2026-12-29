@@ -48,7 +48,7 @@ struct SelectableChip: View {
             .padding(.vertical, Theme.Spacing.sm + Theme.Spacing.xs)
             .padding(.horizontal, Theme.Spacing.md)
             .frame(minHeight: 72)
-            .background(background, in: RoundedRectangle(cornerRadius: Theme.Radius.lg))
+            .cardBackground(background, radius: Theme.Radius.lg)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

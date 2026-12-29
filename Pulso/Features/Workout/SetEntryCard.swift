@@ -69,6 +69,7 @@ struct SetEntryCard: View {
         .background { PulseBackdrop() }
         .background(Theme.Colors.primary)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .cardBackground(Theme.Colors.primary)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Button("Diminuir", systemImage: "minus") {

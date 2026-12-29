@@ -83,7 +83,11 @@ struct ProfileView: View {
                     ProfileEquipmentRow(texto: equipamento) { path.append(.equipamento) }
                     .entrance(4)
                 }
+                // Margem dentro da rolagem, para a sombra dos cartões caber.
+                .padding(.horizontal, Theme.Spacing.lg)
+                .padding(.bottom, Theme.Spacing.lg)
             }
+            .padding(.horizontal, -Theme.Spacing.lg)
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
 

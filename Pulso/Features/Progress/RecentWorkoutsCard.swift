@@ -30,7 +30,7 @@ struct RecentWorkoutsCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Spacing.lg)
-        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .cardBackground()
     }
 
     private func linha(_ sessao: SessaoRecente) -> some View {

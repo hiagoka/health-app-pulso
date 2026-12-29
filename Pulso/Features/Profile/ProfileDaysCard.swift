@@ -25,7 +25,7 @@ struct ProfileDaysCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Spacing.md)
-        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .cardBackground()
         .animation(.snappy, value: dias)
         .sensoryFeedback(.selection, trigger: dias)
         .accessibilityElement()

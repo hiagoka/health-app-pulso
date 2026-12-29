@@ -129,7 +129,7 @@ struct PlanWeekView: View {
                 ) { onComecarTreino(treino) }
             }
         }
-        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .cardBackground()
     }
 
     private var ajustar: some View {

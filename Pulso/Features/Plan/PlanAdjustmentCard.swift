@@ -55,6 +55,7 @@ struct PlanAdjustmentCard: View {
                     .foregroundStyle(Theme.Colors.textMuted)
             }
             .background(Theme.Colors.aiSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+            .cardBackground()
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
@@ -79,7 +80,7 @@ struct PlanAdjustmentCard: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .cardBackground()
     }
 
     private func linha(

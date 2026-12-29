@@ -7,12 +7,15 @@ import UIKit
 /// documentados na prancha de identidade visual.
 enum Theme {
     enum Colors {
-        // Fundo e superfícies.
-        static let background = Color(light: 0xFBF7F8, dark: 0x070D20)
-        static let surface = Color(light: 0xF3E9ED, dark: 0x101830)
-        static let surfaceElevated = Color(light: 0xE9DCE2, dark: 0x1A2442)
-        static let border = Color(light: 0xE2D4DA, dark: 0x242F50)
-        static let borderStrong = Color(light: 0xCDBCC4, dark: 0x354268)
+        // Fundo e superfícies. No claro, o fundo tem cor para os cartões brancos
+        // se destacarem dele.
+        static let background = Color(light: 0xEFE4E9, dark: 0x070D20)
+        static let surface = Color(light: 0xFFFFFF, dark: 0x101830)
+        static let surfaceElevated = Color(light: 0xE0CFD7, dark: 0x1A2442)
+        static let border = Color(light: 0xD9C8D0, dark: 0x242F50)
+        static let borderStrong = Color(light: 0xC2AEB8, dark: 0x354268)
+        /// Sombra dos cartões. No escuro quase não aparece: ali quem separa é a cor.
+        static let shadow = Color(light: 0x5A1F38, dark: 0x000000).opacity(0.14)
 
         // Texto.
         static let text = Color(light: 0x17111C, dark: 0xF6F2F7)

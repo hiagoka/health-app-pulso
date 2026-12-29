@@ -24,7 +24,7 @@ struct EffortPicker: View {
         }
         .padding([.horizontal, .top], Theme.Spacing.md)
         .padding(.bottom, Theme.Spacing.sm)
-        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .cardBackground()
         .sensoryFeedback(.selection, trigger: valor)
     }
 

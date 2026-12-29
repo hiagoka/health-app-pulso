@@ -31,7 +31,7 @@ struct ProfileTile<Detalhe: View>: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(Theme.Spacing.md)
-            .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+            .cardBackground()
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityElement(children: .combine)
@@ -89,7 +89,7 @@ struct ProfileEquipmentRow: View {
                 EditIcon()
             }
             .padding(Theme.Spacing.md)
-            .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+            .cardBackground()
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityElement(children: .combine)

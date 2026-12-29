@@ -75,7 +75,7 @@ struct ExerciseSwapView: View {
                 .scrollContentBackground(.hidden)
                 .padding(Theme.Spacing.sm)
                 .frame(height: 110)
-                .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.lg))
+                .cardBackground(radius: Theme.Radius.lg)
                 .overlay(alignment: .topLeading) {
                     if viewModel.motivo.isEmpty {
                         Text("Opcional. Ex.: sinto dor no ombro")
