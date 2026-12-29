@@ -5,6 +5,8 @@ import SwiftUI
 /// recorde e a evolução; o nome do exercício é o seletor.
 struct LoadProgressCard: View {
     let exercicios: [String]
+    /// Os que já saíram do plano.
+    var antigos: [String] = []
     @Binding var selecionado: String?
     let evolucao: EvolucaoCarga
 
@@ -46,8 +48,9 @@ struct LoadProgressCard: View {
     private var seletor: some View {
         Menu {
             Picker("Exercício", selection: $selecionado) {
-                ForEach(exercicios, id: \.self) { nome in
-                    Text(nome).tag(Optional(nome))
+                opcoes(exercicios)
+                if !antigos.isEmpty {
+                    Section("Fora do plano atual") { opcoes(antigos) }
                 }
             }
         } label: {
@@ -66,6 +69,12 @@ struct LoadProgressCard: View {
         }
         .accessibilityLabel("Exercício")
         .accessibilityValue(selecionado ?? "")
+    }
+
+    private func opcoes(_ nomes: [String]) -> some View {
+        ForEach(nomes, id: \.self) { nome in
+            Text(nome).tag(Optional(nome))
+        }
     }
 
     private var legenda: Text {

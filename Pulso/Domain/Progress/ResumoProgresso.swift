@@ -1,9 +1,8 @@
 import Foundation
 
 /// Tudo que a tela de Progresso mostra, calculado a partir das sessões
-/// concluídas. Os registros só guardam `exercicioId`, então os nomes vêm do
-/// plano atual: séries de exercícios que saíram do plano numa troca não
-/// entram nos recordes nem na evolução (mas contam no volume).
+/// concluídas. Os registros só guardam `exercicioId`: o nome vem do plano atual
+/// ou, para quem saiu dele, do que a sessão guardou (`SessaoTreino.nomes`).
 struct ResumoProgresso: Equatable {
     static let sessoesRecentes = 10
 
@@ -14,8 +13,11 @@ struct ResumoProgresso: Equatable {
     /// Evolução da carga máxima por nome de exercício, em ordem cronológica.
     var evolucao: [String: [PontoEvolucao]]
     var recentes: [SessaoRecente]
+    /// Exercícios com evolução que estão no plano atual.
+    var exercicios: [String]
+    /// Os que já saíram do plano, mas têm histórico.
+    var exerciciosAntigos: [String]
 
-    var exercicios: [String] { evolucao.keys.sorted() }
     var temDados: Bool { totalTreinos > 0 }
 }
 
@@ -36,6 +38,7 @@ extension ResumoProgresso {
             plano.treinos.flatMap(\.exercicios).map { ($0.id, $0.nome) },
             uniquingKeysWith: { primeiro, _ in primeiro }
         )
+        let nomesDoPlano = Dictionary(nomes.values.map { ($0.chaveDeNome, $0) }, uniquingKeysWith: min)
         let focos = Dictionary(plano.treinos.map { ($0.diaIndex, $0.foco) }, uniquingKeysWith: { primeiro, _ in primeiro })
 
         func inicioSemana(_ data: Date) -> Date {
@@ -54,7 +57,10 @@ extension ResumoProgresso {
 
             var maximaNaSessao: [String: Double] = [:]
             for registro in sessao.registros where registro.cargaKg > 0 {
-                guard let nome = nomes[registro.exercicioId] else { continue }
+                let guardado = sessao.nomes?[registro.exercicioId]
+                // Quem saiu e voltou ao plano tem outro id, mas é o mesmo exercício.
+                guard let nome = nomes[registro.exercicioId]
+                    ?? guardado.map({ nomesDoPlano[$0.chaveDeNome] ?? $0 }) else { continue }
                 maximaNaSessao[nome] = max(maximaNaSessao[nome] ?? 0, registro.cargaKg)
 
                 let candidato = RecordeExercicio(
@@ -81,18 +87,22 @@ extension ResumoProgresso {
         let recentes = concluidas.reversed().prefix(Self.sessoesRecentes).compactMap { sessao -> SessaoRecente? in
             guard let fim = sessao.concluidaEm else { return nil }
             return SessaoRecente(
-                id: sessao.id, foco: focos[sessao.diaIndex] ?? String(localized: "Treino"), concluidaEm: fim,
+                id: sessao.id, foco: sessao.foco ?? focos[sessao.diaIndex] ?? String(localized: "Treino"), concluidaEm: fim,
                 duracao: sessao.duracao ?? 0, volumeKg: sessao.volumeTotalKg, series: sessao.registros.count
             )
         }
 
+        let atuais = Set(nomes.values)
+        let comEvolucao = evolucao.keys.sorted()
         self.init(
             totalTreinos: concluidas.count,
             volumeTotalKg: concluidas.reduce(0) { $0 + $1.volumeTotalKg },
             semanas: semanas,
             recordes: melhores.values.sorted { $0.exercicio < $1.exercicio },
             evolucao: evolucao,
-            recentes: Array(recentes)
+            recentes: Array(recentes),
+            exercicios: comEvolucao.filter(atuais.contains),
+            exerciciosAntigos: comEvolucao.filter { !atuais.contains($0) }
         )
     }
 }

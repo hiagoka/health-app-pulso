@@ -91,10 +91,21 @@ final class RemotePlanRepository: PlanRepository {
 
     private func save(_ plano: Plano) throws {
         if let record = try context.fetch(FetchDescriptor<PlanRecord>()).first {
+            try guardarNomesNosTreinos(de: record.toDomain())
             record.update(from: plano)
         } else {
             context.insert(PlanRecord(from: plano))
         }
         try context.save()
+    }
+
+    /// Os treinos só guardam ids: antes de o plano mudar, eles levam os nomes
+    /// que só o plano antigo conhece. Vai no mesmo `save` do plano novo.
+    private func guardarNomesNosTreinos(de anterior: Plano) throws {
+        for record in try context.fetch(FetchDescriptor<WorkoutSessionRecord>()) {
+            let sessao = record.toDomain()
+            let completa = sessao.guardandoNomes(de: anterior)
+            if completa != sessao { record.update(from: completa) }
+        }
     }
 }

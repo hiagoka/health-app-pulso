@@ -98,6 +98,7 @@ struct ProgressoView: View {
                let evolucao = EvolucaoCarga(pontos: resumo.evolucao[nome] ?? []) {
                 LoadProgressCard(
                     exercicios: resumo.exercicios,
+                    antigos: resumo.exerciciosAntigos,
                     selecionado: $viewModel.exercicioSelecionado,
                     evolucao: evolucao
                 )

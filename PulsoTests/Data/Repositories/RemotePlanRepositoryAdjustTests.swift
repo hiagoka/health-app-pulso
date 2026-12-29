@@ -9,7 +9,7 @@ struct RemotePlanRepositoryAdjustTests {
 
     private func makeContainer() throws -> ModelContainer {
         try ModelContainer(
-            for: PlanRecord.self,
+            for: PlanRecord.self, WorkoutSessionRecord.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
     }
@@ -134,5 +134,23 @@ struct RemotePlanRepositoryAdjustTests {
 
         _ = try await repository.adjust(gravado, resumo: resumo(), feedback: nil)
         #expect(adjust.lastRequest?.plan.days[0].exercises[0].paused == true)
+    }
+
+    @Test func trocarDePlanoGuardaNosTreinosOsNomesDoPlanoAntigo() async throws {
+        let container = try makeContainer()
+        container.mainContext.insert(PlanRecord(from: atual))
+        let serie = RegistroSerie(id: "r", exercicioId: "1", numero: 1, cargaKg: 40, repeticoes: 8, rpe: nil, completedAt: .now)
+        container.mainContext.insert(WorkoutSessionRecord(from: SessaoTreino(
+            id: "s", diaIndex: 1, iniciadaEm: .now, concluidaEm: .now, registros: [serie]
+        )))
+        var novo = atual
+        novo.treinos = [Treino(diaIndex: 1, foco: "Corpo todo", exercicios: [])]
+
+        try await makeRepository(adjust: MockAdjustPlanRemoteDataSource(), container: container).aplicarAjuste(novo)
+
+        let sessao = try #require(try container.mainContext.fetch(FetchDescriptor<WorkoutSessionRecord>()).first?.toDomain())
+        #expect(sessao.nomes == ["1": "Supino reto"])
+        #expect(sessao.foco == "Peito e tríceps")
+        #expect(sessao.registros == [serie])
     }
 }

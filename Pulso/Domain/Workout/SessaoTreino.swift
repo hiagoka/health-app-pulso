@@ -9,6 +9,11 @@ struct SessaoTreino: Codable, Equatable, Hashable, Identifiable {
     var iniciadaEm: Date
     var concluidaEm: Date?
     var registros: [RegistroSerie]
+    /// Foco do dia e nomes dos exercícios (por id), gravados quando o plano em
+    /// que o treino foi feito é trocado (ver `guardandoNomes(de:)`). `nil`
+    /// enquanto o plano atual ainda sabe responder.
+    var foco: String?
+    var nomes: [String: String]?
 
     var concluida: Bool { concluidaEm != nil }
 
@@ -44,5 +49,19 @@ struct SessaoTreino: Codable, Equatable, Hashable, Identifiable {
 
     func registros(para exercicioId: String) -> [RegistroSerie] {
         registros.filter { $0.exercicioId == exercicioId }
+    }
+
+    /// Copia do plano o que só ele sabe deste treino, para o histórico
+    /// continuar legível depois que o plano mudar. O que já foi gravado fica.
+    func guardandoNomes(de plano: Plano) -> SessaoTreino {
+        guard !registros.isEmpty else { return self }
+        var copia = self
+        copia.foco = foco ?? plano.treinos.first { $0.diaIndex == diaIndex }?.foco
+        let feitos = Set(registros.map(\.exercicioId))
+        for exercicio in plano.treinos.flatMap(\.exercicios)
+        where feitos.contains(exercicio.id) && copia.nomes?[exercicio.id] == nil {
+            copia.nomes = (copia.nomes ?? [:]).merging([exercicio.id: exercicio.nome]) { antigo, _ in antigo }
+        }
+        return copia
     }
 }

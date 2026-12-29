@@ -51,4 +51,25 @@ struct SessaoTreinoTests {
         #expect(sessao.registros(para: "a").count == 1)
         #expect(sessao.registros(para: "c").isEmpty)
     }
+
+    @Test func guardaOsNomesDoPlanoSemTrocarOsJaGuardados() {
+        func serie(_ exercicio: String) -> RegistroSerie {
+            RegistroSerie(id: exercicio, exercicioId: exercicio, numero: 1, cargaKg: 40, repeticoes: 8, rpe: nil, completedAt: .now)
+        }
+        var sessao = SessaoTreino(id: "s", diaIndex: 1, iniciadaEm: .now, concluidaEm: .now, registros: [serie("1"), serie("x")])
+        sessao.nomes = ["x": "Remada"]
+        let guardada = sessao.guardandoNomes(de: .exemplo)
+        #expect(guardada.nomes == ["1": "Supino reto", "x": "Remada"])
+        #expect(guardada.foco == "Peito e tríceps")
+
+        var outro = Plano.exemplo
+        outro.treinos[0].foco = "Outro"
+        outro.treinos[0].exercicios[0].nome = "Outro"
+        #expect(guardada.guardandoNomes(de: outro) == guardada)
+    }
+
+    @Test func treinoSemSeriesNaoGuardaNada() {
+        let vazia = SessaoTreino(id: "s", diaIndex: 1, iniciadaEm: .now, concluidaEm: nil, registros: [])
+        #expect(vazia.guardandoNomes(de: .exemplo) == vazia)
+    }
 }

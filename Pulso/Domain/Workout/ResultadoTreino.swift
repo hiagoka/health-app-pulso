@@ -31,6 +31,7 @@ extension ResultadoTreino {
         let anteriores = historico
             .filter { $0.id != sessao.id && $0.iniciadaEm < sessao.iniciadaEm && $0.feitoEm != nil }
             .sorted { $0.iniciadaEm > $1.iniciadaEm }
+            .map { $0.usandoIds(de: treino) }
 
         // Só compara com um treino dos mesmos exercícios: com outros, mais ou
         // menos quilos não diz nada.
@@ -75,5 +76,24 @@ extension ResultadoTreino {
     /// Maior carga por exercício, sem os feitos só com o peso do corpo.
     private static func cargasMaximas(_ registros: [RegistroSerie]) -> [String: Double] {
         Dictionary(registros.filter { $0.cargaKg > 0 }.map { ($0.exercicioId, $0.cargaKg) }, uniquingKeysWith: max)
+    }
+}
+
+private extension SessaoTreino {
+    /// Um exercício que saiu do plano e voltou tem outro id: pelo nome guardado,
+    /// as séries antigas passam a apontar para ele.
+    func usandoIds(de treino: Treino) -> SessaoTreino {
+        guard let nomes else { return self }
+        let ids = Dictionary(treino.exercicios.map { ($0.nome.chaveDeNome, $0.id) }, uniquingKeysWith: { primeiro, _ in primeiro })
+        let atuais = Set(treino.exercicios.map(\.id))
+        var copia = self
+        copia.registros = registros.map { registro in
+            guard !atuais.contains(registro.exercicioId),
+                  let nome = nomes[registro.exercicioId], let id = ids[nome.chaveDeNome] else { return registro }
+            var registro = registro
+            registro.exercicioId = id
+            return registro
+        }
+        return copia
     }
 }

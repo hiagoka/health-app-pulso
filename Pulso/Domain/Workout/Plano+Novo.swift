@@ -42,7 +42,7 @@ private extension Exercicio {
     }
 }
 
-private extension String {
+extension String {
     /// Ignora maiúsculas, acentos e espaços nas pontas.
     var chaveDeNome: String {
         trimmingCharacters(in: .whitespaces)
