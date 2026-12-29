@@ -18,6 +18,17 @@ struct WorkoutSessionViewModelSwapTests {
         #expect(viewModel.treino.diaIndex == Treino.exemplo.diaIndex)
     }
 
+    /// A troca devolve o plano inteiro, com os pausados.
+    @Test func aplicarPlanoNaoTrazDeVoltaOExercicioPausado() throws {
+        let viewModel = WorkoutSessionViewModel(treino: .exemplo, repository: MockWorkoutSessionRepository())
+        var plano = try #require(Plano.exemplo.substituindo(exercicioId: "1", por: novo))
+        plano.treinos[0].exercicios[1].emPausa = true
+
+        viewModel.aplicarPlano(plano)
+
+        #expect(viewModel.exercicios.map(\.id) == ["novo"])
+    }
+
     @Test func aplicarPlanoSemOMesmoDiaNaoMudaNada() {
         let viewModel = WorkoutSessionViewModel(treino: .exemplo, repository: MockWorkoutSessionRepository())
         var plano = Plano.exemplo

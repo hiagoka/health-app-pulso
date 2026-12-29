@@ -115,4 +115,24 @@ struct RemotePlanRepositoryAdjustTests {
         }
         #expect(try await repository.load() == nil)
     }
+
+    @Test func pausaPorDorVaiEVoltaDoServidorEFicaGravada() async throws {
+        var resposta = response()
+        resposta.plan.days[0].exercises[0].paused = true
+        resposta.meta.painReported = true
+        let adjust = MockAdjustPlanRemoteDataSource()
+        adjust.result = .success(resposta)
+        let container = try makeContainer()
+        container.mainContext.insert(PlanRecord(from: atual))
+        let repository = makeRepository(adjust: adjust, container: container)
+
+        let resultado = try await repository.adjust(atual, resumo: resumo(), feedback: "dor no ombro")
+        #expect(resultado.dor)
+        try await repository.aplicarAjuste(resultado.plano)
+        let gravado = try #require(try await repository.load())
+        #expect(gravado.pausados.map(\.id) == ["1"])
+
+        _ = try await repository.adjust(gravado, resumo: resumo(), feedback: nil)
+        #expect(adjust.lastRequest?.plan.days[0].exercises[0].paused == true)
+    }
 }

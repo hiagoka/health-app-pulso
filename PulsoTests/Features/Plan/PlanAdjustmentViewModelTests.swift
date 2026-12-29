@@ -222,4 +222,44 @@ struct PlanAdjustmentViewModelTests {
         }
         #expect(!mensagem.isEmpty)
     }
+
+    @Test func dorSemExercicioApontadoNaoPassaPorTudoBem() async throws {
+        let repository = MockPlanRepository(stored: plano())
+        repository.adjustResultado = AjustePlanoResultado(plano: plano(), ajustado: true, dor: true)
+        let (viewModel, _) = try await makeViewModel(repository: repository)
+        viewModel.feedback = "Estou com dor"
+        await viewModel.ajustar(plano())
+        #expect(viewModel.estado == .semMudancas)
+        #expect(viewModel.dorRelatada)
+
+        // O próximo pedido começa do zero.
+        repository.adjustResultado = nil
+        viewModel.feedback = "Foi bom"
+        await viewModel.ajustar(plano())
+        #expect(!viewModel.dorRelatada)
+    }
+
+    @Test func voltarComPausadosGravaSemChamarAIA() async throws {
+        var pausado = plano()
+        pausado.treinos[0].exercicios[0].emPausa = true
+        let (viewModel, repository) = try await makeViewModel(repository: MockPlanRepository(stored: pausado))
+
+        let novo = await viewModel.voltarComPausados(pausado)
+        #expect(novo?.pausados.isEmpty == true)
+        #expect(novo?.treinos[0].exercicios[0].cargaAlvoKg == 36)
+        #expect(repository.stored == novo)
+        #expect(repository.adjustCallCount == 0)
+    }
+
+    @Test func falhaAoVoltarMantemAPausa() async throws {
+        struct Falha: Error {}
+        var pausado = plano()
+        pausado.treinos[0].exercicios[0].emPausa = true
+        let (viewModel, repository) = try await makeViewModel(repository: MockPlanRepository(stored: pausado))
+        repository.aplicarAjusteError = Falha()
+
+        #expect(await viewModel.voltarComPausados(pausado) == nil)
+        #expect(viewModel.falhouAoVoltar)
+        #expect(repository.stored == pausado)
+    }
 }

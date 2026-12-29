@@ -38,7 +38,7 @@ final class WorkoutSessionViewModel {
     /// da versão nova. As séries já registradas dos outros exercícios seguem
     /// valendo, porque a troca não mexe nos ids deles.
     func aplicarPlano(_ plano: Plano) {
-        if let atualizado = plano.treinos.first(where: { $0.diaIndex == treino.diaIndex }) {
+        if let atualizado = plano.semPausados.treinos.first(where: { $0.diaIndex == treino.diaIndex }) {
             treino = atualizado
             // A próxima série pode ser do exercício trocado.
             agendarAviso()

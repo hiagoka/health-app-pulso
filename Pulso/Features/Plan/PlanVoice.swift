@@ -4,6 +4,7 @@ import Foundation
 enum PlanVoice {
     /// O que falta para fechar a semana.
     static func semana(feitos: Int, total: Int) -> String {
+        if total == 0 { return String(localized: "Tudo em pausa por enquanto.") }
         let faltam = total - feitos
         if faltam <= 0 { return String(localized: "Semana fechada.") }
         if feitos == 0 {

@@ -12,7 +12,7 @@ struct PlanWeekView: View {
 
     private static let idAjuste = "ajuste"
 
-    private var treinos: [Treino] { plano.treinos.sorted { $0.diaIndex < $1.diaIndex } }
+    private var treinos: [Treino] { plano.semPausados.treinos.sorted { $0.diaIndex < $1.diaIndex } }
     private var proximo: Treino? { treinos.first { $0.diaIndex == semana.proximoDia } }
     /// O que falta vem antes do que já foi feito.
     private var outros: [Treino] {
@@ -40,7 +40,7 @@ struct PlanWeekView: View {
                     } else {
                         // Semana fechada é a hora de ajustar a próxima.
                         VStack(spacing: Theme.Spacing.sm) {
-                            if ajusteFechado { WeekCompleteCard(treinos: treinos.count) }
+                            if ajusteFechado, !treinos.isEmpty { WeekCompleteCard(treinos: treinos.count) }
                             ajustar
                         }
                         .entrance(1)
@@ -52,6 +52,13 @@ struct PlanWeekView: View {
                             dias
                         }
                         .entrance(2)
+                    }
+
+                    if !plano.pausados.isEmpty {
+                        PausedExercisesRow(exercicios: plano.pausados, falhou: ajuste.falhouAoVoltar) {
+                            Task { if let novo = await ajuste.voltarComPausados(plano) { onPlano(novo) } }
+                        }
+                        .entrance(3)
                     }
 
                     if proximo != nil {
@@ -90,7 +97,7 @@ struct PlanWeekView: View {
                     .font(Theme.Typography.subtitle)
                     .foregroundStyle(Theme.Colors.textMuted)
             }
-            WeekPulse(dias: treinos.map(\.diaIndex), semana: semana)
+            if !treinos.isEmpty { WeekPulse(dias: treinos.map(\.diaIndex), semana: semana) }
         }
     }
 

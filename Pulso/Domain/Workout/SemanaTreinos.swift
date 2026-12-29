@@ -1,7 +1,8 @@
 import Foundation
 
 /// Situação dos treinos do plano na semana do calendário: quais dias já foram
-/// feitos, qual está em andamento e qual vem a seguir.
+/// feitos, qual está em andamento e qual vem a seguir. Um dia com todos os
+/// exercícios em pausa não conta.
 struct SemanaTreinos: Equatable {
     var diasConcluidos: Set<Int>
     var diaEmAndamento: Int?
@@ -12,7 +13,7 @@ struct SemanaTreinos: Equatable {
 
 extension SemanaTreinos {
     init(plano: Plano, sessoes: [SessaoTreino], agora: Date = .now, calendar: Calendar = .current) {
-        let dias = plano.treinos.map(\.diaIndex).sorted()
+        let dias = plano.semPausados.treinos.map(\.diaIndex).sorted()
         let concluidos = Set(sessoes.compactMap { sessao -> Int? in
             guard let fim = sessao.feitoEm,
                   calendar.isDate(fim, equalTo: agora, toGranularity: .weekOfYear)

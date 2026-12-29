@@ -20,6 +20,11 @@ struct AdjustmentRow: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
 
+            if mudanca.tipo == .pausa {
+                Image(systemName: "pause.fill")
+                    .font(.system(size: 18, weight: .bold))
+                    .accessibilityLabel("em pausa")
+            }
             if let valores {
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.sm) {
                     Text(valores.antes)
@@ -48,7 +53,7 @@ struct AdjustmentRow: View {
 
     private var valores: (antes: String, depois: String)? {
         switch mudanca.tipo {
-        case .troca: nil
+        case .pausa, .troca: nil
         case .carga(let de, let para): (de.formatted(), "\(para.formatted()) kg")
         case .series(let de, let para): ("\(de)", para == 1 ? String(localized: "1 série") : String(localized: "\(para) séries"))
         case .repeticoes(let de, let para): (de, para)
@@ -61,6 +66,7 @@ struct AdjustmentRow: View {
         AdjustmentRow(mudanca: MudancaExercicio(id: "1", nome: "Supino reto com halteres", tipo: .carga(de: 24, para: 25)))
         AdjustmentRow(mudanca: MudancaExercicio(id: "2", nome: "Elevação frontal", tipo: .troca(anterior: "Elevação lateral")))
         AdjustmentRow(mudanca: MudancaExercicio(id: "3", nome: "Prancha", tipo: .repeticoes(de: "30-45s", para: "35-50s")))
+        AdjustmentRow(mudanca: MudancaExercicio(id: "4", nome: "Desenvolvimento com halteres", tipo: .pausa))
     }
     .foregroundStyle(Theme.Colors.onPrimary)
     .padding(Theme.Spacing.lg)

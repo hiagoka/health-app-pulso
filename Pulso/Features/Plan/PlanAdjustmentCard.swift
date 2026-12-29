@@ -20,7 +20,8 @@ struct PlanAdjustmentCard: View {
         Group {
             switch viewModel.estado {
             case .fechado: convite
-            case .aplicado(let ajustes, _, _): aplicado(ajustes)
+            case .aplicado(let ajustes, let novo, let anterior):
+                aplicado(ajustes, soPausas: soPausas(novo.mudancas(desde: anterior)))
             default: cartao
             }
         }
@@ -60,10 +61,15 @@ struct PlanAdjustmentCard: View {
         .requiresPremium(feature: .ajustarPlano, entitlement: entitlementService)
     }
 
-    private func aplicado(_ ajustes: Int) -> some View {
+    private func soPausas(_ mudancas: [MudancaExercicio]) -> Bool {
+        mudancas.allSatisfy { $0.tipo == .pausa }
+    }
+
+    private func aplicado(_ ajustes: Int, soPausas: Bool) -> some View {
         linha(
             icone: "checkmark", cor: Theme.Colors.success, fundo: Theme.Colors.successSoft,
-            titulo: String(localized: "Plano atualizado"), texto: AdjustmentVoice.aplicado(ajustes: ajustes)
+            titulo: String(localized: "Plano atualizado"),
+            texto: soPausas ? AdjustmentVoice.emPausa(exercicios: ajustes) : AdjustmentVoice.aplicado(ajustes: ajustes)
         ) {
             Button("Desfazer") {
                 Task { if let anterior = await viewModel.desfazer() { onPlano(anterior) } }
@@ -144,8 +150,10 @@ struct PlanAdjustmentCard: View {
     private var titulo: String? {
         switch viewModel.estado {
         case .ajustando(let treinos): AdjustmentVoice.espera(treinos: treinos)
-        case .proposta(_, let mudancas): AdjustmentVoice.proposta(ajustes: mudancas.count)
-        case .semMudancas: String(localized: "Nada para mudar")
+        case .proposta(_, let mudancas):
+            soPausas(mudancas)
+                ? AdjustmentVoice.pausar(exercicios: mudancas.count) : AdjustmentVoice.proposta(ajustes: mudancas.count)
+        case .semMudancas: viewModel.dorRelatada ? String(localized: "Cuidado com a dor") : String(localized: "Nada para mudar")
         case .semTreinos: String(localized: "Treine primeiro")
         case .erro: String(localized: "Não foi dessa vez")
         case .aplicado: String(localized: "Plano atualizado")
@@ -155,7 +163,12 @@ struct PlanAdjustmentCard: View {
 
     private var texto: String? {
         switch viewModel.estado {
-        case .semMudancas: String(localized: "Seu plano está no ponto. É só continuar.")
+        case .proposta(_, let mudancas) where viewModel.dorRelatada:
+            AdjustmentVoice.dor(pausou: mudancas.contains { $0.tipo == .pausa })
+        case .semMudancas:
+            viewModel.dorRelatada
+                ? AdjustmentVoice.dor(pausou: !plano.pausados.isEmpty)
+                : String(localized: "Seu plano está no ponto. É só continuar.")
         case .semTreinos: String(localized: "Feche um treino e a IA acerta as cargas a partir dele.")
         case .erro(let mensagem): mensagem
         default: nil
@@ -214,8 +227,8 @@ struct PlanAdjustmentCard: View {
     @ViewBuilder
     private var acoes: some View {
         switch viewModel.estado {
-        case .proposta:
-            PrimaryButton(title: "Usar no plano", variant: .onPrimary) {
+        case .proposta(_, let mudancas):
+            PrimaryButton(title: soPausas(mudancas) ? "Pausar" : "Usar no plano", variant: .onPrimary) {
                 Task { if let novo = await viewModel.aceitar() { onPlano(novo) } }
             }
             discretos {

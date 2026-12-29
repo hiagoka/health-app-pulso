@@ -44,11 +44,12 @@ final class RemotePlanRepository: PlanRepository {
     func adjust(_ plano: Plano, resumo: ResumoSemana, feedback: String?) async throws -> AjustePlanoResultado {
         let request = AdjustPlanRequestDTO(plano: plano, resumo: resumo, feedback: feedback)
         let response = try await adjustRemote.adjustPlan(request)
+        let dor = response.meta.painReported == true
         guard !response.meta.fallbackUsed else {
-            return AjustePlanoResultado(plano: plano, ajustado: false)
+            return AjustePlanoResultado(plano: plano, ajustado: false, dor: dor)
         }
         guard let ajustado = try? response.plan.toDomain() else { throw AjusteErro.respostaInvalida }
-        return AjustePlanoResultado(plano: ajustado.reaproveitandoIds(de: plano), ajustado: true)
+        return AjustePlanoResultado(plano: ajustado.reaproveitandoIds(de: plano), ajustado: true, dor: dor)
     }
 
     func aplicarAjuste(_ plano: Plano) async throws {

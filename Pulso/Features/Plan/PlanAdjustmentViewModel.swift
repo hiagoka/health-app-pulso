@@ -29,6 +29,9 @@ final class PlanAdjustmentViewModel {
 
     var feedback = ""
     private(set) var estado: Estado = .fechado
+    /// O último comentário falava de dor: a tela não pode dizer que está tudo bem.
+    private(set) var dorRelatada = false
+    private(set) var falhouAoVoltar = false
 
     /// O plano de que a proposta partiu.
     private var base: Plano?
@@ -49,6 +52,7 @@ final class PlanAdjustmentViewModel {
         pedido += 1
         let meu = pedido
         base = plano
+        dorRelatada = false
         let texto = String(feedback.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.limiteFeedback))
         let resultado = await proposta(plano, texto: texto, pedido: meu)
         if pedido == meu { estado = resultado }
@@ -65,7 +69,11 @@ final class PlanAdjustmentViewModel {
             let resultado = try await planRepository.adjust(
                 plano, resumo: resumo, feedback: texto.isEmpty ? nil : texto
             )
-            guard resultado.ajustado else { return .erro(Self.mensagemSemAjuste) }
+            guard pedido == meu else { return .fechado }
+            dorRelatada = resultado.dor
+            guard resultado.ajustado else {
+                return .erro(resultado.dor ? Self.mensagemSemAjusteComDor : Self.mensagemSemAjuste)
+            }
             let mudancas = resultado.plano.mudancas(desde: plano)
             return mudancas.isEmpty ? .semMudancas : .proposta(resultado.plano, mudancas)
         } catch let erro as LocalizedError {
@@ -89,6 +97,20 @@ final class PlanAdjustmentViewModel {
         guard case .aplicado(_, _, let anterior) = estado, await gravar(anterior) else { return nil }
         fechar()
         return anterior
+    }
+
+    /// Tira todos os exercícios da pausa, mais leves. Não passa pela IA nem
+    /// exige premium: o plano é do usuário.
+    func voltarComPausados(_ plano: Plano) async -> Plano? {
+        let novo = plano.voltandoPausados
+        do {
+            try await planRepository.aplicarAjuste(novo)
+            falhouAoVoltar = false
+            return novo
+        } catch {
+            falhouAoVoltar = true
+            return nil
+        }
     }
 
     func fechar() {
@@ -121,5 +143,8 @@ final class PlanAdjustmentViewModel {
     }
 
     private static let mensagemSemAjuste = String(localized: "Não conseguimos ajustar agora. Seu plano continua o mesmo.")
+    private static let mensagemSemAjusteComDor = String(
+        localized: "Seu plano continua o mesmo. Até conseguirmos ajustar, não faça o que doer."
+    )
     private static let mensagemGenerica = String(localized: "Algo deu errado ao ajustar seu plano. Tente de novo.")
 }
