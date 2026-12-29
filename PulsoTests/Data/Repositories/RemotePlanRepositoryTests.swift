@@ -9,7 +9,7 @@ struct RemotePlanRepositoryTests {
 
     private func makeContainer() throws -> ModelContainer {
         try ModelContainer(
-            for: PlanRecord.self, WorkoutSessionRecord.self,
+            for: PlanRecord.self, WorkoutSessionRecord.self, OnboardingRecord.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
     }

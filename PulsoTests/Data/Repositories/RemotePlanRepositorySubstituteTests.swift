@@ -7,7 +7,7 @@ import Testing
 struct RemotePlanRepositorySubstituteTests {
     private func makeContainer(comPlano: Bool = true) throws -> ModelContainer {
         let container = try ModelContainer(
-            for: PlanRecord.self, WorkoutSessionRecord.self,
+            for: PlanRecord.self, WorkoutSessionRecord.self, OnboardingRecord.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         if comPlano { container.mainContext.insert(PlanRecord(from: .exemplo)) }
@@ -98,5 +98,17 @@ struct RemotePlanRepositorySubstituteTests {
             try await repository.substituir(exercicioId: "1", equipamento: [.halteres], motivo: nil)
         }
         #expect(try await repository.load() == .exemplo)
+    }
+
+    @Test func aDorDoPerfilVaiNoPedido() async throws {
+        let remote = MockSubstituteExerciseRemoteDataSource()
+        remote.result = .success(response())
+        let container = try makeContainer()
+        container.mainContext.insert(OnboardingRecord(from: OnboardingData(
+            objetivo: .forca, nivel: .iniciante, diasDisponiveis: 3, equipamento: [.halteres], dor: "Dor no ombro"
+        )))
+        _ = try await makeRepository(remote, container: container)
+            .substituir(exercicioId: "1", equipamento: [.halteres], motivo: nil)
+        #expect(remote.lastRequest?.dor == "Dor no ombro")
     }
 }

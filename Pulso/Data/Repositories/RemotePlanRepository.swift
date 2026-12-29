@@ -51,7 +51,7 @@ final class RemotePlanRepository: PlanRepository {
     }
 
     func adjust(_ plano: Plano, resumo: ResumoSemana, feedback: String?) async throws -> AjustePlanoResultado {
-        let request = AdjustPlanRequestDTO(plano: plano, resumo: resumo, feedback: feedback)
+        let request = AdjustPlanRequestDTO(plano: plano, resumo: resumo, feedback: feedback, dor: try dorDoPerfil())
         let response = try await adjustRemote.adjustPlan(request)
         let dor = response.meta.painReported == true
         guard !response.meta.fallbackUsed else {
@@ -77,7 +77,8 @@ final class RemotePlanRepository: PlanRepository {
         else { throw TrocaExercicioErro.exercicioNaoEncontrado }
 
         let request = SubstituteExerciseRequestDTO(
-            plano: plano, treino: treino, exercicio: original, equipamento: equipamento, motivo: motivo
+            plano: plano, treino: treino, exercicio: original, equipamento: equipamento, motivo: motivo,
+            dor: try dorDoPerfil()
         )
         let response = try await substituteRemote.substituteExercise(request)
         // `toDomain` gera o id do exercício novo; calcular uma vez só.
@@ -87,6 +88,11 @@ final class RemotePlanRepository: PlanRepository {
         else { throw TrocaExercicioErro.respostaInvalida }
         try save(atualizado)
         return TrocaExercicioResultado(plano: atualizado, exercicio: novo)
+    }
+
+    /// Lida aqui, e não pedida a quem chama, para nenhum pedido à IA esquecer dela.
+    private func dorDoPerfil() throws -> String? {
+        try context.fetch(FetchDescriptor<OnboardingRecord>()).first?.dor
     }
 
     private func save(_ plano: Plano) throws {
