@@ -103,7 +103,7 @@ comuns. São dados de atletas, mas servem para montar a pergunta sobre lesão no
    movimentos que forçam o lugar, e o código tira do plano o que for deles. Falta um fisioterapeuta
    conferir os exemplos por lugar que estão em `generate-plan/prompt.ts`.
 3. **Calibrar a carga na primeira semana.**
-4. **Voltar da pausa conforme o tempo parado** (ver o outro arquivo).
+4. **Voltar da pausa conforme o tempo parado.** Feito em 29/12/2026 (ver o outro arquivo).
 5. **Passo menor nos botões de carga** quando ela for baixa.
 6. **Séries de aquecimento** no primeiro exercício pesado.
 7. **Rever o texto de "perda de peso"**, deixando claro que a alimentação pesa mais.

@@ -21,7 +21,7 @@ Os números de criação do plano (séries, repetições, descanso) estão em
 | Descer com esforço 9 ou mais, ou "foi pesado" | 5% | **Fraca.** A direção é usada em estudos, mas de uma série para a outra | 4, 11 |
 | Descer com até metade das séries feitas | 5% | **Sem fonte** | |
 | Pausar o que força a região com dor | sai do treino | **Escolha de cautela**, mais conservadora que os estudos (ver abaixo) | 8, 9, 10 |
-| Voltar de uma pausa | 10% mais leve | **Fraca.** Voltar mais leve tem base; os 10%, iguais para qualquer duração, não | 6, 7, 12 |
+| Voltar de uma pausa | 10% mais leve até 3 semanas, 20% até 8, 30% depois | **Parcial.** Aliviar mais quanto maior a pausa tem base, e o corte de 3 semanas também; as porcentagens são cautela nossa | 6, 7, 12, 18, 19 |
 | Trocar por uma variação | 10% mais leve | **Sem fonte** | |
 | Trocar por outro movimento | metade da carga | **Sem fonte** para o número | 13, 14 |
 
@@ -73,7 +73,22 @@ com um fisioterapeuta se dor leve poderia só reduzir a carga.
   50% menos **volume de condicionamento** na primeira semana e 30% na segunda. Não é uma regra de
   carga na musculação.
 
-**Lacuna do Pulso:** voltamos sempre 10% mais leves, seja a pausa de 3 dias ou de 3 meses.
+- Numa revisão com 27 estudos de atletas de rugby e futebol americano (18), a força se manteve por
+  até **3 semanas** e caiu mais depois da 5ª. A queda média foi de **14,5%**, com paradas de 7
+  semanas em média. Em 15 homens iniciantes (19), 3 semanas paradas não mudaram a carga máxima.
+
+**O que o Pulso faz** (desde 29/12/2026):
+
+| Tempo em pausa | Com carga | Sem carga |
+| --- | --- | --- |
+| Até 3 semanas | 10% mais leve | 1 série a menos |
+| De 3 a 8 semanas | 20% mais leve | 2 séries a menos |
+| Mais de 8 semanas | 30% mais leve | 2 séries a menos |
+| Não se sabe | 20% mais leve | 2 séries a menos |
+
+Nunca com menos de 2 séries, se já eram 2 ou mais. As porcentagens passam da perda medida de
+propósito: aqueles estudos são de gente sem dor, e aqui o exercício parou por causa de uma. O tempo
+conta desde a pausa, e não desde o último treino, então pode ser um pouco maior do que o app acha.
 
 ### Descarga
 
@@ -89,7 +104,7 @@ que o supino com barra (13). Nenhum dos resumos dá uma conta para converter a c
 ## Perguntas para o profissional
 
 1. Descer 5% com metade das séries feitas faz sentido? Pode ter faltado tempo, e não força.
-2. A volta de uma pausa deveria depender de quantos dias ela durou? Quanto?
+2. As faixas da volta de uma pausa (10%, 20% e 30%) servem para quem parou por dor?
 3. Dor leve deveria pausar ou só reduzir a carga? Quais sinais exigem parar tudo?
 4. Metade da carga é um bom começo ao trocar por outro movimento?
 5. Os cortes de esforço (6, 7 e 9) servem para iniciantes e para séries de 12 a 15?
@@ -115,3 +130,5 @@ Entre parênteses, o que foi lido.
 15. Lovegrove e colegas. Repetitions in reserve is a reliable tool for prescribing load. 2022. <https://pubmed.ncbi.nlm.nih.gov/36135029/> (resumo)
 16. Ormsbee e colegas. RIR-based RPE for the bench press in experienced and novice benchers. 2019. <https://pubmed.ncbi.nlm.nih.gov/28301439/> (resumo)
 17. Russo e colegas. Factors influencing the accuracy of the repetition in reserve scale. 2025. <https://dspace.uevora.pt/rdpc/handle/10174/39438> (resumo)
+18. McMaster e colegas. The development, retention and decay rates of strength and power. 2013. <https://pubmed.ncbi.nlm.nih.gov/23529287/> (resumo)
+19. Ogasawara e colegas. Effects of periodic and continued resistance training. 2011. <https://pubmed.ncbi.nlm.nih.gov/21771261/> (resumo)
