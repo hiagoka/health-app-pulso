@@ -45,6 +45,8 @@ Requisição, `POST` com o JWT do usuário em `Authorization`:
 - `plan` é o `TrainingPlan` atual, no mesmo shape devolvido por `generate-plan`.
 - `summary` é calculado pelo app a partir do SwiftData. O servidor não tem o histórico de séries.
 - `avgRpe` vem `null` quando ninguém anotou o esforço, que é opcional no app.
+- `dor` é opcional, com no máximo 300 caracteres: a dor ou lesão do perfil. Só limita as trocas, que
+  não podem forçar o lugar; não pausa exercícios. É dado de saúde e não aparece no log.
 - `feedback` é opcional (`null` ou ausente), com no máximo 500 caracteres. Entra no prompt
   delimitado por `<feedback>` e tratado como dado, nunca como instrução. Sem ele, a IA não é
   chamada.

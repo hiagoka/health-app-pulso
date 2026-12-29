@@ -13,6 +13,7 @@ export const SUBSTITUTE_OUTPUT_SPEC: StructuredOutputSpec = {
   geminiSchema: {
     type: 'OBJECT',
     properties: {
+      avoid: { type: 'ARRAY', items: { type: 'STRING' } },
       name: { type: 'STRING' },
       sets: { type: 'INTEGER' },
       reps: { type: 'STRING' },
@@ -20,6 +21,8 @@ export const SUBSTITUTE_OUTPUT_SPEC: StructuredOutputSpec = {
       restSeconds: { type: 'INTEGER' },
       notes: { type: 'STRING' },
     },
-    required: ['name', 'sets', 'reps', 'loadKg'],
+    required: ['avoid', 'name', 'sets', 'reps', 'loadKg'],
+    // O que evitar vem antes, para a IA já escolher sabendo.
+    propertyOrdering: ['avoid', 'name', 'sets', 'reps', 'loadKg', 'restSeconds', 'notes'],
   },
 };

@@ -44,6 +44,9 @@ Requisição, `POST` com o JWT do usuário em `Authorization`:
 - `otherExercises` são os nomes dos outros exercícios do mesmo dia, para a IA não repetir.
 - `reason` é opcional (`null` ou ausente), com no máximo 300 caracteres. Entra no prompt delimitado
   por `<motivo>` e tratado como dado, nunca como instrução.
+- `dor` é opcional, com no máximo 300 caracteres: a dor ou lesão do perfil, que vale mesmo quando
+  não é o motivo da troca. É dado de saúde e não aparece no log. A IA lista em `avoid` os movimentos
+  que forçam o lugar, e uma sugestão que seja um deles é recusada.
 
 Resposta 200: `{ "exercise": Exercise, "meta": { "retries": number, "latencyMs": number } }`. O
 `exercise` vem com o mesmo `order` do original e sem `id` (quem atribui é o app). 400 para header

@@ -9,7 +9,7 @@ struct RemotePlanRepositoryAdjustTests {
 
     private func makeContainer() throws -> ModelContainer {
         try ModelContainer(
-            for: PlanRecord.self, WorkoutSessionRecord.self,
+            for: PlanRecord.self, WorkoutSessionRecord.self, OnboardingRecord.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
     }
@@ -152,5 +152,19 @@ struct RemotePlanRepositoryAdjustTests {
         #expect(sessao.nomes == ["1": "Supino reto"])
         #expect(sessao.foco == "Peito e tríceps")
         #expect(sessao.registros == [serie])
+    }
+
+    @Test func aDorDoPerfilVaiNoPedido() async throws {
+        let remote = MockAdjustPlanRemoteDataSource()
+        remote.result = .success(response())
+        let container = try makeContainer()
+        let repository = makeRepository(adjust: remote, container: container)
+        _ = try await repository.adjust(atual, resumo: resumo(), feedback: nil)
+        #expect(remote.lastRequest?.dor == nil)
+        container.mainContext.insert(OnboardingRecord(from: OnboardingData(
+            objetivo: .forca, nivel: .iniciante, diasDisponiveis: 3, equipamento: [.halteres], dor: "Dor no ombro"
+        )))
+        _ = try await repository.adjust(atual, resumo: resumo(), feedback: nil)
+        #expect(remote.lastRequest?.dor == "Dor no ombro")
     }
 }

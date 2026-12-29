@@ -10,10 +10,14 @@ struct SubstituteExerciseRequestDTO: Encodable, Sendable {
     var goal: String
     var level: String
     var reason: String?
+    /// A dor ou lesão do perfil.
+    var dor: String?
 }
 
 extension SubstituteExerciseRequestDTO {
-    init(plano: Plano, treino: Treino, exercicio: Exercicio, equipamento: [Equipamento], motivo: String?) {
+    init(
+        plano: Plano, treino: Treino, exercicio: Exercicio, equipamento: [Equipamento], motivo: String?, dor: String? = nil
+    ) {
         // O mesmo mapeamento do plano: o `id` do exercício não vai (é só do app).
         let dto = TrainingPlanDTO(plano: Plano(
             versao: plano.versao, status: plano.status, geradoEm: plano.geradoEm, objetivo: plano.objetivo,
@@ -27,7 +31,8 @@ extension SubstituteExerciseRequestDTO {
             equipment: equipamento.map(\.rawValue),
             goal: plano.objetivo.rawValue,
             level: plano.nivel.rawValue,
-            reason: motivo
+            reason: motivo,
+            dor: dor
         )
     }
 }

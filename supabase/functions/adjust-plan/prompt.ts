@@ -1,3 +1,5 @@
+import { describePain, PAINFUL_MOVES_GUIDE } from '../generate-plan/prompt.ts';
+
 import type { AdjustRequest } from './domain/adjustRequest.ts';
 
 /**
@@ -26,6 +28,7 @@ export function buildFeedbackPrompt(request: AdjustRequest, feedback: string): s
     feedback,
     '</feedback>',
     '',
+    ...(request.dor === undefined ? [] : [...describePain(request.dor), '']),
     'Regras:',
     '- "overall": como a semana inteira foi. Use "leve" ou "pesado" só se o comentário falar do treino em geral; se ele falar só de alguns exercícios ou de um dia, use "normal". Cansaço excessivo conta como "pesado".',
     '- "pain": true se o usuário relatar dor, lesão ou desconforto em alguma parte do corpo.',
@@ -37,8 +40,22 @@ export function buildFeedbackPrompt(request: AdjustRequest, feedback: string): s
     '- Todo exercício do plano que seja de um movimento em "avoid" precisa aparecer em "exercises" com "swapFor".',
     '- "swapFor": preencha só se o usuário pedir para trocar o exercício ou disser que não gosta dele, e nunca quando houver dor. Dê o nome de um exercício novo, que não esteja em nenhum dia do plano nem se repita entre as trocas, para o MESMO músculo principal do exercício que sai (perna por perna, costas por costas) e com um tipo de equipamento que o plano já usa. Se o movimento estiver em "avoid", escolha outro movimento, nunca uma variação dele: todo exercício com o nome do movimento é variação dele (remada cavalinho e remada serrote ainda são remada). Exemplos de saída: supino por crucifixo ou flexão de braço; remada por puxada com pegada neutra ou pulldown com braços retos; agachamento ou leg press por afundo ou elevação pélvica; desenvolvimento por elevação frontal. Nos outros casos, use null.',
     '- "swapBodyweight": true se o exercício de "swapFor" for feito só com o peso do corpo, sem carga (ex.: flexão de braço, barra fixa, prancha); false se usar halter, barra, cabo ou máquina.',
+    ...buildKnownPainRules(request),
     'Responda pela saída estruturada fornecida, não como texto corrido.',
   ].join('\n');
+}
+
+/**
+ * A dor do perfil já era conhecida quando o plano foi montado: ela limita as
+ * trocas, mas não é um relato novo que pause exercícios.
+ */
+function buildKnownPainRules({ dor }: AdjustRequest): string[] {
+  if (dor === undefined) return ['- "strains": deixe vazio.'];
+  return [
+    `- "strains": ${PAINFUL_MOVES_GUIDE} Olhe só a dor do perfil.`,
+    '- Nenhum "swapFor" pode ser de um movimento de "strains", nem uma variação dele.',
+    '- A dor do perfil é antiga e o plano já conta com ela: não marque "pain", "painArea" nem "feeling": "dor" por causa dela. Isso vale só para dor que o COMENTÁRIO relatar.',
+  ];
 }
 
 /** Repete o pedido dizendo o que estava errado: sem isso a IA repete o erro. */

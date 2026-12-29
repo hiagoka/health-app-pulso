@@ -7,6 +7,8 @@ struct AdjustPlanRequestDTO: Encodable, Sendable {
     var plan: TrainingPlanDTO
     var summary: WeekSummaryDTO
     var feedback: String?
+    /// A dor ou lesão do perfil.
+    var dor: String?
 }
 
 struct WeekSummaryDTO: Encodable, Sendable {
@@ -48,8 +50,10 @@ struct ExerciseSummaryDTO: Encodable, Sendable {
 }
 
 extension AdjustPlanRequestDTO {
-    init(plano: Plano, resumo: ResumoSemana, feedback: String?) {
-        self.init(plan: TrainingPlanDTO(plano: plano), summary: WeekSummaryDTO(resumo: resumo), feedback: feedback)
+    init(plano: Plano, resumo: ResumoSemana, feedback: String?, dor: String? = nil) {
+        self.init(
+            plan: TrainingPlanDTO(plano: plano), summary: WeekSummaryDTO(resumo: resumo), feedback: feedback, dor: dor
+        )
     }
 }
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+  DorSchema,
   EquipamentoSchema,
   NivelSchema,
   ObjetivoSchema,
@@ -32,6 +33,8 @@ export const SubstituteRequestSchema = z.object({
     `Motivo com no máximo ${REASON_MAX_LENGTH} caracteres`,
   )
     .nullable().optional(),
+  /** A dor ou lesão do perfil, que vale mesmo sem ser o motivo da troca. */
+  dor: DorSchema,
 });
 export type SubstituteRequest = z.infer<typeof SubstituteRequestSchema>;
 
@@ -40,6 +43,8 @@ export type SubstituteRequest = z.infer<typeof SubstituteRequestSchema>;
  * sem `id` (quem atribui é o app).
  */
 export const SubstituteOutputSchema = z.object({
+  /** Movimentos que forçam o lugar com dor, para o código conferir `name`. */
+  avoid: z.array(z.string().trim().min(3)).optional(),
   name: z.string().min(1, 'name é obrigatório e não pode ser vazio'),
   sets: z.number().int().min(1, 'sets deve ser inteiro >= 1'),
   reps: z.string().min(1, 'reps não pode ser vazio'),

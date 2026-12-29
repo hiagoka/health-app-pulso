@@ -26,6 +26,8 @@ export const FeedbackReadingSchema = z.object({
   })),
   /** Movimentos que o usuário não quer fazer, como "supino". */
   avoid: z.array(z.string().trim().min(3)).optional(),
+  /** Movimentos que forçam o lugar com dor do perfil: não servem para troca. */
+  strains: z.array(z.string().trim().min(3)).optional(),
 });
 export type FeedbackReading = z.infer<typeof FeedbackReadingSchema>;
 export type Feeling = FeedbackReading['exercises'][number]['feeling'];
@@ -55,8 +57,11 @@ export const FEEDBACK_OUTPUT_SPEC: StructuredOutputSpec = {
         },
       },
       avoid: { type: 'ARRAY', items: { type: 'STRING' } },
+      strains: { type: 'ARRAY', items: { type: 'STRING' } },
     },
-    required: ['overall', 'pain', 'painArea', 'exercises', 'avoid'],
+    required: ['overall', 'pain', 'painArea', 'strains', 'avoid', 'exercises'],
+    // O que limita as trocas vem antes delas.
+    propertyOrdering: ['overall', 'pain', 'painArea', 'strains', 'avoid', 'exercises'],
   },
 };
 
