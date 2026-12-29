@@ -12,6 +12,9 @@ struct Exercicio: Codable, Equatable, Hashable, Identifiable {
     var cargaAlvoKg: Double
     var descansoSegundos: Int?
     var observacoes: String?
+    /// Opcional para os planos gravados antes de existir a pausa continuarem
+    /// legíveis. Quem lê usa `pausado`.
+    var emPausa: Bool?
 }
 
 extension Exercicio {

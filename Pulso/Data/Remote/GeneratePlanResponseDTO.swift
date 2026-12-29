@@ -13,6 +13,8 @@ struct GeneratePlanMetaDTO: Decodable, Sendable {
     var fallbackUsed: Bool
     /// Ausente em `adjust-plan`, que usa a mesma resposta.
     var savedPlanReturned: Bool?
+    /// Só em `adjust-plan`: o comentário falava de dor.
+    var painReported: Bool?
     var retries: Int
     var latencyMs: Int
 }
@@ -45,4 +47,5 @@ struct ExerciseDTO: Codable, Sendable {
     var loadKg: Double
     var restSeconds: Double?
     var notes: String?
+    var paused: Bool?
 }

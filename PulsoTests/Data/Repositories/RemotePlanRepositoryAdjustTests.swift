@@ -39,7 +39,7 @@ struct RemotePlanRepositoryAdjustTests {
         ResumoSemana(plano: atual, sessoes: [])
     }
 
-    @Test func ajusteAplicadoSubstituiOPlanoNoCache() async throws {
+    @Test func ajusteSoSubstituiOPlanoNoCacheDepoisDeAceito() async throws {
         let adjust = MockAdjustPlanRemoteDataSource()
         adjust.result = .success(response())
         let container = try makeContainer()
@@ -48,9 +48,12 @@ struct RemotePlanRepositoryAdjustTests {
 
         let resultado = try await repository.adjust(atual, resumo: resumo(), feedback: "leve")
 
-        #expect(resultado.aplicado)
+        #expect(resultado.ajustado)
         #expect(resultado.plano.versao == 2)
         #expect(resultado.plano.treinos[0].exercicios[0].cargaAlvoKg == 42.5)
+        #expect(try await repository.load() == atual)
+
+        try await repository.aplicarAjuste(resultado.plano)
         #expect(try await repository.load() == resultado.plano)
         #expect(try container.mainContext.fetchCount(FetchDescriptor<PlanRecord>()) == 1)
     }
@@ -76,7 +79,7 @@ struct RemotePlanRepositoryAdjustTests {
 
         let resultado = try await repository.adjust(atual, resumo: resumo(), feedback: nil)
 
-        #expect(resultado == AjustePlanoResultado(plano: atual, aplicado: false))
+        #expect(resultado == AjustePlanoResultado(plano: atual, ajustado: false))
         #expect(try await repository.load() == nil)
     }
 
@@ -111,5 +114,25 @@ struct RemotePlanRepositoryAdjustTests {
             try await repository.adjust(atual, resumo: resumo(), feedback: nil)
         }
         #expect(try await repository.load() == nil)
+    }
+
+    @Test func pausaPorDorVaiEVoltaDoServidorEFicaGravada() async throws {
+        var resposta = response()
+        resposta.plan.days[0].exercises[0].paused = true
+        resposta.meta.painReported = true
+        let adjust = MockAdjustPlanRemoteDataSource()
+        adjust.result = .success(resposta)
+        let container = try makeContainer()
+        container.mainContext.insert(PlanRecord(from: atual))
+        let repository = makeRepository(adjust: adjust, container: container)
+
+        let resultado = try await repository.adjust(atual, resumo: resumo(), feedback: "dor no ombro")
+        #expect(resultado.dor)
+        try await repository.aplicarAjuste(resultado.plano)
+        let gravado = try #require(try await repository.load())
+        #expect(gravado.pausados.map(\.id) == ["1"])
+
+        _ = try await repository.adjust(gravado, resumo: resumo(), feedback: nil)
+        #expect(adjust.lastRequest?.plan.days[0].exercises[0].paused == true)
     }
 }

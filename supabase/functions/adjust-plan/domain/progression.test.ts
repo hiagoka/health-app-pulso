@@ -31,7 +31,7 @@ function ajustar(
   options: {
     exercise?: Partial<Exercise>;
     reading?: FeedbackReading;
-    painMentioned?: boolean;
+    pain?: boolean;
     completed?: boolean;
   } = {},
 ): Exercise {
@@ -57,7 +57,7 @@ function ajustar(
       exercises: done ? [{ ...feito, ...done }] : [],
     }],
   };
-  return adjustDays(plan, summary, options.reading ?? null, options.painMentioned)[0].exercises[0];
+  return adjustDays(plan, summary, options.reading ?? null, options.pain)[0].exercises[0];
 }
 
 const citado = (
@@ -112,9 +112,8 @@ Deno.test('progressão — abaixo da faixa de repetições não sobe', () => {
 Deno.test('progressão — parte da carga que a pessoa usou', () => {
   assertEquals(ajustar({ avgLoadKg: 50, avgRpe: 6 }).loadKg, 52.5);
   assertEquals(ajustar({ avgLoadKg: 30, avgRpe: 6 }).loadKg, 31.5);
-  // Reduzir nunca deixa a carga acima do plano, e dor alivia sempre.
+  // Reduzir nunca deixa a carga acima do plano.
   assertEquals(ajustar({ avgLoadKg: 50, avgRpe: 9.5 }).loadKg, 40);
-  assertEquals(ajustar({ avgLoadKg: 50 }, { reading: citado('dor') }).loadKg, 36);
 });
 
 Deno.test('progressão — "foi leve" não vence os sinais de que foi demais', () => {
@@ -134,14 +133,23 @@ Deno.test('progressão — "foi pesado" reduz o que foi feito', () => {
   );
 });
 
-Deno.test('progressão — dor alivia o exercício e impede troca e aumento', () => {
-  const comDor = ajustar({ avgRpe: 5 }, { reading: citado('dor', 'Elevação frontal') });
-  assertEquals(comDor.name, 'Supino');
-  assertEquals(comDor.loadKg, 36);
-  assertEquals(ajustar(null, { reading: citado('dor') }).loadKg, 36);
-  // Dor em outro lugar: este não sobe.
-  assertEquals(ajustar({ avgRpe: 5 }, { reading: { ...normal, pain: true } }).loadKg, 40);
-  assertEquals(ajustar({ avgRpe: 5 }, { painMentioned: true }).loadKg, 40);
+Deno.test('progressão — dor pausa o exercício, sem mexer no resto dele', () => {
+  const pausado = { ...supino, paused: true };
+  const reading = citado('dor', 'Elevação frontal');
+  assertEquals(ajustar({ avgRpe: 5 }, { reading, pain: true }), pausado);
+  assertEquals(ajustar({ avgRpe: 9.5 }, { reading, pain: true }), pausado);
+  assertEquals(ajustar(null, { reading, pain: true }), pausado);
+});
+
+Deno.test('progressão — exercício pausado não muda até o usuário voltar com ele', () => {
+  const exercise = { paused: true };
+  for (const reading of [citado('leve'), citado('pesado'), citado('normal', 'Supino inclinado')]) {
+    assertEquals(ajustar({ avgRpe: 5 }, { exercise, reading }), { ...supino, paused: true });
+  }
+});
+
+Deno.test('progressão — com dor em outro lugar, nada sobe', () => {
+  assertEquals(ajustar({ avgRpe: 5 }, { pain: true }), supino);
 });
 
 Deno.test('progressão — troca pedida entra mais leve e sem a nota antiga', () => {
@@ -151,6 +159,16 @@ Deno.test('progressão — troca pedida entra mais leve e sem a nota antiga', ()
   assertEquals(trocado.notes, null);
   // Já está no dia: não é uma troca.
   assertEquals(ajustar({}, { reading: citado('normal', 'crucifixo') }), supino);
+});
+
+Deno.test('progressão — no lugar de um movimento rejeitado, entra outro com metade da carga', () => {
+  const reading = { ...citado('normal', 'Flexão de braço'), avoid: ['supino'] };
+  const trocado = ajustar({}, { reading });
+  assertEquals(trocado.name, 'Flexão de braço');
+  assertEquals(trocado.loadKg, 20);
+  // Só com o peso do corpo, sem carga nenhuma.
+  reading.exercises[0].swapBodyweight = true;
+  assertEquals(ajustar({}, { reading }).loadKg, 0);
 });
 
 Deno.test('progressão — peso corporal muda repetições ou séries', () => {

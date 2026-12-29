@@ -4,7 +4,6 @@ import Functions
 /// Erros do ajuste do plano, com mensagem amigável em português. Separado de
 /// `PlanoErro` porque as mensagens daquele falam de "gerar" o plano.
 enum AjusteErro: LocalizedError, Equatable {
-    case semDados
     case premiumNecessario
     case semConexao
     case tempoEsgotado
@@ -14,8 +13,6 @@ enum AjusteErro: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .semDados:
-            String(localized: "Conclua ao menos um treino ou escreva um feedback para ajustar seu plano.")
         case .premiumNecessario:
             String(localized: "O ajuste do plano é um recurso do Pulso Premium.")
         case .semConexao:

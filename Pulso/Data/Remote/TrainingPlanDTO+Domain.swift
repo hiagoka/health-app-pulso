@@ -37,7 +37,8 @@ extension ExerciseDTO {
             repsAlvo: reps,
             cargaAlvoKg: loadKg,
             descansoSegundos: restSeconds.map(Int.init),
-            observacoes: notes
+            observacoes: notes,
+            emPausa: paused == true ? true : nil
         )
     }
 }
@@ -74,7 +75,8 @@ private extension ExerciseDTO {
             reps: exercicio.repsAlvo,
             loadKg: exercicio.cargaAlvoKg,
             restSeconds: exercicio.descansoSegundos.map(Double.init),
-            notes: exercicio.observacoes
+            notes: exercicio.observacoes,
+            paused: exercicio.emPausa
         )
     }
 }

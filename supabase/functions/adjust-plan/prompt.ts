@@ -31,7 +31,19 @@ export function buildFeedbackPrompt(request: AdjustRequest, feedback: string): s
     '- "pain": true se o usuário relatar dor, lesão ou desconforto em alguma parte do corpo.',
     '- "exercises": liste só os exercícios que o comentário cita ou atinge, com o "dayIndex" e o "order" do plano. Se ele falar de um dia ou grupo muscular, liste os exercícios correspondentes.',
     '- Com relato de dor, marque "feeling": "dor" em TODOS os exercícios de todos os dias que exigem a região dolorida, mesmo os não citados. Exemplo: dor no ombro atinge desenvolvimentos, elevações e supinos.',
-    '- "swapFor": preencha só se o usuário pedir para trocar o exercício ou disser que não gosta dele, e nunca quando houver dor. Dê o nome de uma variação para o mesmo músculo, com o mesmo equipamento dos exercícios atuais. Nos outros casos, use null.',
+    '- "avoid": os movimentos que o usuário diz que não gosta ou não quer fazer, no singular e com o nome mais curto que ele usou (ex.: "não gosto de fazer supino" vira ["supino"]; "não gosto do supino inclinado" vira ["supino inclinado"]). Se ele pedir uma variação do mesmo movimento, ou não rejeitar nada, use [].',
+    '- Todo exercício do plano que seja de um movimento em "avoid" precisa aparecer em "exercises" com "swapFor".',
+    '- "swapFor": preencha só se o usuário pedir para trocar o exercício ou disser que não gosta dele, e nunca quando houver dor. Dê o nome de um exercício novo, que não esteja em nenhum dia do plano nem se repita entre as trocas, para o MESMO músculo principal do exercício que sai (perna por perna, costas por costas) e com um tipo de equipamento que o plano já usa. Se o movimento estiver em "avoid", escolha outro movimento, nunca uma variação dele: todo exercício com o nome do movimento é variação dele (remada cavalinho e remada serrote ainda são remada). Exemplos de saída: supino por crucifixo ou flexão de braço; remada por puxada com pegada neutra ou pulldown com braços retos; agachamento ou leg press por afundo ou elevação pélvica; desenvolvimento por elevação frontal. Nos outros casos, use null.',
+    '- "swapBodyweight": true se o exercício de "swapFor" for feito só com o peso do corpo, sem carga (ex.: flexão de braço, barra fixa, prancha); false se usar halter, barra, cabo ou máquina.',
     'Responda pela saída estruturada fornecida, não como texto corrido.',
+  ].join('\n');
+}
+
+/** Repete o pedido dizendo o que estava errado: sem isso a IA repete o erro. */
+export function buildRetryPrompt(prompt: string, problem: string): string {
+  return [
+    prompt,
+    '',
+    `Sua resposta anterior foi recusada: ${problem}. Responda de novo, seguindo todas as regras. Cada "swapFor" precisa trabalhar o mesmo músculo principal do exercício que sai.`,
   ].join('\n');
 }

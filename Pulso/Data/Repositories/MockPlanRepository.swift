@@ -11,7 +11,8 @@ final class MockPlanRepository: PlanRepository {
     var planoAnterior = false
     var usarReservaError: (any Error)?
     var adjustError: (any Error)?
-    /// `nil` devolve o plano recebido, com `aplicado: true`.
+    var aplicarAjusteError: (any Error)?
+    /// `nil` devolve o plano recebido, com `ajustado: true`.
     var adjustResultado: AjustePlanoResultado?
     var substituirError: (any Error)?
     /// `nil` usa um exercício de exemplo no lugar do original.
@@ -44,9 +45,12 @@ final class MockPlanRepository: PlanRepository {
         adjustCallCount += 1
         lastAdjust = (resumo, feedback)
         if let adjustError { throw adjustError }
-        let resultado = adjustResultado ?? AjustePlanoResultado(plano: plano, aplicado: true)
-        if resultado.aplicado { stored = resultado.plano }
-        return resultado
+        return adjustResultado ?? AjustePlanoResultado(plano: plano, ajustado: true)
+    }
+
+    func aplicarAjuste(_ plano: Plano) async throws {
+        if let aplicarAjusteError { throw aplicarAjusteError }
+        stored = plano
     }
 
     func substituir(

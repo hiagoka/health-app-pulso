@@ -19,7 +19,11 @@ export const FeedbackReadingSchema = z.object({
     feeling: z.enum(['leve', 'normal', 'pesado', 'dor']),
     /** Nome da variação, quando o usuário pediu para trocar. */
     swapFor: z.string().trim().min(1).nullable().optional(),
+    /** O exercício novo usa só o peso do corpo, como a flexão de braço. */
+    swapBodyweight: z.boolean().nullable().optional(),
   })),
+  /** Movimentos que o usuário não quer fazer, como "supino". */
+  avoid: z.array(z.string().trim().min(3)).optional(),
 });
 export type FeedbackReading = z.infer<typeof FeedbackReadingSchema>;
 export type Feeling = FeedbackReading['exercises'][number]['feeling'];
@@ -42,14 +46,31 @@ export const FEEDBACK_OUTPUT_SPEC: StructuredOutputSpec = {
             order: { type: 'INTEGER' },
             feeling: { type: 'STRING', enum: ['leve', 'normal', 'pesado', 'dor'] },
             swapFor: { type: 'STRING', nullable: true },
+            swapBodyweight: { type: 'BOOLEAN', nullable: true },
           },
           required: ['dayIndex', 'order', 'feeling'],
         },
       },
+      avoid: { type: 'ARRAY', items: { type: 'STRING' } },
     },
-    required: ['overall', 'pain', 'exercises'],
+    required: ['overall', 'pain', 'exercises', 'avoid'],
   },
 };
+
+/** A IA entendeu que há dor, no geral ou em algum exercício. */
+export function reportsPain(reading: FeedbackReading): boolean {
+  return reading.pain || reading.exercises.some((e) => e.feeling === 'dor');
+}
+
+/** Para comparar nomes sem ligar para maiúsculas e acentos. */
+export function normalizeName(name: string): string {
+  return name.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+/** Se o exercício é um dos movimentos que o usuário não quer. */
+export function isAvoided(name: string, avoid: string[] = []): boolean {
+  return avoid.some((movement) => normalizeName(name).includes(normalizeName(movement)));
+}
 
 /**
  * Rede de segurança para quando a IA não percebe um relato de dor. Um falso

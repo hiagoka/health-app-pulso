@@ -6,7 +6,7 @@ import { validRawAiPlan } from '../generate-plan/domain/__fixtures__/aiPlan.ts';
 import { parseAiPlan } from '../generate-plan/domain/aiPlanResponse.ts';
 import { TrainingPlanSchema } from '../generate-plan/domain/plan.ts';
 import { handleAdjustPlan } from './handler.ts';
-import { buildFeedbackPrompt } from './prompt.ts';
+import { buildFeedbackPrompt, buildRetryPrompt } from './prompt.ts';
 import { AdjustRequestSchema } from './domain/adjustRequest.ts';
 
 import type { EntitlementRecord } from '../generate-plan/handler.ts';
@@ -179,6 +179,102 @@ Deno.test('handleAdjustPlan — dor no texto impede aumento e troca, mesmo que a
   assertEquals(result.status, 200);
   if (result.status !== 200) return;
   assertEquals(result.body.plan.days, currentPlan.days);
+  // O app precisa saber para não dizer que está tudo bem.
+  assertEquals(result.body.meta.painReported, true);
+});
+
+Deno.test('handleAdjustPlan — dor pausa só os exercícios que a IA apontou', async () => {
+  const comDor = {
+    overall: 'normal',
+    pain: true,
+    exercises: [{ dayIndex: 1, order: 1, feeling: 'dor' }],
+  };
+  const ai = new FakeAiClient([comDor]);
+  const result = await handleAdjustPlan(
+    requestBody({ feedback: 'Estou com uma dor no ombro' }),
+    userId,
+    deps(ai),
+  );
+  assertEquals(result.status, 200);
+  if (result.status !== 200) return;
+  assertEquals(result.body.meta.painReported, true);
+  const pausados = result.body.plan.days.flatMap((d) =>
+    d.exercises.filter((e) => e.paused).map((e) => [d.dayIndex, e.order])
+  );
+  assertEquals(pausados, [[1, 1]]);
+
+  // A pausa sobrevive ao próximo ajuste.
+  const depois = await handleAdjustPlan(
+    requestBody({ plan: result.body.plan, feedback: null }),
+    userId,
+    deps(ai),
+  );
+  assertEquals(depois.status, 200);
+  if (depois.status !== 200) return;
+  assertEquals(depois.body.plan.days[0].exercises[0].paused, true);
+  assertEquals(depois.body.meta.painReported, false);
+});
+
+Deno.test('handleAdjustPlan — não troca um movimento rejeitado por outro igual', async () => {
+  const day = currentPlan.days[0];
+  const plan = {
+    ...currentPlan,
+    days: [{
+      ...day,
+      exercises: ['Supino reto', 'Supino inclinado', 'Tríceps corda'].map((name, i) => ({
+        ...day.exercises[0],
+        order: i + 1,
+        name,
+      })),
+    }],
+  };
+  const leitura = (...trocas: (string | null)[]) => ({
+    overall: 'normal',
+    pain: false,
+    avoid: ['supino'],
+    exercises: trocas.map((swapFor, i) => ({
+      dayIndex: day.dayIndex,
+      order: i + 1,
+      feeling: 'normal',
+      swapFor,
+    })),
+  });
+  const certa = leitura('Crucifixo', 'Flexão de braço');
+  const erradas = [
+    leitura('SUPINO com barra', 'Crucifixo'),
+    leitura('Crucifixo', null),
+    leitura('Crucifixo'),
+    leitura('Crucifixo', 'crucifixo'),
+    leitura('crucifixo', 'Triceps corda'),
+  ];
+  for (const errada of erradas) {
+    const ai = new FakeAiClient([errada, certa]);
+    const result = await handleAdjustPlan(
+      requestBody({ plan, feedback: 'não gosto de fazer supino' }),
+      userId,
+      deps(ai),
+    );
+    assertEquals(result.status, 200);
+    if (result.status !== 200) return;
+    assertEquals(ai.callCount, 2, JSON.stringify(errada));
+    assertEquals(
+      result.body.plan.days[0].exercises.map((e) => e.name),
+      ['Crucifixo', 'Flexão de braço', 'Tríceps corda'],
+    );
+  }
+});
+
+Deno.test('handleAdjustPlan — sem conseguir ler o comentário, ainda avisa da dor', async () => {
+  const ai = new FakeAiClient([new Error('timeout')]);
+  const result = await handleAdjustPlan(
+    requestBody({ feedback: 'Meu joelho dói' }),
+    userId,
+    deps(ai),
+  );
+  assertEquals(result.status, 200);
+  if (result.status !== 200) return;
+  assertEquals(result.body.meta.fallbackUsed, true);
+  assertEquals(result.body.meta.painReported, true);
 });
 
 Deno.test('handleAdjustPlan — retries esgotados: devolve o plano atual intacto com fallbackUsed', async () => {
@@ -218,6 +314,12 @@ Deno.test('handleAdjustPlan — latencyMs vem do clock injetado', async () => {
   assertEquals(result.status, 200);
   if (result.status !== 200) return;
   assertEquals(result.body.meta.latencyMs, 100);
+});
+
+Deno.test('buildRetryPrompt — mantém o pedido e diz o que corrigir', () => {
+  const prompt = buildRetryPrompt('PEDIDO', 'faltou o "swapFor" do supino');
+  assert(prompt.startsWith('PEDIDO'));
+  assertStringIncludes(prompt, 'faltou o "swapFor" do supino');
 });
 
 Deno.test('buildFeedbackPrompt — delimita o feedback e não manda cargas à IA', () => {
