@@ -1,15 +1,12 @@
 import Foundation
 
 extension Treino {
-    /// Ex.: "5 exercícios · 16 séries · ~30 min".
+    /// Ex.: "5 exercícios, ~30 min".
     var resumoDisplay: String {
         let quantidade = exercicios.count == 1
             ? String(localized: "1 exercício")
             : String(localized: "\(exercicios.count) exercícios")
-        let series = totalSeries == 1
-            ? String(localized: "1 série")
-            : String(localized: "\(totalSeries) séries")
-        return "\(quantidade) · \(series) · ~\(minutosEstimados) min"
+        return "\(quantidade), ~\(minutosEstimados) min"
     }
 }
 

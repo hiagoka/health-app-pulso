@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Um dia da semana que não é o destaque: linha compacta que abre para
-/// mostrar os exercícios e o botão de começar.
+/// Um dia da semana que não é o destaque: linha de uma lista, que abre para
+/// mostrar os exercícios e o botão de começar. O fundo é de quem a agrupa.
 struct WorkoutDayRow: View {
     let treino: Treino
     let concluido: Bool
@@ -51,7 +51,6 @@ struct WorkoutDayRow: View {
             }
         }
         .padding(Theme.Spacing.md)
-        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.lg))
     }
 
     private var selo: some View {
@@ -65,7 +64,7 @@ struct WorkoutDayRow: View {
             } else {
                 Text("\(treino.diaIndex)")
                     .font(Theme.Typography.title3)
-                    .foregroundStyle(Theme.Colors.primaryText)
+                    .foregroundStyle(Theme.Colors.text)
             }
         }
         .frame(width: 48, height: 48)
@@ -73,7 +72,7 @@ struct WorkoutDayRow: View {
 }
 
 #Preview {
-    VStack(spacing: Theme.Spacing.sm) {
+    VStack(spacing: 0) {
         WorkoutDayRow(treino: Plano.exemplo.treinos[1], concluido: false, onComecar: {})
         WorkoutDayRow(treino: Plano.exemplo.treinos[2], concluido: true, onComecar: {})
     }

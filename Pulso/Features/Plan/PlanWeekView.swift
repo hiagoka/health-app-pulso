@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Visão da semana: o progresso, o próximo treino em destaque, os outros dias
-/// em linhas compactas e, no fim, o ajuste do plano com IA (premium).
+/// numa lista só e o ajuste do plano com IA (premium).
 struct PlanWeekView: View {
     let plano: Plano
     let semana: SemanaTreinos
@@ -11,7 +11,12 @@ struct PlanWeekView: View {
 
     private var treinos: [Treino] { plano.treinos.sorted { $0.diaIndex < $1.diaIndex } }
     private var proximo: Treino? { treinos.first { $0.diaIndex == semana.proximoDia } }
-    private var outros: [Treino] { treinos.filter { $0.diaIndex != semana.proximoDia } }
+    /// O que falta vem antes do que já foi feito.
+    private var outros: [Treino] {
+        let restantes = treinos.filter { $0.diaIndex != semana.proximoDia }
+        return restantes.filter { !semana.diasConcluidos.contains($0.diaIndex) }
+            + restantes.filter { semana.diasConcluidos.contains($0.diaIndex) }
+    }
 
     var body: some View {
         ScrollView {
@@ -19,38 +24,36 @@ struct PlanWeekView: View {
                 header
 
                 if let proximo {
-                    NextWorkoutCard(
-                        treino: proximo,
-                        emAndamento: semana.diaEmAndamento == proximo.diaIndex
-                    ) { onComecarTreino(proximo) }
-                    .entrance(1)
-
-                    VStack(alignment: .leading, spacing: 0) {
-                        titulo("EXERCÍCIOS")
-                        PlanExerciseList(exercicios: proximo.exercicios, limite: 3)
+                    VStack(spacing: Theme.Spacing.sm) {
+                        NextWorkoutCard(
+                            treino: proximo,
+                            emAndamento: semana.diaEmAndamento == proximo.diaIndex
+                        ) { onComecarTreino(proximo) }
+                        WorkoutPreviewRow(exercicios: proximo.exercicios)
                             .id(proximo.diaIndex)
                     }
-                    .entrance(2)
+                    .entrance(1)
                 } else {
-                    semanaCompleta
-                        .entrance(1)
+                    // Semana fechada é a hora de ajustar a próxima.
+                    VStack(spacing: Theme.Spacing.sm) {
+                        WeekCompleteCard(treinos: treinos.count)
+                        ajustar
+                    }
+                    .entrance(1)
                 }
 
                 if !outros.isEmpty {
                     VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                        titulo(proximo == nil ? "TREINOS DA SEMANA" : "OUTROS DIAS")
-                        ForEach(outros) { treino in
-                            WorkoutDayRow(
-                                treino: treino,
-                                concluido: semana.diasConcluidos.contains(treino.diaIndex)
-                            ) { onComecarTreino(treino) }
-                        }
+                        titulo(proximo == nil ? "TREINOS DA SEMANA" : "RESTO DA SEMANA")
+                        dias
                     }
-                    .entrance(3)
+                    .entrance(2)
                 }
 
-                ajustar
-                    .entrance(4)
+                if proximo != nil {
+                    ajustar
+                        .entrance(3)
+                }
             }
             .padding(Theme.Spacing.lg)
         }
@@ -71,7 +74,7 @@ struct PlanWeekView: View {
                 Text("Sua semana")
                     .font(Theme.Typography.largeTitle)
                     .foregroundStyle(Theme.Colors.text)
-                Text("\(plano.objetivo.displayName) · \(semana.diasConcluidos.count) de \(treinos.count) feitos")
+                Text(PlanVoice.semana(feitos: semana.diasConcluidos.count, total: treinos.count))
                     .font(Theme.Typography.subtitle)
                     .foregroundStyle(Theme.Colors.textMuted)
             }
@@ -79,22 +82,22 @@ struct PlanWeekView: View {
         }
     }
 
-    private var semanaCompleta: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            Text("SEMANA COMPLETA")
-                .font(Theme.Typography.caption)
-                .tracking(Theme.Typography.captionTracking)
-                .foregroundStyle(Theme.Colors.success)
-            Text("Todos os treinos feitos")
-                .font(Theme.Typography.title2)
-                .foregroundStyle(Theme.Colors.text)
-            Text("Descanse. Na próxima semana, o ciclo começa de novo.")
-                .font(Theme.Typography.subtitle)
-                .foregroundStyle(Theme.Colors.textMuted)
+    private var dias: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(outros.enumerated()), id: \.element.id) { indice, treino in
+                if indice > 0 {
+                    Rectangle()
+                        .fill(Theme.Colors.border)
+                        .frame(height: 1)
+                        .padding(.horizontal, Theme.Spacing.md)
+                }
+                WorkoutDayRow(
+                    treino: treino,
+                    concluido: semana.diasConcluidos.contains(treino.diaIndex)
+                ) { onComecarTreino(treino) }
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.Spacing.lg)
-        .background(Theme.Colors.successSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
+        .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
     }
 
     private var ajustar: some View {
@@ -120,10 +123,7 @@ struct PlanWeekView: View {
                     .foregroundStyle(Theme.Colors.textMuted)
             }
             .padding(Theme.Spacing.md)
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.Radius.lg)
-                    .strokeBorder(Theme.Colors.border, lineWidth: 1)
-            }
+            .background(Theme.Colors.aiSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
