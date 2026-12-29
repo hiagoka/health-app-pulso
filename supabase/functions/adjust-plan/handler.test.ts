@@ -264,6 +264,29 @@ Deno.test('handleAdjustPlan — não troca um movimento rejeitado por outro igua
   }
 });
 
+Deno.test('handleAdjustPlan — a troca respeita a dor do perfil, que não pausa nada sozinha', async () => {
+  const day = currentPlan.days[0];
+  const leitura = (swapFor: string) => ({
+    overall: 'normal',
+    pain: false,
+    strains: ['desenvolvimento', 'supino'],
+    exercises: [{ dayIndex: day.dayIndex, order: 1, feeling: 'normal', swapFor }],
+  });
+  const ai = new FakeAiClient([leitura('Desenvolvimento Arnold'), leitura('Peck deck')]);
+  const result = await handleAdjustPlan(
+    requestBody({ feedback: 'quero trocar o primeiro', dor: 'ombro operado' }),
+    userId,
+    deps(ai),
+  );
+  assert(result.status === 200);
+  assertEquals(ai.callCount, 2);
+  assertStringIncludes(ai.lastPrompt ?? '', '<dor>\nombro operado\n</dor>');
+  assertStringIncludes(ai.lastPrompt ?? '', 'força o lugar com dor do perfil');
+  assertEquals(result.body.plan.days[0].exercises[0].name, 'Peck deck');
+  assertEquals(result.body.meta.painReported, false);
+  assert(result.body.plan.days.every((d) => d.exercises.every((e) => !e.paused)));
+});
+
 Deno.test('handleAdjustPlan — dor sem lugar não muda o plano e pede a região', async () => {
   const todos = currentPlan.days.flatMap((d) =>
     d.exercises.map((e) => ({ dayIndex: d.dayIndex, order: e.order, feeling: 'dor' }))

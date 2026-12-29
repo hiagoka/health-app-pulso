@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { DorSchema } from '../../generate-plan/domain/onboarding.ts';
 import { TrainingPlanSchema } from '../../generate-plan/domain/plan.ts';
 
 /**
@@ -48,5 +49,7 @@ export const AdjustRequestSchema = z.object({
     `Feedback com no máximo ${FEEDBACK_MAX_LENGTH} caracteres`,
   )
     .nullable().optional(),
+  /** A dor ou lesão do perfil. Só limita as trocas: não pausa nada sozinha. */
+  dor: DorSchema,
 });
 export type AdjustRequest = z.infer<typeof AdjustRequestSchema>;

@@ -195,3 +195,33 @@ Deno.test('handleSubstituteExercise — o prompt enviado à IA leva o equipament
   );
   assertStringIncludes(ai.lastPrompt ?? '', 'kettlebell, elásticos');
 });
+
+Deno.test('handleSubstituteExercise — recusa o que força o lugar com dor, e diz o porquê à IA', async () => {
+  const avoid = ['supino', 'desenvolvimento'];
+  const ruim = { ...validOutput, avoid };
+  const boa = { ...validOutput, avoid, name: 'Peck deck' };
+  const body = requestBody({ reason: 'aparelho ocupado', dor: 'dor no ombro' });
+
+  const ai = new FakeAiClient([ruim, boa]);
+  const result = await handleSubstituteExercise(body, userId, deps(ai));
+  assert(result.status === 200);
+  assertEquals(result.body.exercise.name, 'Peck deck');
+  assert(!('avoid' in result.body.exercise));
+  assertStringIncludes(ai.lastPrompt ?? '', '<dor>\ndor no ombro\n</dor>');
+  assertStringIncludes(
+    ai.lastPrompt ?? '',
+    'Você já sugeriu "Supino inclinado com halteres", que força o lugar com dor',
+  );
+
+  // Sem alternativa segura, não sugere nada.
+  const insiste = await handleSubstituteExercise(body, userId, deps(new FakeAiClient([ruim])));
+  assertEquals(insiste.status, 502);
+});
+
+Deno.test('handleSubstituteExercise — sem dor no perfil, o bloco não vai no pedido', async () => {
+  for (const dor of [undefined, ' ']) {
+    const ai = new FakeAiClient([validOutput]);
+    await handleSubstituteExercise(requestBody({ dor }), userId, deps(ai));
+    assert(!ai.lastPrompt?.includes('<dor>'));
+  }
+});

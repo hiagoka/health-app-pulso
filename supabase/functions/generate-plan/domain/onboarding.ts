@@ -30,6 +30,11 @@ export const DiasDisponiveisSchema = z
 
 export const DOR_MAX_LENGTH = 300;
 
+/** Dor ou lesão, nas palavras da pessoa. Dado de saúde: não vai para o log. */
+export const DorSchema = z.string().trim()
+  .max(DOR_MAX_LENGTH, `Conte sua dor em até ${DOR_MAX_LENGTH} caracteres`)
+  .transform((text) => text === '' ? undefined : text).optional();
+
 export const OnboardingSchema = z.object({
   objetivo: ObjetivoSchema,
   nivel: NivelSchema,
@@ -37,9 +42,7 @@ export const OnboardingSchema = z.object({
   equipamento: z.array(EquipamentoSchema).min(1, 'Selecione ao menos um equipamento'),
   /** Opcional: só ajuda a escolher as cargas do começo. */
   pesoKg: z.number().min(30, 'Peso mínimo é 30 kg').max(250, 'Peso máximo é 250 kg').optional(),
-  /** Opcional: dor ou lesão, nas palavras da pessoa. Dado de saúde: não vai para o log. */
-  dor: z.string().trim().max(DOR_MAX_LENGTH, `Conte sua dor em até ${DOR_MAX_LENGTH} caracteres`)
-    .transform((text) => text === '' ? undefined : text).optional(),
+  dor: DorSchema,
 });
 export type OnboardingData = z.infer<typeof OnboardingSchema>;
 

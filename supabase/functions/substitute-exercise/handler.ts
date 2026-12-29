@@ -1,8 +1,9 @@
 import { UNAUTHENTICATED_ERROR } from '../_shared/auth.ts';
+import { isAvoided } from '../generate-plan/domain/exerciseName.ts';
 import { parseWithResult } from '../generate-plan/domain/result.ts';
 import { SubstituteOutputSchema, SubstituteRequestSchema } from './domain/substituteRequest.ts';
 import { SUBSTITUTE_OUTPUT_SPEC } from './outputSpec.ts';
-import { buildSubstitutePrompt } from './prompt.ts';
+import { buildPainRetryPrompt, buildSubstitutePrompt } from './prompt.ts';
 import { logInvocation } from './logger.ts';
 
 import type { AiClient } from '../generate-plan/aiClient.ts';
@@ -86,13 +87,18 @@ export async function handleSubstituteExercise(
     );
   }
 
-  const prompt = buildSubstitutePrompt(request);
+  const basePrompt = buildSubstitutePrompt(request);
+  let prompt = basePrompt;
   const proibidos = new Set([request.exercise.name, ...request.otherExercises].map(normalize));
 
   for (let attempt = 0; attempt < totalAttempts; attempt += 1) {
     try {
       const raw = await deps.aiClient.generateStructured(prompt, SUBSTITUTE_OUTPUT_SPEC);
       const parsed = parseWithResult(SubstituteOutputSchema, raw);
+      if (parsed.success && isAvoided(parsed.data.name, parsed.data.avoid)) {
+        prompt = buildPainRetryPrompt(basePrompt, parsed.data.name);
+        continue;
+      }
       // Sugerir o mesmo exercício (ou um que já está no dia) não é uma troca.
       if (parsed.success && !proibidos.has(normalize(parsed.data.name))) {
         const latencyMs = Math.round(clock() - start);

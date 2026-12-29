@@ -210,7 +210,9 @@ function findSwapProblem(reading: FeedbackReading, plan: TrainingPlan): string |
         if (rejected) problems.push(`faltou o "swapFor" de ${where}`);
         continue;
       }
-      if (isAvoided(swap, reading.avoid)) {
+      if (isAvoided(swap, reading.strains)) {
+        problems.push(`"${swap}", no lugar de ${where}, força o lugar com dor do perfil`);
+      } else if (isAvoided(swap, reading.avoid)) {
         problems.push(`"${swap}", no lugar de ${where}, é um movimento que o usuário não quer`);
       } else if (rejected && names.has(normalizeName(swap))) {
         problems.push(`"${swap}", no lugar de ${where}, já está no plano ou em outra troca`);
