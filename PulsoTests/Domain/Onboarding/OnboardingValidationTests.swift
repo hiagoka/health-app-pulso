@@ -63,6 +63,23 @@ struct OnboardingValidationTests {
         #expect(draft.validate(.equipamento) == nil)
     }
 
+    @Test func pesoEOpcionalMasTemLimites() {
+        var draft = completo
+        #expect(draft.validate(.peso) == nil)
+        for (peso, valido) in [(30, true), (82.5, true), (250, true), (29.9, false), (251, false), (0, false)] {
+            draft.pesoKg = peso
+            #expect((draft.validate(.peso) == nil) == valido)
+            #expect((draft.complete() != nil) == valido)
+        }
+    }
+
+    @Test func rascunhoDeRespostasDadasVoltaIgual() {
+        let data = OnboardingData(
+            objetivo: .perdaPeso, nivel: .avancado, diasDisponiveis: 5, equipamento: [.kettlebell], pesoKg: 70
+        )
+        #expect(OnboardingDraft(data).complete() == data)
+    }
+
     @Test func mensagensEstaoEmPortuguesComoNoGuia() {
         #expect(OnboardingValidationError.diasAbaixoDoMinimo.errorDescription
             == "Selecione ao menos 1 dia por semana")
@@ -75,7 +92,7 @@ struct OnboardingValidationTests {
     @Test func todosOsErrosTemMensagemNaoVazia() {
         let erros: [OnboardingValidationError] = [
             .objetivoNaoSelecionado, .nivelNaoSelecionado, .diasNaoSelecionado,
-            .diasAbaixoDoMinimo, .diasAcimaDoMaximo, .equipamentoVazio,
+            .diasAbaixoDoMinimo, .diasAcimaDoMaximo, .equipamentoVazio, .pesoForaDoLimite,
         ]
         for erro in erros {
             #expect(erro.errorDescription?.isEmpty == false)
@@ -99,11 +116,11 @@ struct OnboardingValidationTests {
     }
 
     @Test func etapasSeguemAOrdemDoWizard() {
-        #expect(OnboardingStep.allCases == [.objetivo, .nivel, .diasDisponiveis, .equipamento])
+        #expect(OnboardingStep.allCases == [.objetivo, .nivel, .diasDisponiveis, .equipamento, .peso])
         #expect(OnboardingStep.objetivo.isFirst)
-        #expect(OnboardingStep.equipamento.isLast)
+        #expect(OnboardingStep.peso.isLast)
         #expect(OnboardingStep.objetivo.previous == nil)
-        #expect(OnboardingStep.equipamento.next == nil)
+        #expect(OnboardingStep.peso.next == nil)
         #expect(OnboardingStep.nivel.next == .diasDisponiveis)
     }
 }

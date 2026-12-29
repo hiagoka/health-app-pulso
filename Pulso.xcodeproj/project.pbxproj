@@ -208,6 +208,7 @@
 		DDAAB19C8DD22266E586EA4F /* ResumoSemanaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 768DD5C7B0053B433314BDDE /* ResumoSemanaTests.swift */; };
 		DF79529216008B00FD298EB5 /* PlanoPreviewFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A731979766E7C3A0F25D16A /* PlanoPreviewFixture.swift */; };
 		E2213427158F70230F256728 /* Plano+Troca.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB7E229C331E7C2AAFE2C696 /* Plano+Troca.swift */; };
+		E2472EAA4F7562B18A7637FD /* StepPesoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B149717374541577E861E298 /* StepPesoView.swift */; };
 		E5129F7E7F19857E0A7CAB35 /* RemotePlanRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = E873FCF5AA69546D0AD2B3F2 /* RemotePlanRepository.swift */; };
 		E82CDF1DC09D339C6A77D84B /* WorkoutSummaryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8542D34E3C796DB95AC38973 /* WorkoutSummaryViewModel.swift */; };
 		E8E3FCA957686CA4F4BC0FE1 /* SemanaTreinosTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04CE80D664275D494B099337 /* SemanaTreinosTests.swift */; };
@@ -404,6 +405,7 @@
 		ADF49988038083BE41D3A17A /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		AF309AF6E37017EB7432D5BB /* ExerciseSwapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseSwapView.swift; sourceTree = "<group>"; };
 		AF33E1A7CF392AEF14090050 /* SupabaseGeneratePlanRemoteDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseGeneratePlanRemoteDataSource.swift; sourceTree = "<group>"; };
+		B149717374541577E861E298 /* StepPesoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepPesoView.swift; sourceTree = "<group>"; };
 		B273E375B71A945BA1175E93 /* SubstituteExerciseDTOTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubstituteExerciseDTOTests.swift; sourceTree = "<group>"; };
 		B37A3B42972477152E357140 /* PrimaryButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrimaryButton.swift; sourceTree = "<group>"; };
 		B41DA2696AA086B5F7773CFC /* AuthenticatedFunctionsClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticatedFunctionsClient.swift; sourceTree = "<group>"; };
@@ -658,6 +660,7 @@
 				714F7FA334CBC674458D3C61 /* StepEquipamentoView.swift */,
 				CA23C76ECAED164CB39F6CBA /* StepNivelView.swift */,
 				5082286C17B5B3797F4AE9E4 /* StepObjetivoView.swift */,
+				B149717374541577E861E298 /* StepPesoView.swift */,
 			);
 			path = Steps;
 			sourceTree = "<group>";
@@ -1252,6 +1255,7 @@
 				703307188712E454E5E71641 /* StepEquipamentoView.swift in Sources */,
 				DB3B23F379DF71ABF82A9B40 /* StepNivelView.swift in Sources */,
 				4FC93ACEABBE35826E76EFCE /* StepObjetivoView.swift in Sources */,
+				E2472EAA4F7562B18A7637FD /* StepPesoView.swift in Sources */,
 				6A303E3E24337F3D37295DE4 /* StepProgress.swift in Sources */,
 				12A869138BDED559340DD278 /* SubstituteExerciseDTO.swift in Sources */,
 				B95AE8A925102B3D28D36EEE /* SubstituteExerciseRemoteDataSource.swift in Sources */,

@@ -31,6 +31,16 @@ struct OnboardingDataTests {
         #expect(dict["nivel"] as? String == "intermediario")
         #expect(dict["diasDisponiveis"] as? Int == 3)
         #expect(dict["equipamento"] as? [String] == ["halteres", "barra_anilhas"])
+        // Sem peso, o campo nem vai.
+        #expect(dict["pesoKg"] == nil)
+    }
+
+    @Test func pesoVaiComONomeDaEdgeFunction() throws {
+        let data = OnboardingData(
+            objetivo: .forca, nivel: .iniciante, diasDisponiveis: 3, equipamento: [.nenhum], pesoKg: 82.5
+        )
+        let dict = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(data)) as? [String: Any])
+        #expect(dict["pesoKg"] as? Double == 82.5)
     }
 
     @Test func decodificaERecodificaSemPerda() throws {

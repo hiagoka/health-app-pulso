@@ -7,6 +7,7 @@ enum OnboardingValidationError: LocalizedError, Equatable {
     case diasAbaixoDoMinimo
     case diasAcimaDoMaximo
     case equipamentoVazio
+    case pesoForaDoLimite
 
     var errorDescription: String? {
         switch self {
@@ -22,6 +23,8 @@ enum OnboardingValidationError: LocalizedError, Equatable {
             String(localized: "No máximo 7 dias por semana")
         case .equipamentoVazio:
             String(localized: "Selecione ao menos um equipamento")
+        case .pesoForaDoLimite:
+            String(localized: "Informe um peso entre 30 e 250 kg")
         }
     }
 }

@@ -35,6 +35,7 @@ struct SwiftDataOnboardingRepositoryTests {
         var novo = exemplo
         novo.objetivo = .forca
         novo.equipamento = [.kettlebell]
+        novo.pesoKg = 71.5
         try await repository.save(novo)
 
         #expect(try await repository.load() == novo)

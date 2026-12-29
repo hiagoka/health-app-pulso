@@ -65,6 +65,8 @@ struct OnboardingWizardView: View {
                 selected: viewModel.draft.equipamento,
                 onToggle: viewModel.toggleEquipamento
             )
+        case .peso:
+            StepPesoView(pesoKg: viewModel.draft.pesoKg, onChange: viewModel.informarPeso)
         }
     }
 }

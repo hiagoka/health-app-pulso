@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Wizard de 4 etapas mais a tela de confirmação, num `NavigationStack` com
+/// Wizard de 5 etapas mais a tela de confirmação, num `NavigationStack` com
 /// rotas tipadas.
 struct OnboardingFlowView: View {
     @State private var viewModel: OnboardingViewModel
