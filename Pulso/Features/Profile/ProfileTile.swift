@@ -12,9 +12,13 @@ struct ProfileTile<Detalhe: View>: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(rotulo)
-                        .font(Theme.Typography.subheadline)
-                        .foregroundStyle(Theme.Colors.textMuted)
+                    HStack(spacing: Theme.Spacing.sm) {
+                        Text(rotulo)
+                            .font(Theme.Typography.subheadline)
+                            .foregroundStyle(Theme.Colors.textMuted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        EditIcon()
+                    }
                     Text(valor)
                         .font(Theme.Typography.title3)
                         .foregroundStyle(Theme.Colors.text)
@@ -32,6 +36,16 @@ struct ProfileTile<Detalhe: View>: View {
         .buttonStyle(PressableButtonStyle())
         .accessibilityElement(children: .combine)
         .accessibilityHint("Toque para mudar")
+    }
+}
+
+/// O lápis de um bloco que abre para mudar a resposta.
+private struct EditIcon: View {
+    var body: some View {
+        Image(systemName: "pencil")
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(Theme.Colors.primaryText)
+            .accessibilityHidden(true)
     }
 }
 
@@ -72,10 +86,7 @@ struct ProfileEquipmentRow: View {
                         .multilineTextAlignment(.leading)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.Colors.textMuted)
-                    .accessibilityHidden(true)
+                EditIcon()
             }
             .padding(Theme.Spacing.md)
             .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.xl))
