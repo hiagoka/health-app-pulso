@@ -40,4 +40,20 @@ struct SubstituteExerciseDTOTests {
     @Test func semMotivoAChaveReasonFicaAusente() throws {
         #expect(try json(motivo: nil)["reason"] == nil)
     }
+
+    @Test func semOpcoesJaVistasAChaveSeenFicaAusente() throws {
+        #expect(try json(motivo: nil)["seen"] == nil)
+    }
+
+    @Test func leAsOpcoesComOMusculoSoQuandoEOutro() throws {
+        let corpo = """
+        {"options":[
+          {"order":1,"name":"Crossover","sets":3,"reps":"10","loadKg":5,"restSeconds":null,"notes":null},
+          {"order":1,"name":"Ponte","sets":3,"reps":"10","loadKg":0,"restSeconds":60,"notes":null,"otherMuscle":"gluteos"}
+        ],"exercise":{"order":1,"name":"Crossover","sets":3,"reps":"10","loadKg":5},"meta":{"retries":0,"latencyMs":1}}
+        """
+        let opcoes = try JSONDecoder().decode(SubstituteExerciseResponseDTO.self, from: Data(corpo.utf8)).options.map(\.toDomain)
+        #expect(opcoes.map(\.exercicio.nome) == ["Crossover", "Ponte"])
+        #expect(opcoes.map(\.outroMusculo) == [nil, .gluteos])
+    }
 }

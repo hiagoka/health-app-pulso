@@ -17,11 +17,13 @@ protocol PlanRepository {
     func adjust(_ plano: Plano, resumo: ResumoSemana, feedback: String?) async throws -> AjustePlanoResultado
     /// Salva no cache local o plano ajustado que o usuário aceitou.
     func aplicarAjuste(_ plano: Plano) async throws
-    /// Pede à Edge Function `substitute-exercise` (premium) uma alternativa para
-    /// o exercício `exercicioId` do plano em cache e, se vier, a grava no lugar
-    /// do original. O equipamento vem do onboarding, pra IA não sugerir algo
-    /// que o usuário não tem.
-    func substituir(
-        exercicioId: String, equipamento: [Equipamento], motivo: String?
-    ) async throws -> TrocaExercicioResultado
+    /// Pede à Edge Function `substitute-exercise` (premium) opções para o lugar
+    /// do exercício `exercicioId` do plano em cache. Não grava nada: quem
+    /// escolhe é o usuário, ver `substituir`. O equipamento vem do onboarding,
+    /// pra IA não sugerir algo que o usuário não tem.
+    func alternativas(
+        exercicioId: String, equipamento: [Equipamento], motivo: String?, jaVistas: [String]
+    ) async throws -> [AlternativaTroca]
+    /// Grava no plano em cache `novo` no lugar do exercício `exercicioId`.
+    func substituir(exercicioId: String, por novo: Exercicio) async throws -> TrocaExercicioResultado
 }

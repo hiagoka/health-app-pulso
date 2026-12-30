@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Sheet da troca de exercício: o usuário pode dizer o motivo e a IA sugere
-/// uma alternativa para o mesmo grupo muscular, com o equipamento que ele
-/// tem. Só é aberta por quem é premium (o gating fica no botão que a abre).
+/// Sheet da troca de exercício: o usuário pode dizer o motivo, a IA traz
+/// algumas opções com o equipamento que ele tem, e ele toca na que quer. Só é
+/// aberta por quem é premium (o gating fica no botão que a abre).
 struct ExerciseSwapView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: ExerciseSwapViewModel
@@ -21,50 +21,82 @@ struct ExerciseSwapView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                Text("Trocar exercício")
-                    .font(Theme.Typography.title2)
-                    .foregroundStyle(Theme.Colors.text)
-                Text("A IA sugere uma alternativa para \(viewModel.exercicio.nome), do mesmo grupo muscular e com o equipamento que você tem.")
-                    .font(Theme.Typography.subtitle)
-                    .foregroundStyle(Theme.Colors.textMuted)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                cabecalho
+                if viewModel.opcoes.isEmpty { motivoEditor } else { listaDeOpcoes }
             }
-
-            motivoEditor
-
-            if case .erro(let mensagem) = viewModel.estado {
-                Text(mensagem)
-                    .font(Theme.Typography.subheadline)
-                    .foregroundStyle(Theme.Colors.danger)
-            }
-
-            Spacer(minLength: 0)
-
-            if viewModel.estaTrocando {
-                HStack(spacing: Theme.Spacing.sm) {
-                    ProgressView()
-                        .tint(Theme.Colors.ai)
-                    Text("Procurando uma alternativa…")
-                        .font(Theme.Typography.subtitle)
-                        .foregroundStyle(Theme.Colors.textMuted)
-                }
-                .frame(maxWidth: .infinity)
-            }
-
-            PrimaryButton(title: "Sugerir alternativa") {
-                Task { await viewModel.trocar() }
-            }
-            .disabled(viewModel.estaTrocando)
+            .padding(Theme.Spacing.lg)
         }
-        .padding(Theme.Spacing.lg)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) { rodape }
         .background(Theme.Colors.background)
+        .animation(.smooth, value: viewModel.opcoes)
         .onChange(of: viewModel.estado) { _, estado in
             if case .trocado(let resultado) = estado {
                 onTrocado(resultado)
                 dismiss()
             }
         }
+    }
+
+    private var cabecalho: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+            Text(viewModel.opcoes.isEmpty ? "Trocar exercício" : "Escolha um")
+                .font(Theme.Typography.title2)
+                .foregroundStyle(Theme.Colors.text)
+            Text(viewModel.opcoes.isEmpty
+                ? "A IA traz opções para \(viewModel.exercicio.nome), com o equipamento que você tem. Você escolhe."
+                : "No lugar de \(viewModel.exercicio.nome).")
+                .font(Theme.Typography.subtitle)
+                .foregroundStyle(Theme.Colors.textMuted)
+        }
+    }
+
+    private var listaDeOpcoes: some View {
+        VStack(spacing: Theme.Spacing.sm) {
+            ForEach(viewModel.opcoes) { opcao in
+                Button {
+                    Task { await viewModel.escolher(opcao) }
+                } label: {
+                    ExerciseSwapOptionRow(opcao: opcao)
+                }
+                .buttonStyle(PressableButtonStyle())
+            }
+        }
+        .disabled(viewModel.ocupado)
+        .opacity(viewModel.ocupado ? 0.5 : 1)
+    }
+
+    private var rodape: some View {
+        VStack(spacing: Theme.Spacing.sm) {
+            if case .erro(let mensagem) = viewModel.estado {
+                Text(mensagem)
+                    .font(Theme.Typography.subheadline)
+                    .foregroundStyle(Theme.Colors.danger)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if viewModel.estado == .buscando {
+                HStack(spacing: Theme.Spacing.sm) {
+                    ProgressView()
+                        .tint(Theme.Colors.ai)
+                    Text("Procurando opções…")
+                        .font(Theme.Typography.subtitle)
+                        .foregroundStyle(Theme.Colors.textMuted)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            PrimaryButton(
+                title: viewModel.opcoes.isEmpty ? "Ver opções" : "Ver outras",
+                variant: viewModel.opcoes.isEmpty ? .primary : .secondary
+            ) {
+                Task { await viewModel.buscar() }
+            }
+            .disabled(viewModel.ocupado)
+        }
+        .padding(.horizontal, Theme.Spacing.lg)
+        .padding(.vertical, Theme.Spacing.sm)
+        .background(Theme.Colors.background)
     }
 
     private var motivoEditor: some View {
@@ -85,7 +117,7 @@ struct ExerciseSwapView: View {
                             .allowsHitTesting(false)
                     }
                 }
-                .disabled(viewModel.estaTrocando)
+                .disabled(viewModel.ocupado)
                 .accessibilityLabel("Motivo da troca")
                 .onChange(of: viewModel.motivo) { _, texto in
                     if texto.count > ExerciseSwapViewModel.limiteMotivo {
@@ -112,7 +144,7 @@ struct ExerciseSwapView: View {
 
 #Preview("Erro") {
     let repository = MockPlanRepository(stored: .exemplo)
-    repository.substituirError = TrocaExercicioErro.semAlternativa
+    repository.alternativasError = TrocaExercicioErro.semAlternativa
     return ExerciseSwapView(
         exercicio: Plano.exemplo.treinos[0].exercicios[0],
         planRepository: repository,
