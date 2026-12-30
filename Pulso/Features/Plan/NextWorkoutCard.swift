@@ -5,6 +5,8 @@ import SwiftUI
 struct NextWorkoutCard: View {
     let treino: Treino
     let emAndamento: Bool
+    /// `nil` quando não há outro treino para pôr no lugar.
+    var onTrocar: (() -> Void)?
     let onComecar: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -26,12 +28,24 @@ struct NextWorkoutCard: View {
                 numero("~\(treino.minutosEstimados)", "minutos")
             }
 
-            PrimaryButton(
-                title: emAndamento ? "Continuar treino" : "Começar treino",
-                variant: .onPrimary,
-                systemImage: "play.fill",
-                action: onComecar
-            )
+            VStack(spacing: Theme.Spacing.xs) {
+                PrimaryButton(
+                    title: emAndamento ? "Continuar treino" : "Começar treino",
+                    variant: .onPrimary,
+                    systemImage: "play.fill",
+                    action: onComecar
+                )
+                if let onTrocar {
+                    Button(action: onTrocar) {
+                        Label("Trocar treino", systemImage: "arrow.left.arrow.right")
+                            .font(Theme.Typography.label)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressableButtonStyle())
+                    .accessibilityHint("Escolhe outro treino da semana para fazer antes")
+                }
+            }
         }
         .foregroundStyle(Theme.Colors.onPrimary)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -66,7 +80,7 @@ struct NextWorkoutCard: View {
 #Preview {
     ScrollView {
         VStack(spacing: Theme.Spacing.lg) {
-            NextWorkoutCard(treino: .exemplo, emAndamento: false, onComecar: {})
+            NextWorkoutCard(treino: .exemplo, emAndamento: false, onTrocar: {}, onComecar: {})
             NextWorkoutCard(treino: .exemplo, emAndamento: true, onComecar: {})
         }
         .padding(Theme.Spacing.lg)

@@ -45,3 +45,13 @@ extension Musculo {
         }
     }
 }
+
+extension MusculosRepetidos {
+    /// Ex.: "Usa ombros e tríceps, que você treinou ontem". Só informa.
+    var avisoDisplay: String {
+        let lista = musculos.map(\.displayName).listaDisplay
+        return hoje
+            ? String(localized: "Usa \(lista), que você treinou hoje")
+            : String(localized: "Usa \(lista), que você treinou ontem")
+    }
+}

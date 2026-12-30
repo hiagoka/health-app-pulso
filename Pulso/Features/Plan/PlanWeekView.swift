@@ -5,16 +5,25 @@ import SwiftUI
 struct PlanWeekView: View {
     let plano: Plano
     let semana: SemanaTreinos
+    var repetidos: [Int: MusculosRepetidos] = [:]
     let entitlementService: any EntitlementService
     var onComecarTreino: (Treino) -> Void = { _ in }
+    var onTrocarTreino: (Treino) -> Void = { _ in }
     let ajuste: PlanAdjustmentViewModel
     var onPlano: (Plano) -> Void = { _ in }
     var onPerfil: () -> Void = {}
+
+    @State private var escolhendoTreino = false
 
     private static let idAjuste = "ajuste"
 
     private var treinos: [Treino] { plano.semPausados.treinos.sorted { $0.diaIndex < $1.diaIndex } }
     private var proximo: Treino? { treinos.first { $0.diaIndex == semana.proximoDia } }
+    /// No lugar do próximo. Com um treino em andamento, não se troca.
+    private var opcoesDeTroca: [Treino] {
+        guard semana.diaEmAndamento == nil else { return [] }
+        return treinos.filter { $0.diaIndex != semana.proximoDia && !semana.diasConcluidos.contains($0.diaIndex) }
+    }
     /// O que falta vem antes do que já foi feito.
     private var outros: [Treino] {
         let restantes = treinos.filter { $0.diaIndex != semana.proximoDia }
@@ -32,8 +41,15 @@ struct PlanWeekView: View {
                         VStack(spacing: Theme.Spacing.sm) {
                             NextWorkoutCard(
                                 treino: proximo,
-                                emAndamento: semana.diaEmAndamento == proximo.diaIndex
-                            ) { onComecarTreino(proximo) }
+                                emAndamento: semana.diaEmAndamento == proximo.diaIndex,
+                                onTrocar: opcoesDeTroca.isEmpty ? nil : { escolhendoTreino = true },
+                                onComecar: { onComecarTreino(proximo) }
+                            )
+                            .sheet(isPresented: $escolhendoTreino) {
+                                WorkoutChoiceView(
+                                    atual: proximo, opcoes: opcoesDeTroca, repetidos: repetidos, onEscolher: onTrocarTreino
+                                )
+                            }
                             WorkoutPreviewRow(exercicios: proximo.exercicios)
                                 .id(proximo.diaIndex)
                         }
@@ -71,6 +87,7 @@ struct PlanWeekView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .animation(.smooth, value: ajuste.estado)
+            .animation(.smooth, value: semana.proximoDia)
             // No meio da semana, o cartão abre no fim da tela: leva até ele.
             .onChange(of: ajuste.estado) { _, estado in
                 guard estado != .fechado, proximo != nil else { return }

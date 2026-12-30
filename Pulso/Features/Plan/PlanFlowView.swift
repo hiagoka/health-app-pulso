@@ -39,11 +39,13 @@ struct PlanFlowView: View {
                     PlanWeekView(
                         plano: plano,
                         semana: semana,
+                        repetidos: semanaViewModel.repetidos,
                         entitlementService: entitlementService,
                         onComecarTreino: {
                             ajuste.treinoComecou()
                             path.append(.session($0))
                         },
+                        onTrocarTreino: { semanaViewModel.escolher($0, plano: plano) },
                         ajuste: ajuste,
                         onPlano: { plano = $0 },
                         onPerfil: { mostrandoPerfil = true }
