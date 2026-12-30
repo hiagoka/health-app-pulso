@@ -24,11 +24,16 @@ final class RevenueCatEntitlementService: EntitlementService {
 
     private let entitlementIdentifier: String
     private let defaults: UserDefaults
+    private let premiumDeTeste: Bool
 
-    init(entitlementIdentifier: String = "premium", defaults: UserDefaults = .standard) {
+    init(
+        entitlementIdentifier: String = "premium", defaults: UserDefaults = .standard,
+        premiumDeTeste: Bool = RevenueCatEnvironment.premiumDeTeste
+    ) {
         self.entitlementIdentifier = entitlementIdentifier
         self.defaults = defaults
-        isPremium = defaults.bool(forKey: Self.cacheKey)
+        self.premiumDeTeste = premiumDeTeste
+        isPremium = premiumDeTeste || defaults.bool(forKey: Self.cacheKey)
 
         guard Purchases.isConfigured else { return }
         Task { [weak self] in
@@ -53,7 +58,7 @@ final class RevenueCatEntitlementService: EntitlementService {
 
     private func apply(_ customerInfo: CustomerInfo) {
         let active = customerInfo.entitlements[entitlementIdentifier]?.isActive == true
-        isPremium = active
+        isPremium = premiumDeTeste || active
         defaults.set(active, forKey: Self.cacheKey)
     }
 }

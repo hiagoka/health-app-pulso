@@ -22,8 +22,16 @@ struct RevenueCatEntitlementServiceTests {
     @Test func semCacheComecaComoFree() {
         let defaults = freshDefaults(#function)
 
-        let service = RevenueCatEntitlementService(defaults: defaults)
+        let service = RevenueCatEntitlementService(defaults: defaults, premiumDeTeste: false)
 
         #expect(service.isPremium == false)
+    }
+
+    /// Não vira cache: sem a opção, o app volta ao valor de verdade.
+    @Test func premiumDeTesteNaoFicaGuardado() {
+        let defaults = freshDefaults(#function)
+
+        #expect(RevenueCatEntitlementService(defaults: defaults, premiumDeTeste: true).isPremium)
+        #expect(!RevenueCatEntitlementService(defaults: defaults, premiumDeTeste: false).isPremium)
     }
 }
