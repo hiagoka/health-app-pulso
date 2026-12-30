@@ -14,6 +14,7 @@ struct SetEntryCard<Acao: View>: View {
     @State private var entrada: SetEntry
     /// Evita registrar a mesma série duas vezes com um toque duplo.
     @State private var registrada = false
+    @State private var mostrandoGuia = false
     @FocusState private var campo: Campo?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -42,10 +43,16 @@ struct SetEntryCard<Acao: View>: View {
                     Spacer(minLength: 0)
                     acao
                 }
-                Text(exercicio.nome)
-                    .font(Theme.Typography.title2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
+                HStack(alignment: .top, spacing: Theme.Spacing.sm) {
+                    Text(exercicio.nome)
+                        .font(Theme.Typography.title2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    if let guia {
+                        Spacer(minLength: 0)
+                        botaoComoFazer(guia)
+                    }
+                }
             }
 
             numeros {
@@ -90,6 +97,23 @@ struct SetEntryCard<Acao: View>: View {
                 Spacer()
                 Button("Pronto") { campo = nil }
             }
+        }
+    }
+
+    private var guia: GuiaExercicio? { GuiaExercicio.para(exercicio.nome) }
+
+    private func botaoComoFazer(_ guia: GuiaExercicio) -> some View {
+        Button { mostrandoGuia = true } label: {
+            Image(systemName: "play.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .background(Theme.Colors.onPrimary.opacity(0.12), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .accessibilityLabel("Como fazer")
+        .fullScreenCover(isPresented: $mostrandoGuia) {
+            ExerciseGuideView(nome: exercicio.nome, guia: guia)
         }
     }
 
