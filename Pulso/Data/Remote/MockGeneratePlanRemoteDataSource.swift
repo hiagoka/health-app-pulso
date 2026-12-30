@@ -3,9 +3,11 @@
 final class MockGeneratePlanRemoteDataSource: GeneratePlanRemoteDataSource, @unchecked Sendable {
     var result: Result<GeneratePlanResponseDTO, any Error> = .failure(PlanoErro.desconhecido)
     private(set) var callCount = 0
+    private(set) var lastRequest: GeneratePlanRequestDTO?
 
-    func generatePlan(_ onboarding: OnboardingData) async throws -> GeneratePlanResponseDTO {
+    func generatePlan(_ pedido: GeneratePlanRequestDTO) async throws -> GeneratePlanResponseDTO {
         callCount += 1
+        lastRequest = pedido
         return try result.get()
     }
 }

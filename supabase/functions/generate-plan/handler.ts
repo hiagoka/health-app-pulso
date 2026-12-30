@@ -4,6 +4,7 @@ import { parseWithResult } from './domain/result.ts';
 import { AiPlanResponseSchema, parseAiPlan } from './domain/aiPlanResponse.ts';
 import { findPainProblems, skippedMuscles, withoutPainful } from './domain/pain.ts';
 import { findPlanProblems } from './domain/planQuality.ts';
+import { withSafeStartingLoads } from './domain/startingLoad.ts';
 import { buildPrompt, buildRetryPrompt } from './prompt.ts';
 import { buildFallbackPlan } from './fallbackPlan.ts';
 import { logInvocation } from './logger.ts';
@@ -152,7 +153,8 @@ export async function handleGeneratePlan(
       return {
         status: 200,
         body: {
-          plan: saved,
+          // Pode ter sido guardado antes de existir um teto de carga.
+          plan: withSafeStartingLoads(saved, onboardingResult.data).plan,
           meta: { fallbackUsed: false, savedPlanReturned: true, retries: 0, latencyMs },
         },
       };
@@ -182,6 +184,7 @@ export async function handleGeneratePlan(
   let problems: string[] = [];
   /** Os primeiros de `problems`. */
   let painProblems = 0;
+  let loadsLowered = 0;
   let attemptsUsed = 0;
 
   for (let attempt = 0; attempt < totalAttempts; attempt += 1) {
@@ -207,7 +210,7 @@ export async function handleGeneratePlan(
         // Um plano imperfeito ainda é melhor que o reserva: fica o de menos
         // problemas.
         if (safe && (!plan || found.length < problems.length)) {
-          plan = safe;
+          ({ plan, lowered: loadsLowered } = withSafeStartingLoads(safe, onboarding));
           problems = found;
           painProblems = painful.length;
         }
@@ -251,6 +254,7 @@ export async function handleGeneratePlan(
     // A dor é dado de saúde: vai só a quantidade.
     ...(problems.length > painProblems && { planProblems: problems.slice(painProblems) }),
     ...(painProblems > 0 && { painfulRemoved: painProblems }),
+    ...(loadsLowered > 0 && { loadsLowered }),
     ...(saveError !== undefined && {
       errorReason: `falha ao guardar o plano grátis: ${saveError}`,
     }),

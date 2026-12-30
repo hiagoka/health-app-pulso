@@ -89,6 +89,21 @@ Com o ajuste de 5% por vez, quem começa em 50% do máximo leva **7 ajustes** pa
 primeira semana de calibração resolveria antes: "escolha um peso com que você faria mais 2 ou 3
 repetições".
 
+### O teto do plano novo (desde 30/12/2026)
+
+Num teste, a IA pediu 70 kg de supino e 50 kg de puxada a quem tinha usado 10,5 kg em cada halter e
+20 kg. Agora ela recebe os últimos pesos da pessoa, e o código confere (`startingLoad.ts`):
+
+- **Já fez um exercício igual ou parecido:** começa no máximo 10% acima do que usou. Com mais
+  repetições que antes, começa mais leve, pela fórmula de Epley. De um halter para a barra, conta o
+  dobro; da barra para cada halter, 40%.
+- **Nunca fez:** o teto é uma parte do peso do corpo. No intermediário, por exemplo, 40% no supino e na
+  puxada, 50% no agachamento e no levantamento terra, 100% no leg press. O iniciante fica com 60%
+  disso, e o avançado com 180%. Sem o peso do corpo, conta como 60 kg.
+
+**Essas frações são escolha nossa, para errar para o lado leve**, e esperam a revisão de um
+profissional. Quem achar leve sobe já no primeiro treino, com a sugestão de carga.
+
 ## Lesões
 
 Os lugares mais comuns nos esportes com peso são **ombro, lombar, joelho, cotovelo e punho ou mão**

@@ -78,6 +78,31 @@ struct RemotePlanRepositoryTests {
         #expect(try await repository.load() == novo)
     }
 
+    @Test func planoNovoPedeComOsPesosUsadosENaoHerdaOsQueNinguemUsou() async throws {
+        let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
+        let container = try makeContainer()
+        let remote = MockGeneratePlanRemoteDataSource()
+        remote.result = .success(makeResponse())
+        let repository = RemotePlanRepository(
+            remote: remote, adjustRemote: MockAdjustPlanRemoteDataSource(), substituteRemote: MockSubstituteExerciseRemoteDataSource(), modelContainer: container
+        )
+        var atual = Plano.exemplo
+        atual.treinos[0].exercicios[0].nome = "Agachamento"
+        atual.treinos[0].exercicios[0].cargaAlvoKg = 80
+        // Só no plano: a carga que chegou, 50, é a que vale.
+        #expect(try await repository.proporNovo(para: onboarding, noLugarDe: atual).treinos[0].exercicios[0].cargaAlvoKg == 50)
+        #expect(remote.lastRequest?.historico.isEmpty == true)
+
+        let serie = RegistroSerie(
+            id: "r", exercicioId: atual.treinos[0].exercicios[0].id, numero: 1, cargaKg: 20, repeticoes: 12, rpe: nil, completedAt: .now
+        )
+        container.mainContext.insert(WorkoutSessionRecord(
+            from: SessaoTreino(id: "s", diaIndex: 1, iniciadaEm: .now, concluidaEm: nil, registros: [serie])
+        ))
+        #expect(try await repository.proporNovo(para: onboarding, noLugarDe: atual).treinos[0].exercicios[0].cargaAlvoKg == 22.5)
+        #expect(remote.lastRequest?.historico.map(\.cargaKg) == [20])
+    }
+
     @Test func planoAnteriorEIdentificadoESalvo() async throws {
         let onboarding = OnboardingData(objetivo: .forca, nivel: .avancado, diasDisponiveis: 1, equipamento: [.nenhum])
         // `nil`: servidor que ainda não manda o campo.

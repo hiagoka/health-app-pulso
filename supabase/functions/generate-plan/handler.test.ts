@@ -536,3 +536,29 @@ Deno.test('handleGeneratePlan — dor longa demais devolve 400', async () => {
   });
   assertEquals(result.status, 400);
 });
+
+Deno.test('handleGeneratePlan — cargas da IA muito acima do que a pessoa usou baixam', async () => {
+  const plan = structuredClone(goodPlan);
+  Object.assign(plan.days[0]!.exercises[0]!, { name: 'Supino reto com barra', loadKg: 70 });
+  Object.assign(plan.days[0]!.exercises[1]!, { name: 'Levantamento terra', loadKg: 90 });
+  const aiClient = new FakeAiClient([plan]);
+  const historico = [{ nome: 'Supino reto', cargaKg: 20, repeticoes: 12 }];
+  const result = await handleGeneratePlan({ ...oneDayPayload, pesoKg: 80, historico }, userId, {
+    aiClient,
+    entitlement: new FakeEntitlementGateway(),
+    clock: fakeClock(),
+  });
+
+  assert(result.status === 200);
+  const [supino, terra] = result.body.plan.days[0]!.exercises;
+  assert(supino!.loadKg <= 22.5 && supino!.loadKg > 0);
+  assert(terra!.loadKg < 90 && terra!.loadKg > 0);
+  assert(aiClient.lastPrompt?.includes('Supino reto: 20 kg x 12'));
+
+  await handleGeneratePlan(oneDayPayload, 'user-2', {
+    aiClient,
+    entitlement: new FakeEntitlementGateway(),
+    clock: fakeClock(),
+  });
+  assert(!aiClient.lastPrompt?.includes('<historico>'));
+});

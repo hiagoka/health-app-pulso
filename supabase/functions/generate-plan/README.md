@@ -86,6 +86,11 @@ usou a geração grátis e não há plano guardado para devolver.
 `pesoKg` (30 a 250) é opcional e só serve de referência para as cargas iniciais. Ele vai para o
 provedor de IA dentro do pedido, sem nada que identifique a pessoa, e não é gravado no Postgres.
 
+`historico` é opcional: o peso que a pessoa usou da última vez em cada exercício, até 40 itens de
+`{ "nome", "cargaKg", "repeticoes" }`. Vai para o provedor de IA sem nada que identifique a pessoa,
+não é gravado no Postgres nem aparece no log. Um item inválido é ignorado, sem recusar o pedido.
+`domain/startingLoad.ts` usa ele, ou o nível e o peso do corpo, como teto das cargas do plano.
+
 `dor` (até 300 caracteres) é opcional: a dor ou lesão, nas palavras da pessoa. É dado de saúde. Vai
 para o provedor de IA sem nada que identifique a pessoa, não é gravado no Postgres e não aparece no
 log. A IA lista em `avoid` os movimentos que forçam o lugar, e `domain/pain.ts` confere: um plano

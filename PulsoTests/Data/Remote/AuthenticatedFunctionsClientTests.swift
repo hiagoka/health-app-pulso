@@ -45,7 +45,7 @@ struct AuthenticatedFunctionsClientTests {
         )
 
         await #expect(throws: PlanoErro.semConexao) {
-            try await sut.generatePlan(onboarding)
+            try await sut.generatePlan(GeneratePlanRequestDTO(onboarding: onboarding, cargas: []))
         }
         #expect(await captura.request == nil)
     }
@@ -63,7 +63,7 @@ struct AuthenticatedFunctionsClientTests {
         )
 
         await #expect(throws: PlanoErro.servidor(status: 429)) {
-            try await sut.generatePlan(onboarding)
+            try await sut.generatePlan(GeneratePlanRequestDTO(onboarding: onboarding, cargas: []))
         }
     }
 }

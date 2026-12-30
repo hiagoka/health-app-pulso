@@ -8,11 +8,11 @@ final class SupabaseGeneratePlanRemoteDataSource: GeneratePlanRemoteDataSource {
         self.client = client
     }
 
-    func generatePlan(_ onboarding: OnboardingData) async throws -> GeneratePlanResponseDTO {
+    func generatePlan(_ pedido: GeneratePlanRequestDTO) async throws -> GeneratePlanResponseDTO {
         do {
             return try await client.invoke(
                 "generate-plan",
-                options: FunctionInvokeOptions(body: onboarding)
+                options: FunctionInvokeOptions(body: pedido)
             )
         } catch let error as FunctionsError {
             throw PlanoErro(functionsError: error)
