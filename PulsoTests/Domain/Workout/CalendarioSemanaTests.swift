@@ -56,9 +56,14 @@ struct CalendarioSemanaTests {
         #expect(dias(c, [1, 2, 3], emAndamento: 2) == [2: .quarta, 1: .quinta, 3: .sexta])
     }
 
+    /// Quem não marcou nada abre o app e já vê um treino para hoje.
+    @Test func semDiasMarcadosOProximoFicaEmHoje() {
+        #expect(dias(calendario([]), [2, 1, 3]) == [2: .quarta])
+        #expect(dias(calendario([], [sessao(dia: 1, diasAtras: 0)]), [2, 3]) == [1: .quarta])
+    }
+
     /// Marcar é livre: não precisa ser um dia para cada treino.
     @Test func podeMarcarMenosOuMaisDias() {
-        #expect(dias(calendario([]), [1, 2, 3]).isEmpty)
         #expect(dias(calendario([.quinta]), [1, 2, 3]) == [1: .quinta])
         #expect(dias(calendario([.quarta, .quinta, .sexta, .sabado]), [1, 2]) == [1: .quarta, 2: .quinta])
     }

@@ -1,53 +1,37 @@
 import SwiftUI
 
-/// Visão da semana: o progresso, o próximo treino em destaque, os outros dias
-/// numa lista só e o ajuste do plano com IA (premium), que abre ali mesmo.
+/// Visão da semana, como um calendário: o batimento com os sete dias em cima e,
+/// embaixo, o que há no dia escolhido. Depois vêm os treinos sem dia e o ajuste
+/// do plano com IA (premium), que abre ali mesmo.
 struct PlanWeekView: View {
     let plano: Plano
     let semana: SemanaTreinos
     var repetidos: [Int: MusculosRepetidos] = [:]
-    var calendario: CalendarioSemana?
+    let calendario: CalendarioSemana
     let entitlementService: any EntitlementService
     var onComecarTreino: (Treino) -> Void = { _ in }
-    var onOrdenar: ([Treino]) -> Void = { _ in }
-    var onMarcarDia: (DiaSemana) -> Void = { _ in }
+    var onMudar: (OrganizacaoSemana.Mudanca) -> Void = { _ in }
     let ajuste: PlanAdjustmentViewModel
     var onPlano: (Plano) -> Void = { _ in }
     var onPerfil: () -> Void = {}
 
-    /// Uma troca esperando a pessoa confirmar.
-    @State private var troca: TrocaDeDia?
+    /// O dia tocado. `nil` até tocar em um: vale hoje.
+    @State private var tocado: Date?
+    /// Uma mudança esperando a pessoa confirmar.
+    @State private var pendente: OrganizacaoSemana.Mudanca?
 
     private static let idAjuste = "ajuste"
 
-    private var treinos: [Treino] { plano.semPausados.treinos.sorted { $0.diaIndex < $1.diaIndex } }
-    private var proximo: Treino? { treinos.first { $0.diaIndex == semana.proximoDia } }
-    /// O que falta vem antes do que já foi feito.
-    private var outros: [Treino] {
-        faltam.filter { $0.diaIndex != semana.proximoDia }
-            + sequencia.filter { semana.diasConcluidos.contains($0) && $0 != semana.proximoDia }
-                .compactMap { dia in treinos.first { $0.diaIndex == dia } }
+    private var treinos: [Treino] { plano.semPausados.treinos }
+    private var semanaCompleta: Bool { semana.proximoDia == nil }
+    private var organizacao: OrganizacaoSemana {
+        OrganizacaoSemana(plano: plano, semana: semana, calendario: calendario, repetidos: repetidos)
     }
-    private var faltam: [Treino] {
-        semana.emOrdem(treinos.map(\.diaIndex).filter { !semana.diasConcluidos.contains($0) })
-            .compactMap { dia in treinos.first { $0.diaIndex == dia } }
+    /// Com a semana completa, nenhum dia começa aberto.
+    private var selecionado: Date? {
+        if let tocado, calendario.dias.contains(tocado) { return tocado }
+        return semanaCompleta ? nil : calendario.hoje
     }
-    /// O treino em andamento não muda de lugar.
-    private var ordenaveis: [Treino] { faltam.filter { $0.diaIndex != semana.diaEmAndamento } }
-    /// O calendário, se há dias marcados. Sem eles, a tela mostra 1, 2, 3.
-    private var marcado: CalendarioSemana? { calendario?.diasDeTreino.isEmpty == false ? calendario : nil }
-    private var sequencia: [Int] {
-        let dias = semana.sequencia(treinos.map(\.diaIndex))
-        guard let feitos = marcado?.feitos else { return dias }
-        // Com os dias à vista, os feitos vão na ordem em que aconteceram.
-        return dias.filter { feitos[$0] != nil }.sorted { feitos[$0, default: .now] < feitos[$1, default: .now] }
-            + dias.filter { feitos[$0] == nil }
-    }
-    private var datas: [Int: Date] {
-        marcado?.datas(faltam.map(\.diaIndex), emAndamento: semana.diaEmAndamento) ?? [:]
-    }
-    private func numero(_ treino: Treino) -> Int { (sequencia.firstIndex(of: treino.diaIndex) ?? 0) + 1 }
-    private var emAndamento: Treino? { treinos.first { $0.diaIndex == semana.diaEmAndamento } }
 
     var body: some View {
         ScrollViewReader { rolagem in
@@ -55,31 +39,27 @@ struct PlanWeekView: View {
                 VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
                     header
 
-                    if let proximo {
+                    // Semana fechada é a hora de ajustar a próxima.
+                    if semanaCompleta {
                         VStack(spacing: Theme.Spacing.sm) {
-                            NextWorkoutCard(
-                                treino: proximo,
-                                quando: quando(proximo),
-                                emAndamento: semana.diaEmAndamento == proximo.diaIndex
-                            ) { onComecarTreino(proximo) }
-                            WorkoutPreviewRow(exercicios: proximo.exercicios)
-                                .id(proximo.diaIndex)
-                        }
-                        .entrance(1)
-                    } else {
-                        // Semana fechada é a hora de ajustar a próxima.
-                        VStack(spacing: Theme.Spacing.sm) {
-                            if ajusteFechado, !treinos.isEmpty { WeekCompleteCard(treinos: treinos.count) }
-                            ajustar
+                            if ajusteFechado, !treinos.isEmpty, selecionado == nil { WeekCompleteCard(treinos: treinos.count) }
+                            if selecionado == nil { ajustar }
                         }
                         .entrance(1)
                     }
 
-                    if !outros.isEmpty {
-                        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                            titulo(proximo == nil ? "TREINOS DA SEMANA" : "RESTO DA SEMANA")
-                            dias
-                        }
+                    if !treinos.isEmpty, let selecionado {
+                        VStack(spacing: Theme.Spacing.sm) { dia(selecionado) }
+                            .id(selecionado)
+                            .transition(.opacity)
+                            .entrance(1)
+                    }
+
+                    if !organizacao.semDia.isEmpty {
+                        UnscheduledWorkoutsCard(
+                            treinos: organizacao.semDia, diasVagos: organizacao.diasVagos, calendario: calendario,
+                            onEscolher: { mudar(organizacao.treinar(em: $1, com: $0)) }, onComecar: comecar
+                        )
                         .entrance(2)
                     }
 
@@ -90,7 +70,7 @@ struct PlanWeekView: View {
                         .entrance(3)
                     }
 
-                    if proximo != nil {
+                    if !semanaCompleta || selecionado != nil {
                         ajustar
                             .entrance(3)
                     }
@@ -99,44 +79,114 @@ struct PlanWeekView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .animation(.smooth, value: ajuste.estado)
-            .animation(.smooth, value: semana.ordem)
-            .animation(.smooth, value: calendario?.diasDeTreino)
+            .animation(.smooth, value: organizacao)
+            .animation(.smooth, value: selecionado)
+            // Um treino feito leva de volta para hoje.
+            .onChange(of: semana.diasConcluidos) { tocado = nil }
             // No meio da semana, o cartão abre no fim da tela: leva até ele.
             .onChange(of: ajuste.estado) { _, estado in
-                guard estado != .fechado, proximo != nil else { return }
+                guard estado != .fechado, selecionado != nil else { return }
                 withAnimation(.smooth) { rolagem.scrollTo(Self.idAjuste, anchor: .center) }
             }
         }
         .background(Theme.Colors.background)
-        .alert("Tem certeza?", isPresented: Binding { troca != nil } set: { if !$0 { troca = nil } }, presenting: troca) { troca in
-            Button("Mudar mesmo assim") { onOrdenar(troca.ordem) }
+        .alert(
+            "Tem certeza?", isPresented: Binding { pendente != nil } set: { if !$0 { pendente = nil } }, presenting: pendente
+        ) { mudanca in
+            Button("Mudar mesmo assim") { onMudar(mudanca) }
             Button("Voltar", role: .cancel) {}
-        } message: { troca in
-            Text(troca.conflitos.map(\.avisoDisplay).joined(separator: "\n\n")
+        } message: { mudanca in
+            Text(mudanca.conflitos.map(\.avisoDisplay).joined(separator: "\n\n")
                 + "\n\n" + String(localized: "Em dias seguidos, o músculo descansa pouco e você pode render menos."))
         }
     }
 
-    /// Os dois treinos trocam de dia, depois de avisar se isso criar um conflito.
-    private func trocar(_ um: Treino, com outro: Treino) {
-        var nova = ordenaveis
-        guard let i = nova.firstIndex(of: um), let j = nova.firstIndex(of: outro) else { return }
-        nova.swapAt(i, j)
-        func conflitos(_ ordem: [Treino]) -> [ConflitoOrdem] {
-            ConflitoOrdem.em(ordem, emAndamento: emAndamento, repetidos: repetidos, calendario: marcado)
-        }
-        // O que já estava assim ela já aceitou.
-        let antes = conflitos(ordenaveis)
-        let novos = conflitos(nova).filter { !antes.contains($0) }
-        if novos.isEmpty { onOrdenar(nova) } else { troca = TrocaDeDia(ordem: nova, conflitos: novos) }
+    private func mudar(_ mudanca: OrganizacaoSemana.Mudanca) {
+        if mudanca.conflitos.isEmpty { onMudar(mudanca) } else { pendente = mudanca }
     }
 
-    private func titulo(_ texto: LocalizedStringKey) -> some View {
-        Text(texto)
-            .font(Theme.Typography.caption)
-            .tracking(Theme.Typography.captionTracking)
-            .foregroundStyle(Theme.Colors.textMuted)
-            .accessibilityAddTraits(.isHeader)
+    private func comecar(_ treino: Treino) {
+        tocado = nil
+        onComecarTreino(treino)
+    }
+
+    // MARK: O dia escolhido
+
+    @ViewBuilder
+    private func dia(_ data: Date) -> some View {
+        let porFazer = organizacao.treino(em: data)
+        let feitos = treinos.filter { calendario.feitos[$0.diaIndex].map { calendario.distancia($0, data) == 0 } ?? false }
+
+        if let porFazer {
+            cartao(porFazer, em: data)
+            WorkoutPreviewRow(exercicios: porFazer.exercicios)
+        }
+        ForEach(feitos) { treino in
+            DayMessageCard(
+                quando: String(localized: "FEITO · \(calendario.diaSemana(data).nome.uppercased())"),
+                titulo: treino.foco, texto: treino.resumoDisplay, feito: true, botao: String(localized: "Treinar de novo")
+            ) { comecar(treino) }
+        }
+        if porFazer == nil, feitos.isEmpty { semTreino(data) }
+        if porFazer == nil { proximoTreino }
+    }
+
+    private func cartao(_ treino: Treino, em data: Date) -> some View {
+        DayWorkoutCard(
+            treino: treino,
+            quando: calendario.rotuloDisplay(data),
+            hoje: data == calendario.hoje,
+            emAndamento: treino == organizacao.emAndamento,
+            opcoes: organizacao.faltam.filter { $0 != treino }.map { outro in
+                .init(treino: outro, onde: organizacao.data(de: outro).map(calendario.nomeDisplay) ?? String(localized: "Sem dia"))
+            },
+            onComecar: { comecar(treino) },
+            onTrocar: { mudar(organizacao.trocar(treino, com: $0)) },
+            onDescansar: calendario.ehDeTreino(data) ? { mudar(organizacao.descansar(em: data)) } : nil
+        )
+    }
+
+    private func semTreino(_ data: Date) -> some View {
+        let toda = calendario.diaSemana(data).todaSemana
+        let marcado = calendario.ehDeTreino(data)
+        let passou = calendario.diasAte(data) < 0
+        return DayMessageCard(
+            quando: calendario.rotuloDisplay(data),
+            titulo: !marcado ? String(localized: "Descanso")
+                : passou ? String(localized: "Passou sem treino") : String(localized: "Dia livre"),
+            texto: !marcado ? String(localized: "Nenhum treino marcado para este dia.")
+                : passou ? String(localized: "Sem problema, a semana continua.")
+                : String(localized: "Todos os treinos da semana já têm dia."),
+            botao: marcado ? String(localized: "Descansar \(toda)") : String(localized: "Treinar \(toda)")
+        ) { mudar(marcado ? organizacao.descansar(em: data) : organizacao.treinar(em: data)) }
+    }
+
+    /// Em um dia sem nada por fazer, o caminho para o próximo treino.
+    @ViewBuilder
+    private var proximoTreino: some View {
+        if let proximo = organizacao.emAndamento ?? organizacao.faltam.first, let data = organizacao.data(de: proximo) {
+            Button { tocado = data } label: {
+                HStack(spacing: Theme.Spacing.md) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Próximo treino · \(calendario.nomeDisplay(data))")
+                            .font(Theme.Typography.subheadline)
+                            .foregroundStyle(Theme.Colors.textMuted)
+                        Text(proximo.foco)
+                            .font(Theme.Typography.body)
+                            .foregroundStyle(Theme.Colors.text)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.Colors.textMuted)
+                        .accessibilityHidden(true)
+                }
+                .padding(Theme.Spacing.md)
+                .cardBackground()
+            }
+            .buttonStyle(PressableButtonStyle())
+        }
     }
 
     private var header: some View {
@@ -161,53 +211,18 @@ struct PlanWeekView: View {
                     .font(Theme.Typography.subtitle)
                     .foregroundStyle(Theme.Colors.textMuted)
             }
-            if !treinos.isEmpty, let calendario {
-                WeekPulse(
-                    calendario: calendario, emAndamento: semana.diaEmAndamento != nil,
-                    faltam: ordenaveis, datas: datas, onMarcar: onMarcarDia, onTrocar: { trocar($0, com: $1) }
-                )
-            }
-        }
-    }
-
-    // MARK: Dias da semana
-
-    private static let semDia = "–"
-
-    /// No cartão do próximo treino. Em andamento, é agora.
-    private func quando(_ treino: Treino) -> String? {
-        guard let calendario = marcado else { return String(localized: "DIA \(numero(treino))") }
-        guard semana.diaEmAndamento == nil else { return nil }
-        return datas[treino.diaIndex].map { calendario.nomeDisplay($0).uppercased() }
-    }
-
-    private func linha(_ treino: Treino, data: Date?) -> WorkoutDayRow {
-        let concluido = semana.diasConcluidos.contains(treino.diaIndex)
-        var selo = "\(numero(treino))", quando = String(localized: "Dia \(numero(treino))"), situacao: String?
-        if let calendario = marcado {
-            selo = data.map { calendario.diaSemana($0).curto } ?? Self.semDia
-            quando = data.map { calendario.diaSemana($0).nome } ?? String(localized: "Sem dia")
-            if concluido, let data { situacao = String(localized: "Feito · \(calendario.diaSemana(data).nome)") }
-            if !concluido, data == nil { situacao = String(localized: "Sem dia marcado") }
-        }
-        return WorkoutDayRow(
-            treino: treino, selo: selo, quando: quando, situacao: situacao, concluido: concluido
-        ) { onComecarTreino(treino) }
-    }
-
-    private var dias: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(outros.enumerated()), id: \.element.id) { indice, treino in
-                if indice > 0 {
-                    Rectangle()
-                        .fill(Theme.Colors.border)
-                        .frame(height: 1)
-                        .padding(.horizontal, Theme.Spacing.md)
+            if !treinos.isEmpty {
+                WeekPulse(organizacao: organizacao, selecionado: selecionado) { data in
+                    // Com a semana completa, tocar de novo fecha o dia.
+                    tocado = semanaCompleta && tocado == data ? nil : data
                 }
-                linha(treino, data: datas[treino.diaIndex])
+                if calendario.diasDeTreino.isEmpty, !semanaCompleta {
+                    Text("Toque em um dia para montar a sua semana.")
+                        .font(Theme.Typography.subheadline)
+                        .foregroundStyle(Theme.Colors.textMuted)
+                }
             }
         }
-        .cardBackground()
     }
 
     private var ajustar: some View {
@@ -221,19 +236,12 @@ struct PlanWeekView: View {
     private var ajusteFechado: Bool { ajuste.estado == .fechado }
 }
 
-private struct TrocaDeDia {
-    let ordem: [Treino]
-    let conflitos: [ConflitoOrdem]
-}
-
 #Preview("Semana começando") {
+    let semana = SemanaTreinos(plano: .exemplo, sessoes: [])
     PlanWeekView(
         plano: .exemplo,
-        semana: SemanaTreinos(plano: .exemplo, sessoes: []),
-        calendario: CalendarioSemana(
-            plano: .exemplo, semana: SemanaTreinos(plano: .exemplo, sessoes: []), sessoes: [],
-            diasDeTreino: [.segunda, .quarta, .sexta]
-        ),
+        semana: semana,
+        calendario: .exemplo(semana, dias: []),
         entitlementService: MockEntitlementService.free,
         ajuste: PlanAdjustmentViewModel(
             planRepository: MockPlanRepository(stored: .exemplo), workoutRepository: MockWorkoutSessionRepository()
@@ -244,7 +252,8 @@ private struct TrocaDeDia {
 #Preview("Um dia feito") {
     PlanWeekView(
         plano: .exemplo,
-        semana: SemanaTreinos(diasConcluidos: [1], diaEmAndamento: nil, proximoDia: 2),
+        semana: .exemplo,
+        calendario: .exemplo(),
         entitlementService: MockEntitlementService.premium,
         ajuste: PlanAdjustmentViewModel(
             planRepository: MockPlanRepository(stored: .exemplo), workoutRepository: MockWorkoutSessionRepository()
@@ -253,9 +262,11 @@ private struct TrocaDeDia {
 }
 
 #Preview("Semana completa") {
+    let semana = SemanaTreinos(diasConcluidos: [1, 2, 3], diaEmAndamento: nil, proximoDia: nil)
     PlanWeekView(
         plano: .exemplo,
-        semana: SemanaTreinos(diasConcluidos: [1, 2, 3], diaEmAndamento: nil, proximoDia: nil),
+        semana: semana,
+        calendario: .exemplo(semana),
         entitlementService: MockEntitlementService.premium,
         ajuste: PlanAdjustmentViewModel(
             planRepository: MockPlanRepository(stored: .exemplo), workoutRepository: MockWorkoutSessionRepository()

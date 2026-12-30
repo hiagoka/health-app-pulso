@@ -98,7 +98,24 @@ extension DiaSemana {
     }
 }
 
+extension DiaSemana {
+    /// Ex.: "toda sexta" ou "todo sábado".
+    var todaSemana: String {
+        switch self {
+        case .domingo, .sabado: String(localized: "todo \(nome.lowercased())")
+        default: String(localized: "toda \(nome.lowercased())")
+        }
+    }
+}
+
 extension CalendarioSemana {
+    /// Ex.: "HOJE · QUARTA" ou "SEXTA".
+    func rotuloDisplay(_ data: Date) -> String {
+        let nome = diaSemana(data).nome
+        let perto = nomeDisplay(data)
+        return (perto == nome ? nome : "\(perto) · \(nome)").uppercased()
+    }
+
     /// Ex.: "Hoje", "Amanhã" ou "Quinta".
     func nomeDisplay(_ data: Date) -> String {
         switch diasAte(data) {

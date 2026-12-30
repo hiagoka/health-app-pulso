@@ -12,13 +12,13 @@ struct PlanWeekViewModelTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         let ordens = WeekOrderStore(defaults: defaults)
 
-        let viewModel = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), ordens: ordens)
+        let viewModel = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), ordens: ordens, dias: TrainingDaysStore(defaults: defaults))
         await viewModel.carregar(plano: .exemplo)
         #expect(viewModel.semana?.proximoDia == 1)
-        viewModel.ordenar(Plano.exemplo.treinos.reversed(), plano: .exemplo)
+        viewModel.guardar(.init(ordem: Plano.exemplo.treinos.reversed(), dias: [], conflitos: []), plano: .exemplo)
         #expect(viewModel.semana?.proximoDia == 3)
 
-        let outro = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), ordens: ordens)
+        let outro = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), ordens: ordens, dias: TrainingDaysStore(defaults: defaults))
         await outro.carregar(plano: .exemplo)
         #expect(outro.semana?.proximoDia == 3)
     }
@@ -43,13 +43,13 @@ struct PlanWeekViewModelTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         let dias = TrainingDaysStore(defaults: defaults)
 
-        let viewModel = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), dias: dias)
+        let viewModel = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), ordens: WeekOrderStore(defaults: defaults), dias: dias)
         await viewModel.carregar(plano: .exemplo)
         #expect(viewModel.calendario?.diasDeTreino == [])
-        for dia in [DiaSemana.segunda, .quarta, .sexta, .quarta] { viewModel.marcar(dia, plano: .exemplo) }
+        viewModel.guardar(.init(ordem: Plano.exemplo.treinos, dias: [.segunda, .sexta], conflitos: []), plano: .exemplo)
         #expect(viewModel.calendario?.diasDeTreino == [.segunda, .sexta])
 
-        let outro = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), dias: dias)
+        let outro = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), ordens: WeekOrderStore(defaults: defaults), dias: dias)
         await outro.carregar(plano: .exemplo)
         #expect(outro.calendario?.diasDeTreino == [.segunda, .sexta])
     }

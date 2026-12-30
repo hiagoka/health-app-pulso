@@ -40,15 +40,11 @@ final class PlanWeekViewModel {
         atualizar(plano: plano)
     }
 
-    /// Guarda a ordem dos treinos que faltam, até a semana acabar.
-    func ordenar(_ treinos: [Treino], plano: Plano) {
-        ordens.guardar(OrdemSemana(dias: treinos.map(\.diaIndex), em: .now))
-        atualizar(plano: plano)
-    }
-
-    /// Marca ou desmarca um dia de treino, para todas as semanas.
-    func marcar(_ dia: DiaSemana, plano: Plano) {
-        dias.guardar(dias.ler().symmetricDifference([dia]))
+    /// Guarda a ordem dos treinos, que vale até a semana acabar, e os dias de
+    /// treino, que valem para todas.
+    func guardar(_ mudanca: OrganizacaoSemana.Mudanca, plano: Plano) {
+        ordens.guardar(OrdemSemana(dias: mudanca.ordem.map(\.diaIndex), em: .now))
+        dias.guardar(mudanca.dias)
         atualizar(plano: plano)
     }
 

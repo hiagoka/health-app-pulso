@@ -12,9 +12,7 @@ struct CalendarioSemana: Equatable {
     let dias: [Date]
     /// Os que a pessoa marcou. Servem só para organizar a rotina: não vão para a
     /// IA, e podem ser mais ou menos que os treinos do plano.
-    let diasDeTreino: Set<DiaSemana>
-    /// Os dias marcados que ainda podem receber um treino.
-    private(set) var livres: [Date]
+    var diasDeTreino: Set<DiaSemana>
     private(set) var feitos: [Int: Date]
     let agora: Date
     let calendar: Calendar
@@ -37,13 +35,21 @@ struct CalendarioSemana: Equatable {
                   calendar.isDate(fim, equalTo: agora, toGranularity: .weekOfYear), fim >= plano.comecouEm ?? .distantPast else { continue }
             feitos[sessao.diaIndex] = max(feitos[sessao.diaIndex] ?? .distantPast, fim)
         }
-        let treinouHoje = feitos.values.contains { calendar.isDate($0, inSameDayAs: agora) }
-        livres = dias.filter { dia in
-            guard let nome = DiaSemana(rawValue: calendar.component(.weekday, from: dia)), diasDeTreino.contains(nome)
-            else { return false }
-            return dia > hoje || (dia == hoje && !treinouHoje)
+    }
+
+    /// Os dias de treino que ainda podem receber um. Sem nenhum marcado, o próximo
+    /// treino fica em hoje.
+    var livres: [Date] {
+        dias.filter { dia in
+            let falta = diasAte(dia)
+            guard falta > 0 || (falta == 0 && !treinou(em: dia)) else { return false }
+            return diasDeTreino.isEmpty ? falta == 0 : ehDeTreino(dia)
         }
     }
+
+    var hoje: Date { calendar.startOfDay(for: agora) }
+
+    func ehDeTreino(_ data: Date) -> Bool { diasDeTreino.contains(diaSemana(data)) }
 
     /// O dia de cada treino. Fica de fora o que não cabe mais na semana.
     /// - Parameter faltam: os que faltam, na ordem em que serão feitos.
@@ -51,7 +57,7 @@ struct CalendarioSemana: Equatable {
         var datas = feitos
         var livres = livres
         if let emAndamento {
-            datas[emAndamento] = calendar.startOfDay(for: agora)
+            datas[emAndamento] = hoje
             livres.removeAll { calendar.isDate($0, inSameDayAs: agora) }
         }
         for (dia, data) in zip(faltam.filter { $0 != emAndamento }, livres) { datas[dia] = data }

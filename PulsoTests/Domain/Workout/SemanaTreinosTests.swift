@@ -99,14 +99,6 @@ struct SemanaTreinosTests {
         #expect(comOrdem([3, 2, 1], [sessao(dia: 3, diasAtras: 0)]).proximoDia == 2)
     }
 
-    /// Os números da tela são posições: 1, 2, 3 em qualquer ordem.
-    @Test func aSequenciaPoeOsFeitosAntesEOProximoDepois() {
-        #expect(semana([]).sequencia([1, 2, 3]) == [1, 2, 3])
-        #expect(comOrdem([3, 1, 2]).sequencia([1, 2, 3]) == [3, 1, 2])
-        #expect(comOrdem([3, 1, 2], [sessao(dia: 2, diasAtras: 0)]).sequencia([1, 2, 3]) == [2, 3, 1])
-        #expect(comOrdem([3, 1, 2], [sessao(dia: 2, diasAtras: 0, concluida: false)]).sequencia([1, 2, 3]) == [2, 3, 1])
-    }
-
     /// Um dia que voltou da pausa ou sumiu do plano não quebra a ordem.
     @Test func oQueNaoFoiOrdenadoVemDepois() {
         #expect(comOrdem([9, 3]).emOrdem([1, 2, 3]) == [3, 1, 2])
