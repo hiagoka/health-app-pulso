@@ -2,6 +2,12 @@ import type { Exercise, PlanDay, TrainingPlan } from '../../generate-plan/domain
 import type { ExerciseSummary, WeekSummary } from './adjustRequest.ts';
 import type { FeedbackReading, Feeling } from './feedbackReading.ts';
 
+import {
+  gymLoadBelow,
+  nearestGymLoad,
+  nextGymLoad,
+  previousGymLoad,
+} from '../../generate-plan/domain/gymLoad.ts';
 import { isAvoided, normalizeName } from './feedbackReading.ts';
 
 /**
@@ -19,7 +25,8 @@ const FEW_SETS_RATIO = 0.5;
 const SWAP_CHANGE = -0.1;
 /** Outro movimento, e não uma variação: a carga antiga diz pouco sobre a nova. */
 const NEW_MOVEMENT_CHANGE = -0.5;
-const LOAD_STEP_KG = 0.5;
+/** Nos pesos leves, o próximo que existe pode ser um pulo maior que isto. */
+const MAX_GENTLE_RAISE = 0.1;
 const REPS_CAP = 30;
 const SECONDS_STEP = 5;
 const SECONDS_CAP = 120;
@@ -55,7 +62,7 @@ export function decideChange(
   return aboveRange || feeling === 'leve' ? 0.025 : 0;
 }
 
-/** Carga nova, em passos de 0,5 kg. Toda mudança move ao menos um passo. */
+/** Carga nova, num peso que existe na academia. Toda mudança move ao menos um. */
 export function applyToLoad(plannedKg: number, performedKg: number | null, change: Change): number {
   if (change === 0) return plannedKg;
   const planned = plannedKg > 0 ? plannedKg : Infinity;
@@ -63,18 +70,24 @@ export function applyToLoad(plannedKg: number, performedKg: number | null, chang
   const performed = performedKg !== null && performedKg > 0 ? performedKg : plannedKg;
   const target = performed * (1 + change);
   if (change > 0) {
-    return Math.max(
-      roundToStep(target, Math.round),
-      roundToStep(performed, Math.floor) + LOAD_STEP_KG,
-    );
+    return Math.max(nearestGymLoad(target), nextGymLoad(performed));
   }
   // Reduzir nunca deixa a carga acima do plano.
-  return Math.max(Math.min(roundToStep(target, Math.floor), planned), LOAD_STEP_KG);
+  return Math.min(
+    nearestGymLoad(target),
+    previousGymLoad(performed),
+    planned === Infinity ? planned : gymLoadBelow(planned),
+  );
 }
 
-function roundToStep(kg: number, round: (value: number) => number): number {
-  // O toFixed tira o erro de ponto flutuante (40 * 1.05 = 42.00000000000001).
-  return round(Number((kg / LOAD_STEP_KG).toFixed(6))) * LOAD_STEP_KG;
+/**
+ * Se subir agora seria um pulo grande para quem só sentiu um pouco de folga.
+ * Aí o peso espera a pessoa achar fácil.
+ */
+function isTooBigARaise(exercise: Exercise, done: ExerciseSummary | undefined, change: Change) {
+  const performed = done?.avgLoadKg || exercise.loadKg;
+  return change === 0.025 && performed > 0 && (done?.avgRpe ?? null) !== null &&
+    applyToLoad(exercise.loadKg, performed, change) > performed * (1 + MAX_GENTLE_RAISE) + 0.001;
 }
 
 interface RepRange {
@@ -145,7 +158,8 @@ function adjustDay(
     const overall = done && done.completedSets > 0 ? reading?.overall : undefined;
     // A IA costuma repetir o geral em cada exercício; isso não é uma citação.
     const own = noted?.feeling === reading?.overall ? undefined : noted?.feeling;
-    const change = decideChange(exercise, done, own ?? overall, pain);
+    const decided = decideChange(exercise, done, own ?? overall, pain);
+    const change = isTooBigARaise(exercise, done, decided) ? 0 : decided;
     const adjusted = adjustExercise(exercise, done?.avgLoadKg ?? null, change);
 
     // Com dor não há troca: a variação costuma forçar a mesma região.

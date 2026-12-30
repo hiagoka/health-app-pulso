@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { toGymLoad } from './gymLoad.ts';
 import { NivelSchema, ObjetivoSchema } from './onboarding.ts';
 import { TrainingPlanSchema } from './plan.ts';
 import { MusculoSchema, normalizeReps } from './planQuality.ts';
@@ -80,7 +81,7 @@ function normalize(data: AiPlanResponse): TrainingPlan {
           name: exercise.name,
           sets: exercise.sets,
           reps: normalizeReps(exercise.name, exercise.reps),
-          loadKg: exercise.loadKg,
+          loadKg: toGymLoad(exercise.loadKg),
           restSeconds: exercise.restSeconds ?? null,
           notes: exercise.notes ?? null,
         })),

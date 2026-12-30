@@ -81,9 +81,9 @@ Vale a primeira linha que se aplicar a cada exercício:
 | Sem RPE, nos outros casos                                                  | mantém       |
 
 "Semana pesada" só reduz o que foi feito; um exercício citado pelo usuário muda mesmo sem séries. A
-conta parte da carga que a pessoa usou, em passos de 0,5 kg, e uma redução nunca deixa a carga acima
-do plano. Em exercícios de peso corporal, aumentar soma uma repetição (ou 5 segundos) e reduzir tira
-uma série, sem descer de duas.
+conta parte da carga que a pessoa usou, só com pesos que existem na academia (`gymLoad.ts`), e uma
+redução nunca deixa a carga acima do plano. Em exercícios de peso corporal, aumentar soma uma
+repetição (ou 5 segundos) e reduzir tira uma série, sem descer de duas.
 
 Um exercício pausado (`paused: true`) continua no plano, sem mudar de carga, e o app o deixa fora
 dos treinos. Nenhum ajuste o altera: quem decide a volta é o usuário, no app. `meta.painReported`

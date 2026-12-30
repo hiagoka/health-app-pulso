@@ -118,13 +118,15 @@ Deno.test('handleSubstituteExercise — premium: 4 opções na posição do orig
 
 Deno.test('handleSubstituteExercise — campos ausentes viram null, e tempo de prancha ganha o "s"', async () => {
   const ai = new FakeAiClient([
-    { options: [{ name: 'Prancha', sets: 3, reps: '30-45', loadKg: 0 }] },
+    { options: [{ name: 'Prancha', sets: 3, reps: '30-45', loadKg: 27 }] },
   ]);
   const result = await handleSubstituteExercise(requestBody(), userId, deps(ai));
   assert(result.status === 200);
   assertEquals(result.body.exercise.restSeconds, null);
   assertEquals(result.body.exercise.notes, null);
   assertEquals(result.body.exercise.reps, '30-45s');
+  // 27 kg não existe na academia.
+  assertEquals(result.body.exercise.loadKg, 25);
 });
 
 Deno.test('handleSubstituteExercise — uma opção malformada não derruba as outras', async () => {
