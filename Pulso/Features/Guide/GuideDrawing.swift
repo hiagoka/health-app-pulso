@@ -20,11 +20,14 @@ struct GuideDrawing {
         self.destaque = destaque
         // Quanto cada cena ocupa, em alturas da pessoa.
         let (largura, altura) = switch cena {
-        case .agachamentoDeLado, .stiffDeLado: (0.78, 1.12)
+        case .agachamentoDeLado, .stiffDeLado, .roscaDiretaDeLado, .roscaMarteloDeLado: (0.78, 1.12)
         case .agachamentoDeFrente: (0.96, 1.12)
-        case .supinoDeLado: (0.94, 0.8)
+        case .supinoDeLado, .remadaBaixaDeLado: (0.94, 0.8)
         case .supinoDeCima: (0.76, 0.98)
-        case .puxadaDeLado, .puxadaDeCostas: (0.94, 1.12)
+        case .flexaoDeCima: (0.76, 1.22)
+        case .flexaoDeLado, .pranchaDeLado: (1.1, 0.6)
+        case .puxadaDeLado, .puxadaDeCostas, .elevacaoLateralDeFrente: (0.94, 1.12)
+        case .desenvolvimentoDeLado, .desenvolvimentoDeFrente: (0.86, 1.05)
         }
         escala = min(tamanho.width / largura, tamanho.height / altura)
     }
@@ -59,8 +62,8 @@ struct GuideDrawing {
         contexto.stroke(caminho, with: .color(cor), style: StrokeStyle(lineWidth: borda * escala, lineJoin: .round))
     }
 
-    func chao() {
-        linha([PontoCorpo(x: -0.42, y: -0.015), PontoCorpo(x: 0.42, y: -0.015)], 0.008, equipamento)
+    func chao(_ metade: Double = 0.42) {
+        linha([PontoCorpo(x: -metade, y: -0.015), PontoCorpo(x: metade, y: -0.015)], 0.008, equipamento)
     }
 
     // MARK: Corpo de lado
@@ -82,6 +85,8 @@ struct GuideDrawing {
         )
         preencher(tronco.contorno(0...1), corpo)
         if destaque == .peito { preencher(tronco.frente(0.5...0.97), foco) }
+        if destaque == .barriga { preencher(tronco.frente(0.08...0.55), foco) }
+        if destaque == .costas { linha(tronco.costas(0.35...0.92), 0.05, foco) }
         if destaque == .coluna { linha(tronco.costas(0.04...0.96), 0.028, foco) }
     }
 
@@ -112,6 +117,30 @@ struct GuideDrawing {
             PontoCorpo(x: -0.1, y: ombro - 0.02), PontoCorpo(x: 0.1, y: ombro - 0.02),
             PontoCorpo(x: 0.06, y: quadril), PontoCorpo(x: -0.06, y: quadril),
         ], corpo, borda: 0.055)
+    }
+
+    /// O ombro, na ponta de cada braço.
+    func ombrosDeFrente(_ juntas: CorpoGuia) {
+        guard destaque == .ombros else { return }
+        for lado in [-1.0, 1.0] { circulo(espelhado(juntas.inicioDoBraco, lado), 0.042, foco) }
+    }
+
+    func bracosDeFrente(_ juntas: CorpoGuia) {
+        for lado in [-1.0, 1.0] {
+            let mao = espelhado(juntas.mao, lado)
+            linha([espelhado(juntas.inicioDoBraco, lado), espelhado(juntas.cotovelo, lado), mao], 0.048, cor(.bracos))
+        }
+    }
+
+    /// Um halter atravessado na largura da tela.
+    func halterDeitado(_ mao: PontoCorpo) {
+        linha([PontoCorpo(x: mao.x - 0.06, y: mao.y), PontoCorpo(x: mao.x + 0.06, y: mao.y)], 0.022, equipamento)
+        for ponta in [-0.06, 0.06] {
+            linha([
+                PontoCorpo(x: mao.x + ponta, y: mao.y - 0.03), PontoCorpo(x: mao.x + ponta, y: mao.y + 0.03),
+            ], 0.035, equipamento)
+        }
+        circulo(mao, 0.03, corpo)
     }
 
     func cabecaDeFrente(ombro: Double) {

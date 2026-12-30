@@ -45,13 +45,7 @@ extension GuideDrawing {
         for lado in [-1.0, 1.0] {
             let mao = deCima(juntas.mao, lado)
             linha([deCima(juntas.inicioDoBraco, lado), deCima(juntas.cotovelo, lado)], 0.05, cor(.bracos))
-            linha([PontoCorpo(x: mao.x - 0.06, y: mao.y), PontoCorpo(x: mao.x + 0.06, y: mao.y)], 0.022, equipamento)
-            for ponta in [-0.06, 0.06] {
-                linha([
-                    PontoCorpo(x: mao.x + ponta, y: mao.y - 0.03), PontoCorpo(x: mao.x + ponta, y: mao.y + 0.03),
-                ], 0.035, equipamento)
-            }
-            circulo(mao, 0.03, corpo)
+            halterDeitado(mao)
         }
     }
 
@@ -85,12 +79,7 @@ extension GuideDrawing {
         let ombro = juntas.ombro.y, quadril = juntas.quadril.y, barra = juntas.mao.y
         chao()
         linha([PontoCorpo(x: 0, y: alturaDaMaquina + 0.02), PontoCorpo(x: 0, y: barra)], 0.01, equipamento)
-        linha([PontoCorpo(x: 0, y: 0.21), PontoCorpo(x: 0, y: 0)], 0.04, equipamento)
-        for lado in [-1.0, 1.0] {
-            linha([PontoCorpo(x: lado * 0.11, y: quadril - 0.03), PontoCorpo(x: lado * 0.12, y: 0.02)], 0.055, corpo)
-            linha([PontoCorpo(x: lado * 0.05, y: quadril), PontoCorpo(x: lado * 0.11, y: quadril - 0.02)], 0.07, corpo)
-        }
-        linha([PontoCorpo(x: -0.1, y: 0.225), PontoCorpo(x: 0.1, y: 0.225)], 0.04, equipamento)
+        sentadoDeFrente(quadril: quadril)
 
         // De costas, a cabeça e o tronco ficam na frente da barra.
         linha([
@@ -112,5 +101,34 @@ extension GuideDrawing {
                 ], foco)
             }
         }
+    }
+
+    /// As pernas e o assento, iguais de frente e de costas.
+    func sentadoDeFrente(quadril: Double) {
+        linha([PontoCorpo(x: 0, y: 0.21), PontoCorpo(x: 0, y: 0)], 0.04, equipamento)
+        for lado in [-1.0, 1.0] {
+            linha([PontoCorpo(x: lado * 0.11, y: quadril - 0.03), PontoCorpo(x: lado * 0.12, y: 0.02)], 0.055, corpo)
+            linha([PontoCorpo(x: lado * 0.05, y: quadril), PontoCorpo(x: lado * 0.11, y: quadril - 0.02)], 0.07, corpo)
+        }
+        linha([PontoCorpo(x: -0.1, y: 0.225), PontoCorpo(x: 0.1, y: 0.225)], 0.04, equipamento)
+    }
+
+    // MARK: Remada baixa
+
+    func remadaBaixaDeLado(_ pose: PoseGuia) {
+        let juntas = CorpoGuia.remadaBaixa(pose)
+        chao()
+        linha([PontoCorpo(x: 0.42, y: 0), PontoCorpo(x: 0.42, y: 0.42)], 0.03, equipamento)
+        linha([PontoCorpo(x: 0.42, y: 0.37), juntas.mao], 0.01, equipamento)
+        linha([PontoCorpo(x: 0.31, y: 0.14), PontoCorpo(x: 0.33, y: 0.34)], 0.025, equipamento)
+        linha([PontoCorpo(x: 0.32, y: 0.2), PontoCorpo(x: 0.42, y: 0.12)], 0.02, equipamento)
+        linha([PontoCorpo(x: -0.3, y: 0.165), PontoCorpo(x: 0.02, y: 0.165)], 0.04, equipamento)
+        for x in [-0.24, -0.04] { linha([PontoCorpo(x: x, y: 0.15), PontoCorpo(x: x, y: 0)], 0.022, equipamento) }
+
+        pernaDeLado(juntas, ate: PontoCorpo(x: 0.29, y: 0.31), calcanhar: PontoCorpo(x: 0.272, y: 0.185))
+        troncoDeLado(juntas, pose)
+        cabecaDeLado(juntas, pose)
+        bracoDeLado(juntas)
+        circulo(juntas.mao, 0.026, equipamento)
     }
 }
