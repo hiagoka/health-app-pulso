@@ -1,18 +1,27 @@
 import { UNAUTHENTICATED_ERROR } from '../_shared/auth.ts';
-import { isAvoided } from '../generate-plan/domain/exerciseName.ts';
+import { isAvoided, normalizeName } from '../generate-plan/domain/exerciseName.ts';
+import { normalizeReps } from '../generate-plan/domain/planQuality.ts';
 import { parseWithResult } from '../generate-plan/domain/result.ts';
-import { SubstituteOutputSchema, SubstituteRequestSchema } from './domain/substituteRequest.ts';
+import {
+  LooseSubstituteOutputSchema,
+  MAX_PER_MOVEMENT,
+  OPTIONS_SHOWN,
+  SubstituteOptionSchema,
+  SubstituteRequestSchema,
+} from './domain/substituteRequest.ts';
 import { SUBSTITUTE_OUTPUT_SPEC } from './outputSpec.ts';
-import { buildPainRetryPrompt, buildSubstitutePrompt } from './prompt.ts';
+import { buildSubstitutePrompt, buildSwapRetryPrompt } from './prompt.ts';
 import { logInvocation } from './logger.ts';
 
 import type { AiClient } from '../generate-plan/aiClient.ts';
 import type { Exercise } from '../generate-plan/domain/plan.ts';
+import type { Musculo } from '../generate-plan/domain/planQuality.ts';
+import type { SubstituteOption } from './domain/substituteRequest.ts';
 import type { EntitlementGateway } from '../generate-plan/handler.ts';
 
 /**
- * Troca de um exercício por uma alternativa sugerida pela IA, só para
- * premium. Lógica pura em relação a HTTP, no mesmo molde de `adjust-plan`:
+ * Opções da IA para trocar um exercício, só para premium. Quem escolhe é o
+ * usuário. Lógica pura em relação a HTTP, no mesmo molde de `adjust-plan`:
  * `index.ts` é a única camada que conhece `Deno.serve`/CORS.
  */
 export interface SubstituteExerciseDeps {
@@ -24,8 +33,13 @@ export interface SubstituteExerciseDeps {
   clock?: () => number;
 }
 
+/** Um exercício para o app, com o músculo quando ele não é o do original. */
+export type SwapOption = Exercise & { otherMuscle?: Musculo };
+
 export interface SubstituteExerciseResponseBody {
-  /** O novo exercício, na mesma posição (`order`) do original. */
+  /** De 1 a `OPTIONS_SHOWN` exercícios, na mesma posição (`order`) do original. */
+  options: SwapOption[];
+  /** A primeira opção, para as versões do app de antes de haver escolha. */
   exercise: Exercise;
   meta: { retries: number; latencyMs: number };
 }
@@ -37,8 +51,31 @@ export type SubstituteExerciseResult =
   | { status: 403; body: { error: string } }
   | { status: 502; body: { error: string } };
 
-function normalize(name: string): string {
-  return name.trim().toLocaleLowerCase('pt-BR');
+/** Com alguma opção na mão, só vale pedir mais dentro deste tempo. */
+const COMPLETE_WITHIN_MS = 10_000;
+
+/**
+ * As opções a mostrar. Primeiro as do mesmo músculo; com duas ou mais delas, as
+ * de outro nem entram. Depois, uma de cada movimento antes das variações. Dentro
+ * disso vale a ordem da IA, que põe as mais indicadas na frente.
+ */
+function pickOptions(found: SubstituteOption[], muscle: Musculo | undefined): SubstituteOption[] {
+  const perMovement = new Map<string, number>();
+  const ranked = found.map((option) => {
+    const movement = normalizeName(option.movement ?? option.name);
+    const round = perMovement.get(movement) ?? 0;
+    perMovement.set(movement, round + 1);
+    return { option, round, other: isOtherMuscle(option, muscle) ? 1 : 0 };
+  }).filter(({ round }) => round < MAX_PER_MOVEMENT);
+  const same = ranked.filter(({ other }) => other === 0);
+  return (same.length >= 2 ? same : ranked)
+    .sort((a, b) => a.other - b.other || a.round - b.round)
+    .slice(0, OPTIONS_SHOWN)
+    .map(({ option }) => option);
+}
+
+function isOtherMuscle(option: SubstituteOption, muscle: Musculo | undefined): boolean {
+  return muscle !== undefined && option.muscle !== undefined && option.muscle !== muscle;
 }
 
 export async function handleSubstituteExercise(
@@ -89,44 +126,70 @@ export async function handleSubstituteExercise(
 
   const basePrompt = buildSubstitutePrompt(request);
   let prompt = basePrompt;
-  const proibidos = new Set([request.exercise.name, ...request.otherExercises].map(normalize));
+  /** O original, o que já está no dia, o que o usuário já viu e as próprias opções. */
+  const taken = new Set(
+    [request.exercise.name, ...request.otherExercises, ...(request.seen ?? [])].map(normalizeName),
+  );
+  const avoid: string[] = [];
+  const painful: string[] = [];
+  let found: SubstituteOption[] = [];
+  let muscle: Musculo | undefined;
+  let attemptsUsed = 0;
 
   for (let attempt = 0; attempt < totalAttempts; attempt += 1) {
+    attemptsUsed = attempt + 1;
     try {
       const raw = await deps.aiClient.generateStructured(prompt, SUBSTITUTE_OUTPUT_SPEC);
-      const parsed = parseWithResult(SubstituteOutputSchema, raw);
-      if (parsed.success && isAvoided(parsed.data.name, parsed.data.avoid)) {
-        prompt = buildPainRetryPrompt(basePrompt, parsed.data.name);
-        continue;
-      }
-      // Sugerir o mesmo exercício (ou um que já está no dia) não é uma troca.
-      if (parsed.success && !proibidos.has(normalize(parsed.data.name))) {
-        const latencyMs = Math.round(clock() - start);
-        logInvocation({
-          event: 'substitute_exercise_invocation',
-          latencyMs,
-          retries: attempt,
-          success: true,
-        });
-        return {
-          status: 200,
-          body: {
-            exercise: {
-              order: request.exercise.order,
-              name: parsed.data.name,
-              sets: parsed.data.sets,
-              reps: parsed.data.reps,
-              loadKg: parsed.data.loadKg,
-              restSeconds: parsed.data.restSeconds ?? null,
-              notes: parsed.data.notes ?? null,
-            },
-            meta: { retries: attempt, latencyMs },
-          },
-        };
+      const parsed = parseWithResult(LooseSubstituteOutputSchema, raw);
+      if (parsed.success) {
+        avoid.push(...(parsed.data.avoid ?? []));
+        muscle ??= parsed.data.muscle;
+        // A lista do que evitar pode ter crescido desde a tentativa anterior.
+        found = found.filter((option) => !isAvoided(option.name, avoid));
+        for (const candidate of parsed.data.options) {
+          const option = parseWithResult(SubstituteOptionSchema, candidate);
+          if (!option.success) continue;
+          if (isAvoided(option.data.name, avoid)) {
+            painful.push(option.data.name);
+            continue;
+          }
+          const name = normalizeName(option.data.name);
+          if (taken.has(name)) continue;
+          taken.add(name);
+          found.push(option.data);
+        }
+        prompt = buildSwapRetryPrompt(basePrompt, painful, found.map((option) => option.name));
       }
     } catch {
       // Erro de rede/HTTP/timeout conta como tentativa inválida, igual às outras functions.
     }
+    if (pickOptions(found, muscle).length >= OPTIONS_SHOWN) break;
+    if (found.length > 0 && clock() - start > COMPLETE_WITHIN_MS) break;
+  }
+
+  if (found.length > 0) {
+    const latencyMs = Math.round(clock() - start);
+    const retries = attemptsUsed - 1;
+    logInvocation({
+      event: 'substitute_exercise_invocation',
+      latencyMs,
+      retries,
+      success: true,
+    });
+    const options = pickOptions(found, muscle).map((option): SwapOption => ({
+      order: request.exercise.order,
+      name: option.name,
+      sets: option.sets,
+      reps: normalizeReps(option.name, option.reps),
+      loadKg: option.loadKg,
+      restSeconds: option.restSeconds ?? null,
+      notes: option.notes ?? null,
+      ...(isOtherMuscle(option, muscle) && { otherMuscle: option.muscle }),
+    }));
+    return {
+      status: 200,
+      body: { options, exercise: options[0]!, meta: { retries, latencyMs } },
+    };
   }
 
   return fail(

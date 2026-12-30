@@ -18,8 +18,13 @@ import type { AiClient } from '../generate-plan/aiClient.ts';
  * O usuário vem do JWT, igual ao `generate-plan` (ver `../_shared/auth.ts`).
  */
 
+/** A resposta normal leva uns 3 s: travada, é melhor tentar de novo logo. */
+const AI_TIMEOUT_MS = 12_000;
+
 function createAiClient(): AiClient {
-  return Deno.env.get('AI_PROVIDER') === 'gemini' ? new GeminiAiClient() : new AnthropicAiClient();
+  return Deno.env.get('AI_PROVIDER') === 'gemini'
+    ? new GeminiAiClient({ timeoutMs: AI_TIMEOUT_MS })
+    : new AnthropicAiClient({ timeoutMs: AI_TIMEOUT_MS });
 }
 
 const CORS_HEADERS: Record<string, string> = {
