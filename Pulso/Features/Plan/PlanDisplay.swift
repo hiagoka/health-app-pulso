@@ -70,3 +70,41 @@ extension ConflitoOrdem {
 private extension String {
     var primeiraMinuscula: String { prefix(1).lowercased() + dropFirst() }
 }
+
+extension DiaSemana {
+    /// Ex.: "Seg".
+    var curto: String {
+        switch self {
+        case .domingo: String(localized: "Dom")
+        case .segunda: String(localized: "Seg")
+        case .terca: String(localized: "Ter")
+        case .quarta: String(localized: "Qua")
+        case .quinta: String(localized: "Qui")
+        case .sexta: String(localized: "Sex")
+        case .sabado: String(localized: "Sáb")
+        }
+    }
+
+    var nome: String {
+        switch self {
+        case .domingo: String(localized: "Domingo")
+        case .segunda: String(localized: "Segunda")
+        case .terca: String(localized: "Terça")
+        case .quarta: String(localized: "Quarta")
+        case .quinta: String(localized: "Quinta")
+        case .sexta: String(localized: "Sexta")
+        case .sabado: String(localized: "Sábado")
+        }
+    }
+}
+
+extension CalendarioSemana {
+    /// Ex.: "Hoje", "Amanhã" ou "Quinta".
+    func nomeDisplay(_ data: Date) -> String {
+        switch diasAte(data) {
+        case 0: String(localized: "Hoje")
+        case 1: String(localized: "Amanhã")
+        default: diaSemana(data).nome
+        }
+    }
+}

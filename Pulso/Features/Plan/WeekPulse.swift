@@ -7,6 +7,8 @@ struct WeekPulse: View {
     /// Na ordem da semana (ver `SemanaTreinos.sequencia`).
     let dias: [Int]
     let semana: SemanaTreinos
+    /// O dia da semana de cada batida. Vazio, mostra a posição.
+    var nomes: [String] = []
 
     @State private var abriu = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -23,7 +25,7 @@ struct WeekPulse: View {
                         }
                     }
                     .frame(height: 36)
-                    rotulo(dia, numero: indice + 1)
+                    rotulo(dia, nome: nomes.indices.contains(indice) ? nomes[indice] : "\(indice + 1)")
                         .frame(minHeight: 16)
                 }
             }
@@ -35,14 +37,16 @@ struct WeekPulse: View {
     }
 
     @ViewBuilder
-    private func rotulo(_ dia: Int, numero: Int) -> some View {
+    private func rotulo(_ dia: Int, nome: String) -> some View {
         if semana.diasConcluidos.contains(dia) {
             Image(systemName: "checkmark")
                 .font(.system(size: 12, weight: .heavy))
                 .foregroundStyle(Theme.Colors.success)
                 .transition(.scale.combined(with: .opacity))
         } else {
-            Text("\(numero)")
+            Text(nome)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .font(Theme.Typography.caption)
                 .foregroundStyle(dia == semana.proximoDia ? Theme.Colors.primaryText : Theme.Colors.textMuted)
         }

@@ -4,8 +4,12 @@ import SwiftUI
 /// mostrar os exercícios e o botão de começar. O fundo é de quem a agrupa.
 struct WorkoutDayRow: View {
     let treino: Treino
-    /// A posição do treino na semana.
-    let numero: Int
+    /// O número ou o dia da semana, no quadrado à esquerda.
+    let selo: String
+    /// Como `selo`, por extenso, para o VoiceOver.
+    let quando: String
+    /// Troca o resumo dos exercícios, se houver algo a dizer sobre o dia.
+    var situacao: String?
     let concluido: Bool
     let onComecar: () -> Void
 
@@ -17,13 +21,13 @@ struct WorkoutDayRow: View {
                 withAnimation(.snappy) { expandido.toggle() }
             } label: {
                 HStack(spacing: Theme.Spacing.md) {
-                    selo
+                    quadrado
                     VStack(alignment: .leading, spacing: 2) {
                         Text(treino.foco)
                             .font(Theme.Typography.body)
                             .foregroundStyle(Theme.Colors.text)
                             .multilineTextAlignment(.leading)
-                        Text(concluido ? String(localized: "Feito nesta semana") : treino.resumoDisplay)
+                        Text(detalhe)
                             .font(Theme.Typography.subheadline)
                             .foregroundStyle(concluido ? Theme.Colors.success : Theme.Colors.textMuted)
                             .multilineTextAlignment(.leading)
@@ -39,8 +43,8 @@ struct WorkoutDayRow: View {
             .buttonStyle(PressableButtonStyle())
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
-            .accessibilityLabel("Dia \(numero), \(treino.foco)")
-            .accessibilityValue(concluido ? String(localized: "Feito nesta semana") : treino.resumoDisplay)
+            .accessibilityLabel("\(quando), \(treino.foco)")
+            .accessibilityValue(detalhe)
             .accessibilityHint(expandido ? "Esconde os exercícios" : "Mostra os exercícios")
 
             if expandido {
@@ -55,7 +59,9 @@ struct WorkoutDayRow: View {
         .padding(Theme.Spacing.md)
     }
 
-    private var selo: some View {
+    private var detalhe: String { situacao ?? (concluido ? String(localized: "Feito nesta semana") : treino.resumoDisplay) }
+
+    private var quadrado: some View {
         ZStack {
             RoundedRectangle(cornerRadius: Theme.Radius.sm)
                 .fill(concluido ? Theme.Colors.successSoft : Theme.Colors.surfaceElevated)
@@ -64,8 +70,10 @@ struct WorkoutDayRow: View {
                     .font(.system(size: 18, weight: .heavy))
                     .foregroundStyle(Theme.Colors.success)
             } else {
-                Text("\(numero)")
-                    .font(Theme.Typography.title3)
+                Text(selo)
+                    .font(selo.count > 1 ? Theme.Typography.label : Theme.Typography.title3)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     .foregroundStyle(Theme.Colors.text)
             }
         }
@@ -75,8 +83,8 @@ struct WorkoutDayRow: View {
 
 #Preview {
     VStack(spacing: 0) {
-        WorkoutDayRow(treino: Plano.exemplo.treinos[1], numero: 2, concluido: false, onComecar: {})
-        WorkoutDayRow(treino: Plano.exemplo.treinos[2], numero: 3, concluido: true, onComecar: {})
+        WorkoutDayRow(treino: Plano.exemplo.treinos[1], selo: "2", quando: "Dia 2", concluido: false, onComecar: {})
+        WorkoutDayRow(treino: Plano.exemplo.treinos[2], selo: "Ter", quando: "Terça", concluido: true, onComecar: {})
     }
     .padding(Theme.Spacing.lg)
     .background(Theme.Colors.background)

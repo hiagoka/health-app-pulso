@@ -6,6 +6,8 @@ struct WeekOrderList: View {
     @Binding var treinos: [Treino]
     /// Com um treino em andamento, o primeiro da lista não é o próximo.
     var marcaProximo = true
+    /// Em que dia da semana cai cada treino, na ordem que está sendo montada.
+    var quando: (Treino) -> String? = { _ in nil }
 
     @GestureState private var arrastando: Int?
     /// Onde a linha está em relação ao lugar dela na lista.
@@ -42,7 +44,7 @@ struct WeekOrderList: View {
                 Text(treino.foco)
                     .font(Theme.Typography.body)
                     .foregroundStyle(Theme.Colors.text)
-                Text(proximo ? String(localized: "Próximo treino") : treino.resumoDisplay)
+                Text(detalhe(treino, proximo: proximo))
                     .font(Theme.Typography.subheadline)
                     .foregroundStyle(proximo ? Theme.Colors.primaryText : Theme.Colors.textMuted)
             }
@@ -62,6 +64,12 @@ struct WeekOrderList: View {
         .accessibilityValue("\(indice + 1) de \(treinos.count)")
         .accessibilityAction(named: "Mover para cima") { mover(indice, para: indice - 1) }
         .accessibilityAction(named: "Mover para baixo") { mover(indice, para: indice + 1) }
+    }
+
+    private func detalhe(_ treino: Treino, proximo: Bool) -> String {
+        let quando = quando(treino)
+        guard proximo else { return quando ?? treino.resumoDisplay }
+        return [String(localized: "Próximo treino"), quando].compactMap(\.self).joined(separator: " · ")
     }
 
     private func medidor(_ treino: Treino) -> some View {

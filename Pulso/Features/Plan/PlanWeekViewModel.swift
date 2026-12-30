@@ -12,13 +12,22 @@ final class PlanWeekViewModel {
     /// Por dia do plano, o que ele repete de hoje ou de ontem.
     private(set) var repetidos: [Int: MusculosRepetidos] = [:]
 
+    private(set) var diasDeTreino: Set<DiaSemana> = []
+    /// `nil` até a pessoa escolher os dias em que treina.
+    private(set) var calendario: CalendarioSemana?
+
     private let workoutRepository: any WorkoutSessionRepository
     private let ordens: WeekOrderStore
+    private let dias: TrainingDaysStore
     private var sessoes: [SessaoTreino] = []
 
-    init(workoutRepository: any WorkoutSessionRepository, ordens: WeekOrderStore = WeekOrderStore()) {
+    init(
+        workoutRepository: any WorkoutSessionRepository, ordens: WeekOrderStore = WeekOrderStore(),
+        dias: TrainingDaysStore = TrainingDaysStore()
+    ) {
         self.workoutRepository = workoutRepository
         self.ordens = ordens
+        self.dias = dias
     }
 
     /// Se a leitura falhar, a tela segue utilizável, só sem o que já foi feito.
@@ -39,8 +48,16 @@ final class PlanWeekViewModel {
         atualizar(plano: plano)
     }
 
+    func escolherDias(_ novos: Set<DiaSemana>, plano: Plano) {
+        dias.guardar(novos)
+        atualizar(plano: plano)
+    }
+
     private func atualizar(plano: Plano) {
-        semana = SemanaTreinos(plano: plano, sessoes: sessoes, ordem: ordens.ler())
+        let semana = SemanaTreinos(plano: plano, sessoes: sessoes, ordem: ordens.ler())
+        diasDeTreino = dias.ler()
+        calendario = CalendarioSemana(plano: plano, semana: semana, sessoes: sessoes, diasDeTreino: diasDeTreino)
+        self.semana = semana
         repetidos = MusculosRepetidos.porDia(plano: plano, sessoes: sessoes)
     }
 }
