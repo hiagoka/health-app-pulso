@@ -48,6 +48,7 @@ Feito em 29/12/2026. As regras de ajuste de carga, de dor e de troca têm um arq
 | Séries por exercício, força | 2 a 3 [1] | 3 a 5 | **Ok** |
 | Descanso, iniciante | 60 a 120 s bastam para força [7] | 45 a 120 s | **Ok** |
 | Descanso, avançado | Mais de 2 min para força máxima [7]; revisões recentes não acham diferença clara [1, 8] | 180 s nos principais, no plano de força | **Ok** |
+| Exercícios por dia | Não procuramos estudo sobre isso | de 4 a 6, desde 30/12/2026 (antes não havia mínimo, e saiu um plano com 2) | **Escolha nossa**, à espera do profissional |
 | Ordem | O que vem primeiro ganha mais força [9] | exercícios grandes primeiro | **Ok** |
 | Máquina ou peso livre | Resultado parecido [1, 10] | conforme o equipamento | **Ok** |
 | Mínimo que funciona | Uma sessão por semana já aumenta a força [11] | aceita 1 dia | **Ok**, mas 2 é melhor [1] |
@@ -126,6 +127,7 @@ Com 1 ou 2 dias por semana, nem sempre cabe. Nesse caso, vale cobrir todos os m�
 3. Quais exercícios não deveriam aparecer para iniciante sem supervisão, como o levantamento terra?
 4. "Mais 2 ou 3 repetições" é uma instrução clara para quem nunca treinou?
 5. Quais respostas sobre saúde deveriam impedir o app de gerar um plano?
+6. De 4 a 6 exercícios por dia serve para todos os níveis e objetivos?
 
 ## Referências
 

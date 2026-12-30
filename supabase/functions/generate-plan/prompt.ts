@@ -1,4 +1,5 @@
 import {
+  EXERCISES_PER_DAY,
   MUSCLE_LABELS,
   needsTwoDays,
   REQUIRED_MUSCLES,
@@ -114,6 +115,7 @@ export function buildPrompt(onboarding: OnboardingData): string {
     ...(needsTwoDays(onboarding)
       ? ['- Cada um desses músculos precisa aparecer em pelo menos 2 dias diferentes.']
       : []),
+    `- Cada dia tem de ${EXERCISES_PER_DAY.min} a ${EXERCISES_PER_DAY.max} exercícios. Para chegar lá, varie: divida as séries de um músculo em 2 exercícios diferentes, em vez de um só com muitas séries, e complete o dia com ombros, bíceps, tríceps, glúteos, panturrilha e abdômen, para que cada um apareça na semana sempre que couber.`,
     '- De 2 a 5 séries por exercício. Não repita um exercício no mesmo dia. Comece cada dia pelos exercícios maiores.',
     `- ${buildEffortRule(onboarding)}`,
     `- ${buildLoadRule(onboarding)}`,
