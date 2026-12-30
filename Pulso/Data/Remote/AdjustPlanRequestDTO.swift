@@ -9,6 +9,9 @@ struct AdjustPlanRequestDTO: Encodable, Sendable {
     var feedback: String?
     /// A dor ou lesão do perfil.
     var dor: String?
+    /// O peso do corpo e os já usados limitam a carga de uma troca.
+    var pesoKg: Double?
+    var historico: [CargaUsadaDTO]
 }
 
 struct WeekSummaryDTO: Encodable, Sendable {
@@ -50,9 +53,14 @@ struct ExerciseSummaryDTO: Encodable, Sendable {
 }
 
 extension AdjustPlanRequestDTO {
-    init(plano: Plano, resumo: ResumoSemana, feedback: String?, dor: String? = nil) {
+    init(
+        plano: Plano, resumo: ResumoSemana, feedback: String?, dor: String? = nil, pesoKg: Double? = nil,
+        cargas: [CargaUsada] = []
+    ) {
         self.init(
-            plan: TrainingPlanDTO(plano: plano), summary: WeekSummaryDTO(resumo: resumo), feedback: feedback, dor: dor
+            plan: TrainingPlanDTO(plano: plano), summary: WeekSummaryDTO(resumo: resumo), feedback: feedback, dor: dor,
+            pesoKg: pesoKg,
+            historico: cargas.prefix(GeneratePlanRequestDTO.maximoDeCargas).map(CargaUsadaDTO.init)
         )
     }
 }
