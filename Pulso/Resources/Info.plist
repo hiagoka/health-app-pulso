@@ -26,6 +26,8 @@
 	<string>$(SUPABASE_ANON_KEY)</string>
 	<key>REVENUECAT_API_KEY</key>
 	<string>$(REVENUECAT_API_KEY)</string>
+	<key>PREMIUM_DE_TESTE</key>
+	<string>$(PREMIUM_DE_TESTE)</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>O Pulso salva a imagem do seu treino nas suas fotos quando você pede.</string>
 	<key>UIAppFonts</key>

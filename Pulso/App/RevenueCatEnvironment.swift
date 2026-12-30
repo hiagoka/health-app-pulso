@@ -10,4 +10,13 @@ enum RevenueCatEnvironment {
         }
         return value
     }
+
+    /// Premium sem compra, para testar no aparelho. Nunca na versão da loja.
+    static var premiumDeTeste: Bool {
+        #if DEBUG
+        Bundle.main.object(forInfoDictionaryKey: "PREMIUM_DE_TESTE") as? String == "YES"
+        #else
+        false
+        #endif
+    }
 }
