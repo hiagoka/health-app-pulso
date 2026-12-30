@@ -35,6 +35,21 @@ export const DorSchema = z.string().trim()
   .max(DOR_MAX_LENGTH, `Conte sua dor em até ${DOR_MAX_LENGTH} caracteres`)
   .transform((text) => text === '' ? undefined : text).optional();
 
+const HISTORICO_MAX = 40;
+
+/** O peso que a pessoa usou num exercício da última vez, contado pelo app. */
+export const CargaUsadaSchema = z.object({
+  nome: z.string().trim().min(1).max(80),
+  cargaKg: z.number().positive().max(500),
+  repeticoes: z.number().int().min(1).max(100),
+});
+export type CargaUsada = z.infer<typeof CargaUsadaSchema>;
+
+/** É só uma ajuda: um item estranho sai da lista, e não impede o plano. */
+const HistoricoSchema = z.array(CargaUsadaSchema.nullable().catch(null))
+  .transform((items) => items.filter((item) => item !== null).slice(0, HISTORICO_MAX))
+  .optional().catch(undefined);
+
 export const OnboardingSchema = z.object({
   objetivo: ObjetivoSchema,
   nivel: NivelSchema,
@@ -43,6 +58,7 @@ export const OnboardingSchema = z.object({
   /** Opcional: só ajuda a escolher as cargas do começo. */
   pesoKg: z.number().min(30, 'Peso mínimo é 30 kg').max(250, 'Peso máximo é 250 kg').optional(),
   dor: DorSchema,
+  historico: HistoricoSchema,
 });
 export type OnboardingData = z.infer<typeof OnboardingSchema>;
 

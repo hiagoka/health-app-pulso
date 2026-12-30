@@ -16,6 +16,8 @@ export interface InvocationLogEntry {
   planProblems?: string[];
   /** Quantos exercícios saíram do plano entregue por forçarem o lugar com dor. */
   painfulRemoved?: number;
+  /** Quantas cargas a IA pediu acima do teto de `startingLoad.ts`. */
+  loadsLowered?: number;
   /** Motivo do erro: payload de onboarding inválido, por ex., ou, com `success: true`, a falha ao guardar o plano grátis. Nunca inclui a resposta da IA nem a API key. */
   errorReason?: string;
 }
