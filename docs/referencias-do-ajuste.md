@@ -68,8 +68,10 @@ para a série seguinte (`Pulso/Domain/Workout/SugestaoCarga.swift`):
 | 9 ou 10, sem chegar ao mínimo de repetições | 10% a menos |
 
 - São os 2% a cada meio ponto de Helms (4), com o teto de 10% do ACSM (1).
-- Arredonda para 1 kg, ou 0,5 kg abaixo de 10 kg, e anda sempre ao menos um passo. **Abaixo de 5 kg,
-  esse passo passa de 10%.**
+- Só sugere pesos que existem na academia: de 2,5 em 2,5 kg a partir de 20, e de 1 em 1 kg abaixo.
+  Por isso a mudança real pode ser diferente da tabela: 40 kg com esforço 3 vira 42,5 (6%).
+- Ao subir, só passa de 10% com esforço 1 a 4, quando o próximo peso já é um pulo maior: 20 kg vira
+  22,5 (12,5%) e 5 kg vira 6 (20%). Com 5 ou 6, nesses casos, não sugere nada.
 - Só sobe se a pessoa fez o mínimo de repetições e **não tem dor no perfil**, em lugar nenhum: o app
   não sabe quais exercícios forçam o lugar.
 - Não vale para peso do corpo nem para exercícios em segundos.
