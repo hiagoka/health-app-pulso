@@ -10,6 +10,8 @@ struct SugestaoCarga: Equatable {
     private static let esforcoIdeal = 7...8
     private static let mudancaPorPonto = 0.04
     private static let mudancaMaxima = 0.1
+    /// Até esta nota sobrou tanto que vale o próximo peso, mesmo passando do máximo.
+    private static let muitoLeve = 4
 
     /// `nil` quando o peso está bom, ou quando não dá para saber.
     /// - Parameter podeSubir: falso para quem contou de uma dor.
@@ -22,7 +24,10 @@ struct SugestaoCarga: Equatable {
         if rpe < Self.esforcoIdeal.lowerBound {
             guard podeSubir, cumpriu else { return nil }
             let fracao = min(Double(Self.esforcoIdeal.lowerBound - rpe) * Self.mudancaPorPonto, Self.mudancaMaxima)
-            self.init(cargaKg: Self.subir(serie.cargaKg, fracao), sobe: true)
+            let nova = Self.subir(serie.cargaKg, fracao)
+            // Nos pesos leves o próximo já pode ser um pulo grande.
+            guard rpe <= Self.muitoLeve || nova <= serie.cargaKg * (1 + Self.mudancaMaxima) + 0.001 else { return nil }
+            self.init(cargaKg: nova, sobe: true)
         } else if rpe > Self.esforcoIdeal.upperBound {
             // No limite e sem chegar ao alvo, pesou mais do que a nota diz.
             let fracao = cumpriu
@@ -41,17 +46,23 @@ struct SugestaoCarga: Equatable {
         self.sobe = sobe
     }
 
-    /// Pesos quebrados só existem nos mais leves. Toda mudança anda ao menos um passo.
-    private static func passo(_ kg: Double) -> Double { kg < 10 ? 0.5 : 1 }
+    // Só pesos que existem na academia: de 1 em 1 kg nos leves, como nos
+    // halteres, e de 2,5 em 2,5 kg a partir de 20. Toda mudança anda ao menos um.
+
+    private static let pesoCheio = 20.0
+    private static let menorPeso = 1.0
 
     private static func subir(_ kg: Double, _ fracao: Double) -> Double {
-        let passo = passo(kg)
-        return max(arredondar(kg * (1 + fracao), passo, .toNearestOrAwayFromZero), arredondar(kg, passo, .down) + passo)
+        let passo = kg < pesoCheio ? 1 : 2.5
+        return max(arredondar(kg * (1 + fracao), passo, .down), arredondar(kg, passo, .down) + passo)
     }
 
     private static func descer(_ kg: Double, _ fracao: Double) -> Double {
-        let passo = passo(kg)
-        return max(arredondar(kg * (1 - fracao), passo, .down), 0.5)
+        let passo = kg <= pesoCheio ? 1 : 2.5
+        return max(
+            min(arredondar(kg * (1 - fracao), passo, .toNearestOrAwayFromZero), arredondar(kg, passo, .up) - passo),
+            menorPeso
+        )
     }
 
     private static func arredondar(_ kg: Double, _ passo: Double, _ regra: FloatingPointRoundingRule) -> Double {

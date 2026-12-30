@@ -18,7 +18,7 @@ struct SugestaoCargaTests {
         )
     }
 
-    @Test(arguments: [(1, 55.0), (4, 55), (5, 54), (6, 52), (9, 48), (10, 46)])
+    @Test(arguments: [(1, 55.0), (4, 55), (5, 52.5), (6, 52.5), (9, 47.5), (10, 45)])
     func mudaConformeOEsforco(rpe: Int, esperado: Double) {
         let sugestao = sugerir(50, rpe: rpe)
         #expect(sugestao?.cargaKg == esperado)
@@ -30,12 +30,20 @@ struct SugestaoCargaTests {
         #expect(sugerir(50, rpe: rpe) == nil)
     }
 
-    @Test func pesosLevesAndamDeMeioQuiloEAoMenosUmPasso() {
-        #expect(sugerir(5, rpe: 6)?.cargaKg == 5.5)
-        #expect(sugerir(5, rpe: 9)?.cargaKg == 4.5)
+    @Test(arguments: [
+        (40.0, 3, 42.5), (40, 10, 37.5), (42.5, 3, 45), (44, 3, 47.5), (44, 9, 42.5), (100, 3, 110),
+        (20, 3, 22.5), (20, 10, 18), (22.5, 9, 20), (14, 3, 15), (10.5, 9, 10), (5, 3, 6), (5, 9, 4),
+    ])
+    func soSugerePesosQueExistemNaAcademia(carga: Double, rpe: Int, esperado: Double) {
+        #expect(sugerir(carga, rpe: rpe)?.cargaKg == esperado)
+    }
+
+    @Test func seOProximoPesoForUmPuloGrandeSoSugereQuandoSobrouMuito() {
+        #expect(sugerir(5, rpe: 6) == nil)
+        #expect(sugerir(20, rpe: 6) == nil)
         #expect(sugerir(10, rpe: 6)?.cargaKg == 11)
-        #expect(sugerir(10.5, rpe: 9)?.cargaKg == 10)
-        #expect(sugerir(0.5, rpe: 10) == nil) // não há menos que isso
+        #expect(sugerir(25, rpe: 6)?.cargaKg == 27.5)
+        #expect(sugerir(1, rpe: 10) == nil) // não há menos que isso
     }
 
     @Test func semCumprirAsRepeticoesNaoSobeEDesceMais() {
@@ -45,7 +53,7 @@ struct SugestaoCargaTests {
 
     @Test func comDorNaoSobeMasDesce() {
         #expect(sugerir(50, rpe: 2, podeSubir: false) == nil)
-        #expect(sugerir(50, rpe: 10, podeSubir: false)?.cargaKg == 46)
+        #expect(sugerir(50, rpe: 10, podeSubir: false)?.cargaKg == 45)
     }
 
     @Test func pesoDoCorpoTempoEAlvoSemNumeroFicamDeFora() {

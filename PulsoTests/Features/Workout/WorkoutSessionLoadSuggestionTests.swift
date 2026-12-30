@@ -28,19 +28,19 @@ struct WorkoutSessionLoadSuggestionTests {
         let viewModel = await makeViewModel()
         #expect(viewModel.sugestao == nil)
         await fazer(1, rpe: 3, em: viewModel)
-        #expect(viewModel.sugestao?.cargaKg == 44)
+        #expect(viewModel.sugestao?.cargaKg == 42.5)
         let supino = viewModel.exercicios[0]
         #expect(viewModel.cargaAceita(for: supino, numero: 2) == nil)
 
         viewModel.alternarSugestao()
-        #expect(viewModel.cargaAceita(for: supino, numero: 2) == 44)
+        #expect(viewModel.cargaAceita(for: supino, numero: 2) == 42.5)
         #expect(await viewModel.guardarCargaNoPlano() == nil) // ainda não usou
         #expect(planos.stored == .exemplo)
 
-        await fazer(2, carga: 44, rpe: 8, em: viewModel)
+        await fazer(2, carga: 42.5, rpe: 8, em: viewModel)
         #expect(await viewModel.guardarCargaNoPlano() == planos.stored)
-        #expect(planos.stored?.treinos[0].exercicios[0].cargaAlvoKg == 44)
-        #expect(viewModel.exercicios[0].cargaAlvoKg == 44)
+        #expect(planos.stored?.treinos[0].exercicios[0].cargaAlvoKg == 42.5)
+        #expect(viewModel.exercicios[0].cargaAlvoKg == 42.5)
         #expect(viewModel.sugestao == nil)
         #expect(await viewModel.guardarCargaNoPlano() == nil)
     }
@@ -60,7 +60,7 @@ struct WorkoutSessionLoadSuggestionTests {
                 #expect(viewModel.sugestao == nil)
             default: viewModel.alternarSugestao()
             }
-            await fazer(2, carga: caso == "mesmo peso" ? 40 : 44, rpe: 8, em: viewModel)
+            await fazer(2, carga: caso == "mesmo peso" ? 40 : 42.5, rpe: 8, em: viewModel)
             #expect(await viewModel.guardarCargaNoPlano() == nil, "\(caso)")
             #expect(planos.stored == .exemplo, "\(caso)")
         }
@@ -68,7 +68,7 @@ struct WorkoutSessionLoadSuggestionTests {
 
     /// A academia pode não ter o peso sugerido.
     @Test func usarUmPesoPertoDoSugeridoLevaEleParaOPlano() async {
-        for (rpe, usado) in [(3, 45.0), (10, 37.5)] {
+        for (rpe, usado) in [(3, 44.0), (10, 36)] {
             let viewModel = await makeViewModel()
             await fazer(1, rpe: rpe, em: viewModel)
             viewModel.alternarSugestao()
@@ -91,7 +91,7 @@ struct WorkoutSessionLoadSuggestionTests {
         await fazer(1, rpe: 3, em: viewModel)
         #expect(viewModel.sugestao == nil)
         await viewModel.anotarEsforco(10)
-        #expect(viewModel.sugestao?.cargaKg == 36)
+        #expect(viewModel.sugestao?.cargaKg == 37.5)
     }
 
     @Test func depoisDaUltimaSerieNaoHaProximaParaSugerir() async {
@@ -106,7 +106,7 @@ struct WorkoutSessionLoadSuggestionTests {
         let viewModel = await makeViewModel()
         await fazer(1, rpe: 3, em: viewModel)
         viewModel.alternarSugestao()
-        await fazer(2, carga: 44, rpe: 8, em: viewModel)
+        await fazer(2, carga: 42.5, rpe: 8, em: viewModel)
         #expect(await viewModel.guardarCargaNoPlano() == nil)
         #expect(viewModel.estado == .pronto)
         #expect(viewModel.seriesFeitas == 2)
