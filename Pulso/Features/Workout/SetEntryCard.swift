@@ -19,12 +19,13 @@ struct SetEntryCard: View {
         exercicio: Exercicio,
         numero: Int,
         anterior: RegistroSerie?,
+        cargaAceita: Double? = nil,
         onRegistrar: @escaping (Double, Int) -> Void
     ) {
         self.exercicio = exercicio
         self.numero = numero
         self.onRegistrar = onRegistrar
-        _entrada = State(initialValue: SetEntry(exercicio: exercicio, anterior: anterior))
+        _entrada = State(initialValue: SetEntry(exercicio: exercicio, anterior: anterior, cargaAceita: cargaAceita))
     }
 
     var body: some View {

@@ -53,6 +53,11 @@ enum WorkoutVoice {
             : String(localized: "Hora da série \(numero) de \(exercicio).")
     }
 
+    /// Convite para mudar o peso da próxima série.
+    static func sugestao(sobe: Bool) -> String {
+        sobe ? String(localized: "Sobrou força. Que tal subir o peso?") : String(localized: "Pesou demais. Que tal aliviar?")
+    }
+
     static func descanso(faltam: Int) -> String {
         faltam == 1 ? String(localized: "Respira. Falta uma.") : String(localized: "Respira.")
     }
