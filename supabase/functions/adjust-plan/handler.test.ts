@@ -380,3 +380,29 @@ Deno.test('buildFeedbackPrompt — delimita o feedback e não manda cargas à IA
   assert(!prompt.includes('loadKg'));
   assert(!prompt.includes('avgRpe'));
 });
+
+Deno.test('handleAdjustPlan — os pesos usados limitam a troca e não vão para a IA', async () => {
+  const [day] = currentPlan.days;
+  const [exercise] = day.exercises;
+  const ai = new FakeAiClient([{
+    overall: 'normal',
+    pain: false,
+    exercises: [{
+      dayIndex: day.dayIndex,
+      order: exercise.order,
+      feeling: 'normal',
+      swapFor: 'Puxada neutra',
+    }],
+  }]);
+  const historico = [{ nome: 'Puxada alta', cargaKg: 7, repeticoes: 12 }];
+  const result = await handleAdjustPlan(
+    requestBody({ feedback: 'Quero trocar o primeiro.', pesoKg: 80, historico }),
+    userId,
+    deps(ai),
+  );
+  assert(result.status === 200);
+  const swapped = result.body.plan.days[0].exercises[0];
+  assertEquals(swapped.name, 'Puxada neutra');
+  assertEquals(swapped.loadKg, 7);
+  assert(!ai.lastPrompt?.includes('Puxada alta'));
+});

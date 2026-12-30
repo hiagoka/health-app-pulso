@@ -47,6 +47,8 @@ Requisição, `POST` com o JWT do usuário em `Authorization`:
 - `avgRpe` vem `null` quando ninguém anotou o esforço, que é opcional no app.
 - `dor` é opcional, com no máximo 300 caracteres: a dor ou lesão do perfil. Só limita as trocas, que
   não podem forçar o lugar; não pausa exercícios. É dado de saúde e não aparece no log.
+- `pesoKg` e `historico` são opcionais e iguais aos do `generate-plan`. Só limitam a carga de um
+  exercício que entra no lugar de outro. Não vão para a IA nem para o log.
 - `feedback` é opcional (`null` ou ausente), com no máximo 500 caracteres. Entra no prompt
   delimitado por `<feedback>` e tratado como dado, nunca como instrução. Sem ele, a IA não é
   chamada.
@@ -97,8 +99,9 @@ A troca de exercício só acontece quando o usuário pede, e nunca quando há re
 costuma forçar a mesma região. O exercício novo entra 10% mais leve. Quando o usuário rejeita um
 movimento ("não gosto de supino"), a IA o devolve em `avoid`: o substituto precisa ser de outro
 movimento e novo no plano, senão a resposta conta como tentativa inválida, e entra com metade da
-carga, porque a antiga diz pouco sobre ele. Como rede de segurança, palavras de dor no texto
-bloqueiam aumentos e trocas mesmo que a IA não perceba o relato.
+carga, porque a antiga diz pouco sobre ele. Nos dois casos, a carga também não passa do teto de
+`generate-plan/domain/startingLoad.ts`. Como rede de segurança, palavras de dor no texto bloqueiam
+aumentos e trocas mesmo que a IA não perceba o relato.
 
 ## Retry e fallback
 
