@@ -53,7 +53,10 @@ final class RemotePlanRepository: PlanRepository {
     }
 
     func adjust(_ plano: Plano, resumo: ResumoSemana, feedback: String?) async throws -> AjustePlanoResultado {
-        let request = AdjustPlanRequestDTO(plano: plano, resumo: resumo, feedback: feedback, dor: try dorDoPerfil())
+        let request = AdjustPlanRequestDTO(
+            plano: plano, resumo: resumo, feedback: feedback, dor: try dorDoPerfil(), pesoKg: try perfil()?.pesoKg,
+            cargas: try cargasUsadas(plano: plano)
+        )
         let response = try await adjustRemote.adjustPlan(request)
         let dor = response.meta.painReported == true
         guard !response.meta.fallbackUsed else {

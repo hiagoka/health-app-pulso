@@ -143,7 +143,10 @@ export async function handleAdjustPlan(
     version: current.version + 1,
     status: 'active',
     generatedAt: now().toISOString(),
-    days: adjustDays(current, request.summary, reading, painReported),
+    days: adjustDays(current, request.summary, reading, painReported, {
+      pesoKg: request.pesoKg,
+      historico: request.historico,
+    }),
   };
 
   const latencyMs = Math.round(clock() - start);

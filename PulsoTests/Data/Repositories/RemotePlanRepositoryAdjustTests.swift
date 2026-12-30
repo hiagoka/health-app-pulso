@@ -156,7 +156,7 @@ struct RemotePlanRepositoryAdjustTests {
         #expect(sessao.registros == [serie])
     }
 
-    @Test func aDorDoPerfilVaiNoPedido() async throws {
+    @Test func aDorEOsPesosVaoNoPedido() async throws {
         let remote = MockAdjustPlanRemoteDataSource()
         remote.result = .success(response())
         let container = try makeContainer()
@@ -164,9 +164,16 @@ struct RemotePlanRepositoryAdjustTests {
         _ = try await repository.adjust(atual, resumo: resumo(), feedback: nil)
         #expect(remote.lastRequest?.dor == nil)
         container.mainContext.insert(OnboardingRecord(from: OnboardingData(
-            objetivo: .forca, nivel: .iniciante, diasDisponiveis: 3, equipamento: [.halteres], dor: "Dor no ombro"
+            objetivo: .forca, nivel: .iniciante, diasDisponiveis: 3, equipamento: [.halteres], pesoKg: 80, dor: "Dor no ombro"
+        )))
+        container.mainContext.insert(WorkoutSessionRecord(from: SessaoTreino(
+            id: "s", diaIndex: 1, iniciadaEm: .now, concluidaEm: nil, registros: [RegistroSerie(
+                id: "r", exercicioId: "1", numero: 1, cargaKg: 20, repeticoes: 12, rpe: nil, completedAt: .now
+            )]
         )))
         _ = try await repository.adjust(atual, resumo: resumo(), feedback: nil)
         #expect(remote.lastRequest?.dor == "Dor no ombro")
+        #expect(remote.lastRequest?.pesoKg == 80)
+        #expect(remote.lastRequest?.historico.map(\.cargaKg) == [20])
     }
 }

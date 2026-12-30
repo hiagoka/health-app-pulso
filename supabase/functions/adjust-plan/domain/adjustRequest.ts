@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { DorSchema } from '../../generate-plan/domain/onboarding.ts';
+import { DorSchema, HistoricoSchema, PesoSchema } from '../../generate-plan/domain/onboarding.ts';
 import { TrainingPlanSchema } from '../../generate-plan/domain/plan.ts';
 
 /**
@@ -51,5 +51,8 @@ export const AdjustRequestSchema = z.object({
     .nullable().optional(),
   /** A dor ou lesão do perfil. Só limita as trocas: não pausa nada sozinha. */
   dor: DorSchema,
+  /** O peso do corpo e os pesos já usados limitam a carga das trocas. */
+  pesoKg: PesoSchema,
+  historico: HistoricoSchema,
 });
 export type AdjustRequest = z.infer<typeof AdjustRequestSchema>;

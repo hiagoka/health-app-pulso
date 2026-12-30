@@ -1,4 +1,5 @@
 import type { Exercise, PlanDay, TrainingPlan } from '../../generate-plan/domain/plan.ts';
+import type { LoadProfile } from '../../generate-plan/domain/startingLoad.ts';
 import type { ExerciseSummary, WeekSummary } from './adjustRequest.ts';
 import type { FeedbackReading, Feeling } from './feedbackReading.ts';
 
@@ -8,6 +9,7 @@ import {
   nextGymLoad,
   previousGymLoad,
 } from '../../generate-plan/domain/gymLoad.ts';
+import { startingLoadLimit } from '../../generate-plan/domain/startingLoad.ts';
 import { isAvoided, normalizeName } from './feedbackReading.ts';
 
 /**
@@ -140,6 +142,7 @@ function adjustDay(
   summary: WeekSummary,
   reading: FeedbackReading | null,
   pain: boolean,
+  profile: LoadProfile,
 ): PlanDay {
   const doneDay = summary.days.find((d) => d.dayIndex === day.dayIndex && d.completed);
   const names = new Set(day.exercises.map((e) => normalizeName(e.name)));
@@ -166,10 +169,14 @@ function adjustDay(
     const swap = pain ? null : noted?.swapFor;
     if (!swap || names.has(normalizeName(swap))) return adjusted;
     names.add(normalizeName(swap));
-    // Exercício novo, sem histórico: nunca acima do plano, e com folga.
+    // Exercício novo: nunca acima do plano, com folga, e dentro do teto dele. Um
+    // leg press não diz quanto a pessoa aguenta na cadeira extensora.
     const slack = isAvoided(exercise.name, reading?.avoid) ? NEW_MOVEMENT_CHANGE : SWAP_CHANGE;
     const loadKg = exercise.loadKg > 0 && !noted?.swapBodyweight
-      ? applyToLoad(Math.min(exercise.loadKg, adjusted.loadKg), null, slack)
+      ? Math.min(
+        applyToLoad(Math.min(exercise.loadKg, adjusted.loadKg), null, slack),
+        startingLoadLimit(swap, exercise.reps, profile) ?? Infinity,
+      )
       : 0;
     return { ...adjusted, name: capitalize(swap), loadKg, notes: null };
   });
@@ -183,6 +190,9 @@ export function adjustDays(
   reading: FeedbackReading | null,
   /** O usuário falou de dor, no texto ou na leitura da IA. */
   pain = false,
+  /** O que se sabe da pessoa, para a carga das trocas. */
+  known: Omit<LoadProfile, 'nivel'> = {},
 ): PlanDay[] {
-  return plan.days.map((day) => adjustDay(day, summary, reading, pain));
+  const profile = { ...known, nivel: plan.level };
+  return plan.days.map((day) => adjustDay(day, summary, reading, pain, profile));
 }

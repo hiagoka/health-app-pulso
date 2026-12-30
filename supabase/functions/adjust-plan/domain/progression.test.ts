@@ -4,6 +4,7 @@ import { mentionsPain } from './feedbackReading.ts';
 import { adjustDays, applyToLoad, parseReps } from './progression.ts';
 
 import type { Exercise, TrainingPlan } from '../../generate-plan/domain/plan.ts';
+import type { LoadProfile } from '../../generate-plan/domain/startingLoad.ts';
 import type { ExerciseSummary } from './adjustRequest.ts';
 import type { FeedbackReading } from './feedbackReading.ts';
 
@@ -33,6 +34,7 @@ function ajustar(
     reading?: FeedbackReading;
     pain?: boolean;
     completed?: boolean;
+    known?: Omit<LoadProfile, 'nivel'>;
   } = {},
 ): Exercise {
   const plan: TrainingPlan = {
@@ -57,7 +59,8 @@ function ajustar(
       exercises: done ? [{ ...feito, ...done }] : [],
     }],
   };
-  return adjustDays(plan, summary, options.reading ?? null, options.pain)[0].exercises[0];
+  const known = options.known ?? { pesoKg: 140 };
+  return adjustDays(plan, summary, options.reading ?? null, options.pain, known)[0].exercises[0];
 }
 
 const citado = (
@@ -169,6 +172,23 @@ Deno.test('progressão — no lugar de um movimento rejeitado, entra outro com m
   // Só com o peso do corpo, sem carga nenhuma.
   reading.exercises[0].swapBodyweight = true;
   assertEquals(ajustar({}, { reading }).loadKg, 0);
+});
+
+Deno.test('progressão — a carga da troca respeita o teto do exercício novo', () => {
+  const exercise = { name: 'Leg press', loadKg: 120 };
+  const reading = { ...citado('normal', 'Cadeira extensora'), avoid: ['leg press'] };
+  // Metade de 120 seriam 60 kg.
+  assertEquals(ajustar(null, { exercise, reading, known: { pesoKg: 80 } }).loadKg, 22.5);
+  assertEquals(ajustar(null, { exercise, reading, known: {} }).loadKg, 18);
+  const usou = (cargaKg: number) => ({
+    pesoKg: 80,
+    historico: [{ nome: 'Cadeira extensora', cargaKg, repeticoes: 8 }],
+  });
+  assertEquals(ajustar(null, { exercise, reading, known: usou(40) }).loadKg, 40);
+  // O teto só abaixa: a folga da troca continua valendo.
+  assertEquals(ajustar(null, { exercise, reading, known: usou(100) }).loadKg, 60);
+  // Sem troca, o teto não entra: a pessoa já faz este exercício.
+  assertEquals(ajustar(null, { exercise, known: {} }).loadKg, 120);
 });
 
 Deno.test('progressão — peso corporal muda repetições ou séries', () => {
