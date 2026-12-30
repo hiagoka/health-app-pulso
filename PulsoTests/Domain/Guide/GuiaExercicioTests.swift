@@ -23,13 +23,27 @@ struct GuiaExercicioTests {
         #expect(GuiaExercicio.para("Elevação lateral com halteres") == .elevacaoLateral)
     }
 
+    @Test func asMaquinasTemGuia() {
+        for nome in ["Leg press", "Leg Press 45°"] { #expect(GuiaExercicio.para(nome) == .legPress) }
+        #expect(GuiaExercicio.para("Cadeira extensora") == .cadeiraExtensora)
+        for nome in ["Panturrilha em pé máquina", "Panturrilha em pé na máquina", "Elevação de panturrilha em pé"] {
+            #expect(GuiaExercicio.para(nome) == .panturrilhaEmPe)
+        }
+        for nome in ["Tríceps na polia alta", "Tríceps pulley", "Tríceps polia com barra reta"] {
+            #expect(GuiaExercicio.para(nome) == .tricepsNaPolia)
+        }
+        for nome in ["Tríceps corda", "Tríceps na polia com corda"] { #expect(GuiaExercicio.para(nome) == .tricepsNaCorda) }
+    }
+
     /// Mostrar o movimento errado é pior que não mostrar nenhum.
     @Test(arguments: [
-        "Agachamento búlgaro", "Agachamento goblet", "Agachamento sumô", "Agachamento no Smith", "Leg press",
+        "Agachamento búlgaro", "Agachamento goblet", "Agachamento sumô", "Agachamento no Smith", "Leg press horizontal",
         "Supino reto com barra", "Supino inclinado com halteres", "Supino máquina", "Stiff unilateral", "Stiff com halteres",
         "Puxada com triângulo", "Puxada supinada", "Puxada por trás da nuca",
         "Remada curvada", "Prancha lateral", "Flexão de braço com joelhos apoiados", "Rosca direta com halteres",
         "Rosca concentrada", "Desenvolvimento militar com barra", "Elevação frontal", "Elevação lateral na polia",
+        "Panturrilha no leg press", "Panturrilha sentado", "Panturrilha em pé com halteres", "Cadeira extensora unilateral",
+        "Mesa flexora", "Tríceps testa", "Tríceps francês na polia", "Tríceps na polia unilateral", "Tríceps banco",
     ])
     func outrosMovimentosFicamSemGuia(nome: String) {
         #expect(GuiaExercicio.para(nome) == nil)
@@ -43,7 +57,8 @@ struct GuiaExercicioTests {
         func igual(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.0001 }
         for corpo in [
             CorpoGuia.agachamento(pose), .stiff(pose), .supino(pose), .puxada(pose), .flexao(pose), .prancha(pose),
-            .remadaBaixa(pose), .rosca(pose), .desenvolvimento(pose), .elevacaoLateral(pose),
+            .remadaBaixa(pose), .rosca(pose), .desenvolvimento(pose), .elevacaoLateral(pose), .legPress(pose), .extensora(pose),
+            .panturrilha(pose), .triceps(pose),
         ] {
             #expect(igual(corpo.tornozelo.distancia(corpo.joelho), CorpoGuia.perna))
             #expect(igual(corpo.joelho.distancia(corpo.quadril), CorpoGuia.perna))
@@ -54,6 +69,10 @@ struct GuiaExercicioTests {
             .desenvolvimento(pose), .elevacaoLateral(pose),
         ] {
             #expect(igual(corpo.inicioDoBraco.distancia(corpo.cotovelo), CorpoGuia.braco))
+            #expect(igual(corpo.cotovelo.distancia(corpo.mao), CorpoGuia.braco))
+        }
+        for corpo in [CorpoGuia.legPress(pose), .extensora(pose), .panturrilha(pose), .triceps(pose)] {
+            #expect(igual(corpo.ombro.distancia(corpo.cotovelo), CorpoGuia.braco))
             #expect(igual(corpo.cotovelo.distancia(corpo.mao), CorpoGuia.braco))
         }
         let stiff = CorpoGuia.stiff(pose)
@@ -74,6 +93,24 @@ struct GuiaExercicioTests {
         // Na puxada, o cotovelo termina abaixo da mão.
         let puxada = CorpoGuia.puxada(fundo)
         #expect(puxada.cotovelo.y < puxada.mao.y)
+    }
+
+    @Test func oFundoDeCadaMaquina() {
+        let fundo = PoseGuia(descida: 1)
+        /// O ângulo do joelho, em graus: 180 é a perna reta.
+        func joelho(_ corpo: CorpoGuia) -> Double {
+            2 * asin(corpo.quadril.distancia(corpo.tornozelo) / 2 / CorpoGuia.perna) * 180 / .pi
+        }
+        #expect((80...95).contains(joelho(.legPress(fundo))))
+        #expect((140...165).contains(joelho(.legPress(PoseGuia()))))
+        #expect(joelho(.legPress(PoseGuia(joelhos: 0))) > 175)
+        #expect((80...100).contains(joelho(.extensora(PoseGuia()))))
+        #expect((165...180).contains(joelho(.extensora(fundo))))
+        // Na panturrilha só o tornozelo trabalha.
+        #expect(CorpoGuia.panturrilha(fundo).tornozelo.y - CorpoGuia.panturrilha(PoseGuia()).tornozelo.y > 0.06)
+        #expect(joelho(.panturrilha(fundo)) == joelho(.panturrilha(PoseGuia())))
+        // No tríceps o cotovelo não sai do lugar.
+        #expect(CorpoGuia.triceps(fundo).cotovelo == CorpoGuia.triceps(PoseGuia()).cotovelo)
     }
 
     @Test func noChaoOCorpoCertoFazUmaLinhaReta() {

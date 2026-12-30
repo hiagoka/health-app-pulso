@@ -28,6 +28,10 @@ struct GuideDrawing {
         case .flexaoDeLado, .pranchaDeLado: (1.1, 0.6)
         case .puxadaDeLado, .puxadaDeCostas, .elevacaoLateralDeFrente: (0.94, 1.12)
         case .desenvolvimentoDeLado, .desenvolvimentoDeFrente: (0.86, 1.05)
+        case .legPressDeLado: (1.04, 0.84)
+        case .extensoraDeLado: (0.92, 0.94)
+        case .panturrilhaDeLado: (0.84, 1.26)
+        case .tricepsBarraDeLado, .tricepsCordaDeLado: (0.86, 1.14)
         }
         escala = min(tamanho.width / largura, tamanho.height / altura)
     }
@@ -71,8 +75,13 @@ struct GuideDrawing {
     func pernaDeLado(_ juntas: CorpoGuia, ate dedos: PontoCorpo, calcanhar: PontoCorpo) {
         linha([calcanhar, dedos], 0.04, cor(.pes))
         linha([juntas.tornozelo, juntas.joelho], 0.06, corpo)
+        coxaDeLado(juntas)
+    }
+
+    func coxaDeLado(_ juntas: CorpoGuia) {
         linha([juntas.joelho, juntas.quadril], 0.085, cor(.pernas))
         circulo(juntas.quadril, 0.062, cor(.pernas))
+        if destaque == .joelhos { circulo(juntas.joelho, 0.05, foco) }
     }
 
     func pernaEmPe(_ juntas: CorpoGuia) {

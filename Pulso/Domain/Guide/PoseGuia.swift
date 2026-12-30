@@ -4,7 +4,7 @@ import Foundation
 /// animação passa por tudo que há entre elas. O padrão é a postura certa.
 struct PoseGuia: Equatable, Sendable {
     /// Quanto do movimento já foi feito: 1 é o fundo do agachamento, do stiff e do
-    /// supino, e a barra no peito na puxada.
+    /// supino, e a barra no peito na puxada. Os outros dizem o seu na própria função.
     var descida = 0.0
     /// 0 com a coluna reta, 1 com as costas arredondadas.
     var curva = 0.0
@@ -12,12 +12,12 @@ struct PoseGuia: Equatable, Sendable {
     var peito = 1.0
     /// 0 com os pés juntos (ou fora do chão, no banco), 1 no lugar certo.
     var pes = 1.0
-    /// 0 com os joelhos caindo para dentro, 1 na direção dos pés.
+    /// 0 com os joelhos no lugar errado para o exercício, 1 no certo.
     var joelhos = 1.0
     /// 0 com os braços no lugar errado para o exercício, 1 no certo.
     var bracos = 1.0
     /// 0 com o corpo firme, 1 com o tronco jogado para trás. No chão, 1 com o
-    /// quadril caído e -1 com ele alto demais.
+    /// quadril caído e -1 com ele alto demais. Sentado, 1 com o quadril fora do banco.
     var balanco = 0.0
     /// 0 com a palma para a frente, 1 com uma virada para a outra.
     var pegada = 1.0

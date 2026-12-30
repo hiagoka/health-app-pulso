@@ -26,6 +26,11 @@ struct GuideFigure: View {
             case .desenvolvimentoDeLado: desenho.desenvolvimentoDeLado(pose)
             case .desenvolvimentoDeFrente: desenho.desenvolvimentoDeFrente(pose)
             case .elevacaoLateralDeFrente: desenho.elevacaoLateralDeFrente(pose)
+            case .legPressDeLado: desenho.legPressDeLado(pose)
+            case .extensoraDeLado: desenho.extensoraDeLado(pose)
+            case .panturrilhaDeLado: desenho.panturrilhaDeLado(pose)
+            case .tricepsBarraDeLado: desenho.tricepsDeLado(pose, corda: false)
+            case .tricepsCordaDeLado: desenho.tricepsDeLado(pose, corda: true)
             }
         }
         .accessibilityHidden(true)
@@ -34,7 +39,7 @@ struct GuideFigure: View {
 
 #Preview {
     ScrollView {
-        ForEach([GuiaExercicio.flexaoDeBraco, .prancha, .remadaBaixa, .roscaDireta, .elevacaoLateral], id: \.dicas[0].detalhe) { guia in
+        ForEach([GuiaExercicio.legPress, .cadeiraExtensora, .panturrilhaEmPe, .tricepsNaPolia, .tricepsNaCorda], id: \.dicas[1].detalhe) { guia in
             ForEach(guia.dicas, id: \.titulo) { dica in
                 HStack {
                     GuideFigure(pose: dica.de, cena: dica.cena, destaque: dica.destaque)
