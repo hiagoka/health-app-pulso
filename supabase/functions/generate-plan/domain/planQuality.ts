@@ -60,6 +60,9 @@ export function weeklySetRange(onboarding: OnboardingData): SetRange {
   return { min: Math.min(min, MIN_SETS_PER_DAY * onboarding.diasDisponiveis), max };
 }
 
+/** Quantos exercícios cada dia deve ter. Escolha nossa, à espera de um profissional. */
+export const EXERCISES_PER_DAY = { min: 4, max: 6 } as const;
+
 /** Força pede cada músculo em 2 dias; com 1 dia na semana, não há como. */
 export function needsTwoDays(onboarding: OnboardingData): boolean {
   return onboarding.objetivo === 'forca' && onboarding.diasDisponiveis >= 2;
@@ -87,6 +90,23 @@ export function findPlanProblems(
     day.exercises.map((exercise) => ({ ...exercise, dayIndex: day.dayIndex }))
   );
   if (exercises.every((exercise) => exercise.muscle === undefined)) return problems;
+
+  for (const day of days) {
+    const count = day.exercises.length;
+    if (count < EXERCISES_PER_DAY.min) {
+      problems.push(
+        `O dia ${day.dayIndex} tem ${count} exercícios, precisa de ${EXERCISES_PER_DAY.min} a ${EXERCISES_PER_DAY.max}. Acrescente ${
+          EXERCISES_PER_DAY.min - count
+        }, de outros músculos se os do dia já tiverem as séries da semana.`,
+      );
+    } else if (count > EXERCISES_PER_DAY.max) {
+      problems.push(
+        `O dia ${day.dayIndex} tem ${count} exercícios, precisa de ${EXERCISES_PER_DAY.min} a ${EXERCISES_PER_DAY.max}. Tire ${
+          count - EXERCISES_PER_DAY.max
+        }.`,
+      );
+    }
+  }
 
   const { min, max } = weeklySetRange(onboarding);
   for (const muscle of REQUIRED_MUSCLES) {

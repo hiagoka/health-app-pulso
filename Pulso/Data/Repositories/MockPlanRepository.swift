@@ -17,10 +17,15 @@ final class MockPlanRepository: PlanRepository {
     var aplicarAjusteError: (any Error)?
     /// `nil` devolve o plano recebido, com `ajustado: true`.
     var adjustResultado: AjustePlanoResultado?
+    var alternativasError: (any Error)?
     var substituirError: (any Error)?
-    /// `nil` usa um exercício de exemplo no lugar do original.
-    var exercicioSubstituto: Exercicio?
-    private(set) var lastSubstituir: (exercicioId: String, equipamento: [Equipamento], motivo: String?)?
+    var opcoesDeTroca = ["Supino inclinado", "Crucifixo", "Flexão de braço", "Crossover"].enumerated().map { indice, nome in
+        AlternativaTroca(exercicio: Exercicio(
+            id: "opcao-\(indice)", ordem: 1, nome: nome, series: 3, repsAlvo: "10-12",
+            cargaAlvoKg: nome == "Flexão de braço" ? 0 : 14, descansoSegundos: 75, observacoes: nil
+        ))
+    }
+    private(set) var ultimasAlternativas: (exercicioId: String, equipamento: [Equipamento], motivo: String?, jaVistas: [String])?
     private(set) var adjustCallCount = 0
     private(set) var lastAdjust: (resumo: ResumoSemana, feedback: String?)?
 
@@ -63,16 +68,17 @@ final class MockPlanRepository: PlanRepository {
         stored = plano
     }
 
-    func substituir(
-        exercicioId: String, equipamento: [Equipamento], motivo: String?
-    ) async throws -> TrocaExercicioResultado {
-        lastSubstituir = (exercicioId, equipamento, motivo)
+    func alternativas(
+        exercicioId: String, equipamento: [Equipamento], motivo: String?, jaVistas: [String]
+    ) async throws -> [AlternativaTroca] {
+        ultimasAlternativas = (exercicioId, equipamento, motivo, jaVistas)
+        if let alternativasError { throw alternativasError }
+        return opcoesDeTroca
+    }
+
+    func substituir(exercicioId: String, por novo: Exercicio) async throws -> TrocaExercicioResultado {
         if let substituirError { throw substituirError }
-        let novo = exercicioSubstituto ?? Exercicio(
-            id: UUID().uuidString, ordem: 1, nome: "Supino inclinado", series: 3, repsAlvo: "10-12",
-            cargaAlvoKg: 14, descansoSegundos: 75, observacoes: nil
-        )
-        guard let atual = stored, let atualizado = atual.substituindo(exercicioId: exercicioId, por: novo)
+        guard let atualizado = stored?.substituindo(exercicioId: exercicioId, por: novo)
         else { throw TrocaExercicioErro.exercicioNaoEncontrado }
         stored = atualizado
         let colocado = atualizado.treinos.flatMap(\.exercicios).first { $0.id == novo.id } ?? novo

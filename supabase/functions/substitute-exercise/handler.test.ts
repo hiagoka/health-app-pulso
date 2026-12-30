@@ -16,7 +16,7 @@ const free: Record<string, EntitlementRecord> = {
   'user-1': { isPremium: false, freeGenerationUsedAt: '2026-09-01T00:00:00.000Z' },
 };
 
-const validOutput = {
+const validOption = {
   name: 'Supino inclinado com halteres',
   sets: 3,
   reps: '10-12',
@@ -24,6 +24,14 @@ const validOutput = {
   restSeconds: 75,
   notes: null,
 };
+
+/** Resposta da IA com uma opção por nome. */
+function output(names: string[], avoid: string[] = []) {
+  return { avoid, options: names.map((name) => ({ ...validOption, name })) };
+}
+
+const names = ['Supino inclinado com halteres', 'Crucifixo', 'Flexão de braço', 'Pullover'];
+const validOutput = output([...names, 'Crossover', 'Peck deck']);
 
 function requestBody(overrides: Record<string, unknown> = {}) {
   return {
@@ -96,52 +104,108 @@ Deno.test('handleSubstituteExercise — usuário free ou sem linha recebe 403 se
   assertEquals(ai.callCount, 0);
 });
 
-Deno.test('handleSubstituteExercise — premium: devolve o exercício na posição do original', async () => {
+Deno.test('handleSubstituteExercise — premium: 4 opções na posição do original', async () => {
   const ai = new FakeAiClient([validOutput]);
   const result = await handleSubstituteExercise(requestBody(), userId, deps(ai));
-  assertEquals(result.status, 200);
-  if (result.status !== 200) return;
+  assert(result.status === 200);
   assertEquals(ai.callCount, 1);
-  assertEquals(result.body.exercise, {
-    order: 2,
-    name: 'Supino inclinado com halteres',
-    sets: 3,
-    reps: '10-12',
-    loadKg: 14,
-    restSeconds: 75,
-    notes: null,
-  });
-  assertEquals(result.body.meta.retries, 0);
-  assertEquals(result.body.meta.latencyMs, 100);
+  assertEquals(result.body.options.map((option) => option.name), names);
+  assertEquals(result.body.options[0], { order: 2, ...validOption });
+  // As versões do app de antes da escolha leem só este.
+  assertEquals(result.body.exercise, result.body.options[0]);
+  assertEquals(result.body.meta, { retries: 0, latencyMs: 100 });
 });
 
-Deno.test('handleSubstituteExercise — campos opcionais ausentes viram null', async () => {
-  const ai = new FakeAiClient([{ name: 'Flexão', sets: 3, reps: '10', loadKg: 0 }]);
+Deno.test('handleSubstituteExercise — campos ausentes viram null, e tempo de prancha ganha o "s"', async () => {
+  const ai = new FakeAiClient([
+    { options: [{ name: 'Prancha', sets: 3, reps: '30-45', loadKg: 0 }] },
+  ]);
   const result = await handleSubstituteExercise(requestBody(), userId, deps(ai));
-  assertEquals(result.status, 200);
-  if (result.status !== 200) return;
+  assert(result.status === 200);
   assertEquals(result.body.exercise.restSeconds, null);
   assertEquals(result.body.exercise.notes, null);
+  assertEquals(result.body.exercise.reps, '30-45s');
 });
 
-Deno.test('handleSubstituteExercise — resposta inválida e depois válida: 1 retry', async () => {
-  const ai = new FakeAiClient([{ name: '', sets: 3 }, validOutput]);
+Deno.test('handleSubstituteExercise — uma opção malformada não derruba as outras', async () => {
+  const ai = new FakeAiClient([
+    { options: [{ name: '', sets: 3 }, ...validOutput.options.slice(0, 4)] },
+  ]);
   const result = await handleSubstituteExercise(requestBody(), userId, deps(ai));
-  assertEquals(result.status, 200);
-  if (result.status !== 200) return;
-  assertEquals(ai.callCount, 2);
+  assert(result.status === 200);
+  assertEquals(ai.callCount, 1);
+  assertEquals(result.body.options.length, 4);
+});
+
+Deno.test('handleSubstituteExercise — não repete o original, o dia, o que já foi visto nem as próprias opções', async () => {
+  const ai = new FakeAiClient([
+    output(['  supino RETO ', 'Triceps corda', 'CRUCIFIXO', 'Pullover', 'pullover']),
+    output(['Pullover', 'Peck deck', 'Crossover', 'Flexão de braço']),
+  ]);
+  const body = requestBody({ seen: ['Crucifixo'] });
+  const result = await handleSubstituteExercise(body, userId, deps(ai));
+  assert(result.status === 200);
+  assertEquals(
+    result.body.options.map((option) => option.name),
+    ['Pullover', 'Peck deck', 'Crossover', 'Flexão de braço'],
+  );
   assertEquals(result.body.meta.retries, 1);
+  assertStringIncludes(ai.lastPrompt ?? '', 'já viu e não quis');
+  assertStringIncludes(ai.lastPrompt ?? '', 'dê só outras: Pullover.');
 });
 
-Deno.test('handleSubstituteExercise — sugerir o mesmo exercício ou um que já está no dia conta como inválido', async () => {
-  const mesmo = { ...validOutput, name: '  supino RETO ' };
-  const repetido = { ...validOutput, name: 'Tríceps corda' };
-  const ai = new FakeAiClient([mesmo, repetido, validOutput]);
+Deno.test('handleSubstituteExercise — varia o movimento antes de repetir, com até 2 de cada', async () => {
+  const option = (movement: string, name: string) => ({ ...validOption, movement, name });
+  const remadas = ['A', 'B', 'C', 'D'].map((x) => option('Remada', `Remada ${x}`));
+  const ai = new FakeAiClient([
+    { options: remadas },
+    { options: [option('puxada', 'Puxada'), option('pullover', 'Pullover')] },
+  ]);
   const result = await handleSubstituteExercise(requestBody(), userId, deps(ai));
-  assertEquals(result.status, 200);
-  if (result.status !== 200) return;
+  assert(result.status === 200);
+  assertEquals(ai.callCount, 2);
+  assertEquals(
+    result.body.options.map((o) => o.name),
+    ['Remada A', 'Puxada', 'Pullover', 'Remada B'],
+  );
+  assert(!('movement' in result.body.exercise));
+});
+
+Deno.test('handleSubstituteExercise — outro músculo só entra se faltar do mesmo, e vai marcado', async () => {
+  const option = (muscle: string, name: string) => ({ ...validOption, muscle, name });
+  const run = async (options: unknown[]) => {
+    const ai = new FakeAiClient([{ muscle: 'peito', options }]);
+    const result = await handleSubstituteExercise(requestBody(), userId, deps(ai));
+    assert(result.status === 200);
+    return result.body.options.map((o) => [o.name, o.otherMuscle]);
+  };
+  const costas = [option('costas', 'Pullover'), option('costas', 'Puxada')];
+  assertEquals(
+    await run([...costas, option('peito', 'Crossover'), option('peito', 'Peck deck')]),
+    [['Crossover', undefined], ['Peck deck', undefined]],
+  );
+  assertEquals(
+    await run([...costas, option('peito', 'Crossover')]),
+    [['Crossover', undefined], ['Pullover', 'costas'], ['Puxada', 'costas']],
+  );
+});
+
+Deno.test('handleSubstituteExercise — com menos de 4, devolve as que tem', async () => {
+  const ai = new FakeAiClient([output(['Crucifixo', 'Pullover'])]);
+  const result = await handleSubstituteExercise(requestBody(), userId, deps(ai));
+  assert(result.status === 200);
+  assertEquals(result.body.options.length, 2);
   assertEquals(ai.callCount, 3);
-  assertEquals(result.body.exercise.name, 'Supino inclinado com halteres');
+
+  // Se já demorou, não faz a pessoa esperar por mais.
+  const lento = new FakeAiClient([output(['Crucifixo'])]);
+  let t = 0;
+  const demorado = await handleSubstituteExercise(requestBody(), userId, {
+    ...deps(lento),
+    clock: () => (t += 11_000),
+  });
+  assertEquals(demorado.status, 200);
+  assertEquals(lento.callCount, 1);
 });
 
 Deno.test('handleSubstituteExercise — retries esgotados devolvem 502, nunca um exercício inventado', async () => {
@@ -198,23 +262,32 @@ Deno.test('handleSubstituteExercise — o prompt enviado à IA leva o equipament
 
 Deno.test('handleSubstituteExercise — recusa o que força o lugar com dor, e diz o porquê à IA', async () => {
   const avoid = ['supino', 'desenvolvimento'];
-  const ruim = { ...validOutput, avoid };
-  const boa = { ...validOutput, avoid, name: 'Peck deck' };
   const body = requestBody({ reason: 'aparelho ocupado', dor: 'dor no ombro' });
 
-  const ai = new FakeAiClient([ruim, boa]);
+  const ai = new FakeAiClient([
+    output(['Supino inclinado com halteres', 'Flexão de braço'], avoid),
+    // A lista cresceu: o que já tinha sido aceito também precisa sair.
+    output(['Peck deck', 'Crossover', 'Crucifixo', 'Pullover'], [...avoid, 'flexão de braço']),
+  ]);
   const result = await handleSubstituteExercise(body, userId, deps(ai));
   assert(result.status === 200);
-  assertEquals(result.body.exercise.name, 'Peck deck');
-  assert(!('avoid' in result.body.exercise));
+  assertEquals(
+    result.body.options.map((option) => option.name),
+    ['Peck deck', 'Crossover', 'Crucifixo', 'Pullover'],
+  );
+  assert(!('avoid' in result.body));
   assertStringIncludes(ai.lastPrompt ?? '', '<dor>\ndor no ombro\n</dor>');
   assertStringIncludes(
     ai.lastPrompt ?? '',
-    'Você já sugeriu "Supino inclinado com halteres", que força o lugar com dor',
+    'Você já sugeriu Supino inclinado com halteres, que força o lugar com dor',
   );
 
   // Sem alternativa segura, não sugere nada.
-  const insiste = await handleSubstituteExercise(body, userId, deps(new FakeAiClient([ruim])));
+  const insiste = await handleSubstituteExercise(
+    body,
+    userId,
+    deps(new FakeAiClient([output(['Supino declinado'], avoid)])),
+  );
   assertEquals(insiste.status, 502);
 });
 

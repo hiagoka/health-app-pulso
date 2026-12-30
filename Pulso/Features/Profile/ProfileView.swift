@@ -42,11 +42,9 @@ struct ProfileView: View {
             .animation(.smooth, value: viewModel.estado)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: OnboardingStep.self) { etapa in
-                ScrollView { editor(etapa).padding(Theme.Spacing.lg) }
-                    .scrollDismissesKeyboard(.interactively)
-                    .background(Theme.Colors.background)
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar(.visible, for: .navigationBar)
+                ProfileAnswerEditor(etapa: etapa, draft: viewModel.draft) { editado in
+                    await viewModel.salvar(etapa, de: editado)
+                }
             }
         }
         .task { await viewModel.carregar() }
@@ -105,6 +103,7 @@ struct ProfileView: View {
         .padding(.bottom, Theme.Spacing.sm)
         .animation(.smooth, value: viewModel.planoFicouVelho)
         .animation(.smooth, value: viewModel.mudou)
+        .animation(.smooth, value: viewModel.pesoMudou)
     }
 
     private var cabecalho: some View {
@@ -142,18 +141,20 @@ struct ProfileView: View {
 
     private var aviso: String? {
         if viewModel.planoFicouVelho {
-            return String(localized: "Seu plano atual não muda sozinho.")
+            return viewModel.mudou
+                ? String(localized: "Seu plano atual não muda sozinho.")
+                : String(localized: "Salvo. Seu plano atual não muda sozinho.")
         }
-        return viewModel.mudou
-            ? String(localized: "O peso só entra nas cargas de um plano novo.")
+        return viewModel.pesoMudou
+            ? String(localized: "Salvo. O peso só entra nas cargas de um plano novo.")
             : nil
     }
 
-    /// O principal é o que faz a mudança valer: um plano novo, ou só salvar
-    /// quando foi só o peso.
+    /// Foco e dias mudam nesta tela e são gravados por aqui. As outras respostas
+    /// já chegam gravadas: resta oferecer um plano que siga elas.
     @ViewBuilder
     private var botoes: some View {
-        if viewModel.planoFicouVelho || viewModel.mudou {
+        if viewModel.planoFicouVelho || viewModel.mudou || viewModel.pesoMudou {
             VStack(spacing: Theme.Spacing.sm) {
                 if let aviso {
                     Text(aviso)
@@ -164,7 +165,7 @@ struct ProfileView: View {
                     montarBotao(.primary)
                     if viewModel.mudou { salvarBotao(.secondary) }
                 } else {
-                    salvarBotao(.primary)
+                    if viewModel.mudou { salvarBotao(.primary) }
                     montarBotao(.secondary)
                 }
             }
@@ -194,31 +195,6 @@ struct ProfileView: View {
                 .foregroundStyle(Theme.Colors.textMuted)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    /// As mesmas telas do onboarding. Nas de escolha única, tocar já volta.
-    @ViewBuilder
-    private func editor(_ etapa: OnboardingStep) -> some View {
-        let draft = viewModel.draft
-        switch etapa {
-        case .objetivo:
-            StepObjetivoView(selected: draft.objetivo) { valor in escolher { $0.objetivo = valor } }
-        case .nivel:
-            StepNivelView(selected: draft.nivel) { valor in escolher { $0.nivel = valor } }
-        case .diasDisponiveis:
-            StepDiasView(selected: draft.diasDisponiveis) { valor in escolher { $0.diasDisponiveis = valor } }
-        case .equipamento:
-            StepEquipamentoView(selected: draft.equipamento) { item in viewModel.mudar { $0.alternar(item) } }
-        case .peso:
-            StepPesoView(pesoKg: draft.pesoKg) { valor in viewModel.mudar { $0.pesoKg = valor } }
-        case .dor:
-            StepDorView(dor: draft.dor) { valor in viewModel.mudar { $0.dor = valor } }
-        }
-    }
-
-    private func escolher(_ mudanca: (inout OnboardingDraft) -> Void) {
-        viewModel.mudar(mudanca)
-        path.removeAll()
     }
 }
 

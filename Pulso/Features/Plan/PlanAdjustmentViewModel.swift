@@ -102,7 +102,7 @@ final class PlanAdjustmentViewModel {
     /// Tira todos os exercícios da pausa, mais leves. Não passa pela IA nem
     /// exige premium: o plano é do usuário.
     func voltarComPausados(_ plano: Plano) async -> Plano? {
-        let novo = plano.voltandoPausados
+        let novo = plano.voltandoPausados()
         do {
             try await planRepository.aplicarAjuste(novo)
             falhouAoVoltar = false

@@ -58,18 +58,19 @@ final class RemotePlanRepository: PlanRepository {
             return AjustePlanoResultado(plano: plano, ajustado: false, dor: dor)
         }
         guard var ajustado = try? response.plan.toDomain() else { throw AjusteErro.respostaInvalida }
-        // O servidor não conhece este campo.
+        // O servidor não conhece as datas.
         ajustado.comecouEm = plano.comecouEm
-        return AjustePlanoResultado(plano: ajustado.reaproveitandoIds(de: plano), ajustado: true, dor: dor)
+        ajustado = ajustado.reaproveitandoIds(de: plano).datandoPausas(desde: plano)
+        return AjustePlanoResultado(plano: ajustado, ajustado: true, dor: dor)
     }
 
     func aplicarAjuste(_ plano: Plano) async throws {
         try save(plano)
     }
 
-    func substituir(
-        exercicioId: String, equipamento: [Equipamento], motivo: String?
-    ) async throws -> TrocaExercicioResultado {
+    func alternativas(
+        exercicioId: String, equipamento: [Equipamento], motivo: String?, jaVistas: [String]
+    ) async throws -> [AlternativaTroca] {
         guard !equipamento.isEmpty else { throw TrocaExercicioErro.semEquipamento }
         guard let plano = try await load(),
               let treino = plano.treinos.first(where: { $0.exercicios.contains { $0.id == exercicioId } }),
@@ -78,16 +79,19 @@ final class RemotePlanRepository: PlanRepository {
 
         let request = SubstituteExerciseRequestDTO(
             plano: plano, treino: treino, exercicio: original, equipamento: equipamento, motivo: motivo,
-            dor: try dorDoPerfil()
+            jaVistas: jaVistas, dor: try dorDoPerfil()
         )
-        let response = try await substituteRemote.substituteExercise(request)
-        // `toDomain` gera o id do exercício novo; calcular uma vez só.
-        let substituto = response.exercise.toDomain
-        guard let atualizado = plano.substituindo(exercicioId: exercicioId, por: substituto),
-              let novo = atualizado.treinos.flatMap(\.exercicios).first(where: { $0.id == substituto.id })
-        else { throw TrocaExercicioErro.respostaInvalida }
+        let opcoes = try await substituteRemote.substituteExercise(request).options.map(\.toDomain)
+        guard !opcoes.isEmpty else { throw TrocaExercicioErro.semAlternativa }
+        return opcoes
+    }
+
+    func substituir(exercicioId: String, por novo: Exercicio) async throws -> TrocaExercicioResultado {
+        guard let atualizado = try await load()?.substituindo(exercicioId: exercicioId, por: novo),
+              let colocado = atualizado.treinos.flatMap(\.exercicios).first(where: { $0.id == novo.id })
+        else { throw TrocaExercicioErro.exercicioNaoEncontrado }
         try save(atualizado)
-        return TrocaExercicioResultado(plano: atualizado, exercicio: novo)
+        return TrocaExercicioResultado(plano: atualizado, exercicio: colocado)
     }
 
     /// Lida aqui, e não pedida a quem chama, para nenhum pedido à IA esquecer dela.

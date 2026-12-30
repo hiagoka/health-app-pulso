@@ -73,6 +73,18 @@ extension OnboardingDraft {
         return limpo.isEmpty ? nil : limpo
     }
 
+    /// Copia só a resposta de `etapa`.
+    mutating func adotar(_ etapa: OnboardingStep, de outro: OnboardingDraft) {
+        switch etapa {
+        case .objetivo: objetivo = outro.objetivo
+        case .nivel: nivel = outro.nivel
+        case .diasDisponiveis: diasDisponiveis = outro.diasDisponiveis
+        case .equipamento: equipamento = outro.equipamento
+        case .peso: pesoKg = outro.pesoKg
+        case .dor: dor = outro.dor
+        }
+    }
+
     /// Marca ou desmarca um equipamento.
     mutating func alternar(_ item: Equipamento) {
         if let index = equipamento.firstIndex(of: item) {

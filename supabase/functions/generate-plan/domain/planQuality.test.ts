@@ -30,6 +30,12 @@ function day(dayIndex: number, muscles: [Musculo | undefined, number][]): Day {
   };
 }
 
+/** Completa o dia até o mínimo de exercícios, com um músculo que não tem regra. */
+function filled(muscles: [Musculo, number][]): [Musculo, number][] {
+  const rest = Array.from({ length: Math.max(0, 4 - muscles.length) });
+  return [...muscles, ...rest.map((): [Musculo, number] => ['abdomen', 3])];
+}
+
 const balanced: [Musculo, number][] = [
   ['peito', 3],
   ['costas', 3],
@@ -53,8 +59,8 @@ Deno.test('findPlanProblems — plano equilibrado passa', () => {
 Deno.test('findPlanProblems — aponta o músculo que falta e o que tem séries de menos ou demais', () => {
   const problems = findPlanProblems(
     [
-      day(1, [['peito', 3], ['quadriceps', 6]]),
-      day(2, [['quadriceps', 6], ['posterior', 6]]),
+      day(1, filled([['peito', 3], ['quadriceps', 6]])),
+      day(2, filled([['quadriceps', 6], ['posterior', 6]])),
     ],
     beginner,
   );
@@ -67,8 +73,8 @@ Deno.test('findPlanProblems — aponta o músculo que falta e o que tem séries 
 Deno.test('findPlanProblems — força precisa de cada músculo em 2 dias', () => {
   const strength: OnboardingData = { ...beginner, objetivo: 'forca' };
   const single = [
-    day(1, [['peito', 4], ['costas', 4]]),
-    day(2, [['quadriceps', 4], ['posterior', 4]]),
+    day(1, filled([['peito', 4], ['costas', 4]])),
+    day(2, filled([['quadriceps', 4], ['posterior', 4]])),
   ];
   assertEquals(findPlanProblems(single, strength).length, 4);
   assertEquals(findPlanProblems([day(1, balanced), day(2, balanced)], strength), []);
@@ -76,6 +82,25 @@ Deno.test('findPlanProblems — força precisa de cada músculo em 2 dias', () =
     findPlanProblems([day(1, balanced)], { ...strength, diasDisponiveis: 1 }),
     [],
   );
+});
+
+Deno.test('findPlanProblems — cada dia tem de 4 a 6 exercícios', () => {
+  const extra = (count: number) =>
+    Array.from({ length: count }, (): [Musculo, number] => ['ombros', 2]);
+  assertEquals(
+    findPlanProblems([day(1, [...balanced, ...extra(2)]), day(2, balanced)], beginner),
+    [],
+  );
+  const problems = findPlanProblems(
+    [
+      day(1, [['peito', 6], ['costas', 6]]),
+      day(2, [...balanced.slice(2), ...balanced.slice(2), ...extra(3)]),
+    ],
+    beginner,
+  );
+  assertEquals(problems.length, 2);
+  assertStringIncludes(problems[0]!, 'O dia 1 tem 2 exercícios, precisa de 4 a 6. Acrescente 2');
+  assertStringIncludes(problems[1]!, 'O dia 2 tem 7 exercícios, precisa de 4 a 6. Tire 1');
 });
 
 Deno.test('findPlanProblems — exercício repetido no mesmo dia', () => {

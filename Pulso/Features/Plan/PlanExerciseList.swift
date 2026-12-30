@@ -4,6 +4,8 @@ import SwiftUI
 /// direita.
 struct PlanExerciseList: View {
     let exercicios: [Exercicio]
+    /// Complemento do alvo, por id do exercício.
+    var detalhes: [String: String] = [:]
 
     private var ordenados: [Exercicio] { exercicios.sorted { $0.ordem < $1.ordem } }
 
@@ -37,6 +39,11 @@ struct PlanExerciseList: View {
                 Text(exercicio.alvoDisplay)
                     .font(Theme.Typography.subheadline)
                     .foregroundStyle(Theme.Colors.textMuted)
+                if let detalhe = detalhes[exercicio.id] {
+                    Text(detalhe)
+                        .font(Theme.Typography.subheadline)
+                        .foregroundStyle(Theme.Colors.energy)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

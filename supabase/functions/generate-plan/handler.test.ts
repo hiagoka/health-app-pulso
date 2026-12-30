@@ -522,8 +522,11 @@ Deno.test('handleGeneratePlan — músculo sem exercício seguro fica livre do m
     });
     return aiClient.callCount;
   };
-  assertEquals(await run(['costas', 'quadriceps', 'posterior'], ['peito']), 1);
-  assertEquals(await run(['costas', 'biceps'], ['peito', 'quadriceps', 'posterior']), 3);
+  assertEquals(await run(['costas', 'quadriceps', 'posterior', 'abdomen'], ['peito']), 1);
+  assertEquals(
+    await run(['costas', 'biceps', 'triceps', 'abdomen'], ['peito', 'quadriceps', 'posterior']),
+    3,
+  );
 });
 
 Deno.test('handleGeneratePlan — dor longa demais devolve 400', async () => {

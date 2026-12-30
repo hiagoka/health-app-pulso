@@ -27,19 +27,27 @@ struct RemotePlanRepositorySubstituteTests {
 
     private func response(nome: String = "Supino inclinado") -> SubstituteExerciseResponseDTO {
         SubstituteExerciseResponseDTO(
-            exercise: ExerciseDTO(
-                id: nil, order: 2, name: nome, sets: 3, reps: "10-12", loadKg: 14, restSeconds: 75, notes: nil
-            ),
+            options: [nome, "Elevação pélvica"].map { nome in
+                SwapOptionDTO(exercise: ExerciseDTO(
+                    id: nil, order: 2, name: nome, sets: 3, reps: "10-12", loadKg: 14, restSeconds: 75, notes: nil
+                ), otherMuscle: nome == "Elevação pélvica" ? "gluteos" : nil)
+            },
             meta: SubstituteExerciseMetaDTO(retries: 0, latencyMs: 100)
         )
     }
 
-    @Test func trocaGravaOExercicioNovoNoPlanoEmCache() async throws {
+    @Test func soAEscolhidaVaiParaOPlanoEmCache() async throws {
         let remote = MockSubstituteExerciseRemoteDataSource()
         remote.result = .success(response())
         let repository = makeRepository(remote, container: try makeContainer())
 
-        let resultado = try await repository.substituir(exercicioId: "1", equipamento: [.halteres], motivo: "dor")
+        let opcoes = try await repository.alternativas(
+            exercicioId: "1", equipamento: [.halteres], motivo: "dor", jaVistas: []
+        )
+        #expect(opcoes.map(\.outroMusculo) == [nil, .gluteos])
+        #expect(try await repository.load() == .exemplo) // só muda quando o usuário escolhe
+
+        let resultado = try await repository.substituir(exercicioId: "1", por: opcoes[0].exercicio)
 
         #expect(resultado.exercicio.nome == "Supino inclinado")
         #expect(resultado.exercicio.id != "1")
@@ -53,13 +61,14 @@ struct RemotePlanRepositorySubstituteTests {
         remote.result = .success(response())
         let repository = makeRepository(remote, container: try makeContainer())
 
-        _ = try await repository.substituir(exercicioId: "1", equipamento: [.halteres, .kettlebell], motivo: "dor")
+        _ = try await repository.alternativas(exercicioId: "1", equipamento: [.halteres, .kettlebell], motivo: "dor", jaVistas: ["Crucifixo"])
 
         #expect(remote.callCount == 1)
         #expect(remote.lastRequest?.exercise.name == "Supino reto")
         #expect(remote.lastRequest?.otherExercises == ["Tríceps corda"])
         #expect(remote.lastRequest?.equipment == ["halteres", "kettlebell"])
         #expect(remote.lastRequest?.reason == "dor")
+        #expect(remote.lastRequest?.seen == ["Crucifixo"])
     }
 
     @Test func idInexistenteLancaSemChamarOServidor() async throws {
@@ -67,7 +76,7 @@ struct RemotePlanRepositorySubstituteTests {
         let repository = makeRepository(remote, container: try makeContainer())
 
         await #expect(throws: TrocaExercicioErro.exercicioNaoEncontrado) {
-            try await repository.substituir(exercicioId: "nao-existe", equipamento: [.halteres], motivo: nil)
+            try await repository.alternativas(exercicioId: "nao-existe", equipamento: [.halteres], motivo: nil, jaVistas: [])
         }
         #expect(remote.callCount == 0)
     }
@@ -75,7 +84,7 @@ struct RemotePlanRepositorySubstituteTests {
     @Test func semPlanoEmCacheLancaExercicioNaoEncontrado() async throws {
         let repository = makeRepository(MockSubstituteExerciseRemoteDataSource(), container: try makeContainer(comPlano: false))
         await #expect(throws: TrocaExercicioErro.exercicioNaoEncontrado) {
-            try await repository.substituir(exercicioId: "1", equipamento: [.halteres], motivo: nil)
+            try await repository.alternativas(exercicioId: "1", equipamento: [.halteres], motivo: nil, jaVistas: [])
         }
     }
 
@@ -84,7 +93,7 @@ struct RemotePlanRepositorySubstituteTests {
         let repository = makeRepository(remote, container: try makeContainer())
 
         await #expect(throws: TrocaExercicioErro.semEquipamento) {
-            try await repository.substituir(exercicioId: "1", equipamento: [], motivo: nil)
+            try await repository.alternativas(exercicioId: "1", equipamento: [], motivo: nil, jaVistas: [])
         }
         #expect(remote.callCount == 0)
     }
@@ -95,7 +104,7 @@ struct RemotePlanRepositorySubstituteTests {
         let repository = makeRepository(remote, container: try makeContainer())
 
         await #expect(throws: TrocaExercicioErro.premiumNecessario) {
-            try await repository.substituir(exercicioId: "1", equipamento: [.halteres], motivo: nil)
+            try await repository.alternativas(exercicioId: "1", equipamento: [.halteres], motivo: nil, jaVistas: [])
         }
         #expect(try await repository.load() == .exemplo)
     }
@@ -108,7 +117,7 @@ struct RemotePlanRepositorySubstituteTests {
             objetivo: .forca, nivel: .iniciante, diasDisponiveis: 3, equipamento: [.halteres], dor: "Dor no ombro"
         )))
         _ = try await makeRepository(remote, container: container)
-            .substituir(exercicioId: "1", equipamento: [.halteres], motivo: nil)
+            .alternativas(exercicioId: "1", equipamento: [.halteres], motivo: nil, jaVistas: [])
         #expect(remote.lastRequest?.dor == "Dor no ombro")
     }
 }

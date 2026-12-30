@@ -242,6 +242,7 @@ struct PlanAdjustmentViewModelTests {
     @Test func voltarComPausadosGravaSemChamarAIA() async throws {
         var pausado = plano()
         pausado.treinos[0].exercicios[0].emPausa = true
+        pausado.treinos[0].exercicios[0].pausadoEm = .now
         let (viewModel, repository) = try await makeViewModel(repository: MockPlanRepository(stored: pausado))
 
         let novo = await viewModel.voltarComPausados(pausado)

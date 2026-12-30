@@ -19,3 +19,21 @@ extension Exercicio {
         cargaAlvoKg > 0 ? "\(cargaAlvoKg.formatted()) kg" : String(localized: "Peso do corpo")
     }
 }
+
+extension Musculo {
+    var displayName: String {
+        switch self {
+        case .peito: String(localized: "peito")
+        case .costas: String(localized: "costas")
+        case .ombros: String(localized: "ombros")
+        case .biceps: String(localized: "bíceps")
+        case .triceps: String(localized: "tríceps")
+        case .quadriceps: String(localized: "frente da coxa")
+        case .posterior: String(localized: "parte de trás da coxa")
+        case .gluteos: String(localized: "glúteos")
+        case .panturrilha: String(localized: "panturrilha")
+        case .abdomen: String(localized: "abdômen")
+        case .corpoTodo: String(localized: "corpo todo")
+        }
+    }
+}
