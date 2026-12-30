@@ -20,7 +20,7 @@ struct PlanoPausaTests {
         #expect(!lido.pausado)
     }
 
-    @Test(arguments: [(40.0, 36.0), (10.5, 9.0), (16, 14), (5, 4.5), (3, 2.5), (1, 0.5), (0.5, 0.5)])
+    @Test(arguments: [(40.0, 35.0), (10.5, 9.0), (16, 14), (5, 4), (3, 2), (1, 1), (0.5, 0.5)])
     func voltaMaisLeve(antes: Double, depois: Double) {
         let volta = exercicio(carga: antes).voltandoDaPausa(em: agora)
         #expect(volta.cargaAlvoKg == depois)
@@ -33,7 +33,7 @@ struct PlanoPausaTests {
         #expect(exercicio(carga: 0, series: 2).voltandoDaPausa(em: agora).series == 2)
     }
 
-    @Test(arguments: [(0.0, 36.0, 3), (21, 36, 3), (22, 32, 2), (56, 32, 2), (57, 28, 2), (400, 28, 2), (nil, 32, 2)])
+    @Test(arguments: [(0.0, 35.0, 3), (21, 35, 3), (22, 30, 2), (56, 30, 2), (57, 27.5, 2), (400, 27.5, 2), (nil, 30, 2)])
     func quantoMaisTempoParadoMaisLeveVolta(dias: Double?, carga: Double, series: Int) {
         let volta = exercicio(carga: 40, diasParado: dias).voltandoDaPausa(em: agora)
         #expect(volta.cargaAlvoKg == carga)

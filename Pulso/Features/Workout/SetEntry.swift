@@ -3,8 +3,6 @@ import Foundation
 /// O que está digitado no cartão da série antes de registrar. Guarda texto,
 /// e não números, para aceitar um campo vazio ou pela metade.
 struct SetEntry: Equatable {
-    static let passoCargaKg = 2.5
-
     var cargaText: String
     var repeticoesText = ""
 
@@ -27,17 +25,17 @@ struct SetEntry: Equatable {
     var cargaKg: Double? { Double(cargaText.replacingOccurrences(of: ",", with: ".")) }
     var repeticoes: Int? { Int(repeticoesText) }
 
-    mutating func aumentarCarga() { ajustarCarga(Self.passoCargaKg) }
-    mutating func diminuirCarga() { ajustarCarga(-Self.passoCargaKg) }
+    mutating func aumentarCarga() { ajustarCarga(PesoAcademia.proximo) }
+    mutating func diminuirCarga() { ajustarCarga { $0 <= 1 ? 0 : PesoAcademia.anterior(de: $0) } }
     mutating func aumentarRepeticoes() { ajustarRepeticoes(passoRepeticoes) }
     mutating func diminuirRepeticoes() { ajustarRepeticoes(-passoRepeticoes) }
 
-    private mutating func ajustarCarga(_ passo: Double) {
+    private mutating func ajustarCarga(_ mudar: (Double) -> Double) {
         guard let cargaKg else {
             cargaText = Self.texto(cargaAlvoKg)
             return
         }
-        cargaText = Self.texto(max(0, cargaKg + passo))
+        cargaText = Self.texto(mudar(cargaKg))
     }
 
     /// Com o campo vazio, o primeiro toque traz o começo do alvo ("8-10" vira 8).

@@ -161,7 +161,7 @@ Deno.test('handleAdjustPlan — sem feedback ajusta pelas regras, sem chamar a I
     assertEquals(result.body.meta.retries, 0);
     assertEquals(result.body.plan.version, 4);
     // 60 kg com esforço 6,5 e todas as séries feitas.
-    assertEquals(result.body.plan.days[0].exercises[0].loadKg, 61.5);
+    assertEquals(result.body.plan.days[0].exercises[0].loadKg, 62.5);
   }
 });
 

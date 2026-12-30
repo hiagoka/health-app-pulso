@@ -32,7 +32,7 @@ Feito em 29/12/2026. As regras de ajuste de carga, de dor e de troca têm um arq
 | Plano reserva, se a IA falhar | código | 3 dias de corpo inteiro, 2 ou 3 séries, 45 a 60 s de descanso, sem carga |
 | Descanso, quando o plano não diz | código | 60 s |
 | Tempo por série, para estimar a duração | código | 40 s |
-| Botões de mais e menos da carga | código | 2,5 kg |
+| Botões de mais e menos da carga | código | 2,5 kg; 1 kg abaixo de 20, desde 30/12/2026 |
 | Ajuste da semana | código | ver o outro arquivo |
 
 ## Comparação
@@ -106,7 +106,7 @@ comuns. São dados de atletas, mas servem para montar a pergunta sobre lesão no
 3. **Calibrar a carga na primeira semana.** Feito em 30/12/2026, na primeira vez de cada exercício
    (ver o outro arquivo).
 4. **Voltar da pausa conforme o tempo parado.** Feito em 29/12/2026 (ver o outro arquivo).
-5. **Passo menor nos botões de carga** quando ela for baixa.
+5. **Passo menor nos botões de carga** quando ela for baixa. Feito em 30/12/2026.
 6. **Séries de aquecimento** no primeiro exercício pesado.
 7. **Rever o texto de "perda de peso"**, deixando claro que a alimentação pesa mais.
 

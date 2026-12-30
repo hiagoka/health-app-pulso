@@ -67,14 +67,14 @@ const citado = (
 
 Deno.test('progressão — o esforço anotado decide a carga', () => {
   const casos: [number, number][] = [
-    [5, 42],
-    [6, 42],
-    [6.5, 41],
-    [7, 41],
+    [5, 42.5],
+    [6, 42.5],
+    [6.5, 42.5],
+    [7, 42.5],
     [7.1, 40],
     [8.9, 40],
-    [9, 38],
-    [10, 38],
+    [9, 37.5],
+    [10, 37.5],
   ];
   for (const [avgRpe, esperado] of casos) {
     assertEquals(ajustar({ avgRpe }).loadKg, esperado, `RPE ${avgRpe}`);
@@ -84,12 +84,12 @@ Deno.test('progressão — o esforço anotado decide a carga', () => {
 Deno.test('progressão — sem esforço anotado, só sobe acima da faixa', () => {
   assertEquals(ajustar({ avgReps: 8 }).loadKg, 40);
   assertEquals(ajustar({ avgReps: 10 }).loadKg, 40);
-  assertEquals(ajustar({ avgReps: 12 }).loadKg, 41);
+  assertEquals(ajustar({ avgReps: 12 }).loadKg, 42.5);
 });
 
 Deno.test('progressão — séries que faltaram', () => {
-  assertEquals(ajustar({ completedSets: 1 }).loadKg, 38);
-  assertEquals(ajustar({ completedSets: 2 }).loadKg, 38);
+  assertEquals(ajustar({ completedSets: 1 }).loadKg, 37.5);
+  assertEquals(ajustar({ completedSets: 2 }).loadKg, 37.5);
   assertEquals(ajustar({ completedSets: 3, avgRpe: 6 }).loadKg, 40);
 });
 
@@ -102,7 +102,7 @@ Deno.test('progressão — sem dados mantém o exercício intacto', () => {
   // A IA repete o geral em todos os exercícios.
   assertEquals(ajustar(vazio, { reading: { ...citado('pesado'), overall: 'pesado' } }), supino);
   // Citado de verdade, vale mesmo sem séries.
-  assertEquals(ajustar(vazio, { reading: citado('pesado') }).loadKg, 38);
+  assertEquals(ajustar(vazio, { reading: citado('pesado') }).loadKg, 37.5);
 });
 
 Deno.test('progressão — abaixo da faixa de repetições não sobe', () => {
@@ -111,25 +111,25 @@ Deno.test('progressão — abaixo da faixa de repetições não sobe', () => {
 
 Deno.test('progressão — parte da carga que a pessoa usou', () => {
   assertEquals(ajustar({ avgLoadKg: 50, avgRpe: 6 }).loadKg, 52.5);
-  assertEquals(ajustar({ avgLoadKg: 30, avgRpe: 6 }).loadKg, 31.5);
+  assertEquals(ajustar({ avgLoadKg: 30, avgRpe: 6 }).loadKg, 32.5);
   // Reduzir nunca deixa a carga acima do plano.
   assertEquals(ajustar({ avgLoadKg: 50, avgRpe: 9.5 }).loadKg, 40);
 });
 
 Deno.test('progressão — "foi leve" não vence os sinais de que foi demais', () => {
   const reading: FeedbackReading = { ...normal, overall: 'leve' };
-  assertEquals(ajustar({}, { reading }).loadKg, 41);
-  assertEquals(ajustar({ completedSets: 1 }, { reading }).loadKg, 38);
-  assertEquals(ajustar({ avgRpe: 9.5 }, { reading }).loadKg, 38);
+  assertEquals(ajustar({}, { reading }).loadKg, 42.5);
+  assertEquals(ajustar({ completedSets: 1 }, { reading }).loadKg, 37.5);
+  assertEquals(ajustar({ avgRpe: 9.5 }, { reading }).loadKg, 37.5);
   assertEquals(ajustar({ avgRpe: 8 }, { reading }).loadKg, 40);
 });
 
 Deno.test('progressão — "foi pesado" reduz o que foi feito', () => {
-  assertEquals(ajustar({ avgRpe: 6 }, { reading: { ...normal, overall: 'pesado' } }).loadKg, 38);
+  assertEquals(ajustar({ avgRpe: 6 }, { reading: { ...normal, overall: 'pesado' } }).loadKg, 37.5);
   // O que ele disse do exercício vale mais que o geral.
   assertEquals(
     ajustar({ avgRpe: 6 }, { reading: { ...citado('normal'), overall: 'pesado' } }).loadKg,
-    42,
+    42.5,
   );
 });
 
@@ -155,7 +155,7 @@ Deno.test('progressão — com dor em outro lugar, nada sobe', () => {
 Deno.test('progressão — troca pedida entra mais leve e sem a nota antiga', () => {
   const trocado = ajustar({}, { reading: citado('normal', 'Supino inclinado') });
   assertEquals(trocado.name, 'Supino inclinado');
-  assertEquals(trocado.loadKg, 36);
+  assertEquals(trocado.loadKg, 35);
   assertEquals(trocado.notes, null);
   // Já está no dia: não é uma troca.
   assertEquals(ajustar({}, { reading: citado('normal', 'crucifixo') }), supino);
@@ -185,11 +185,25 @@ Deno.test('progressão — peso corporal muda repetições ou séries', () => {
   assertEquals(ajustar(pesado, corpo('8-12')).loadKg, 0);
 });
 
-Deno.test('applyToLoad — cargas pequenas andam ao menos meio quilo', () => {
-  assertEquals(applyToLoad(5, 5, 0.025), 5.5);
-  assertEquals(applyToLoad(5, 5, -0.05), 4.5);
-  assertEquals(applyToLoad(0.5, 0.5, -0.1), 0.5);
-  assertEquals(applyToLoad(22, 22, 0.05), 23);
+Deno.test('applyToLoad — só pesos da academia, e anda ao menos um', () => {
+  assertEquals(applyToLoad(5, 5, 0.025), 6);
+  assertEquals(applyToLoad(5, 5, -0.05), 4);
+  assertEquals(applyToLoad(1, 1, -0.1), 1);
+  assertEquals(applyToLoad(22, 22, 0.05), 22.5);
+  assertEquals(applyToLoad(100, 100, 0.05), 105);
+  assertEquals(applyToLoad(20, 20, -0.05), 19);
+  // Média de séries com pesos diferentes, e plano antigo com peso quebrado.
+  assertEquals(applyToLoad(40, 41.25, 0.05), 42.5);
+  assertEquals(applyToLoad(10.5, 10.5, -0.05), 10);
+});
+
+Deno.test('progressão — peso leve só sobe quando ficou fácil', () => {
+  const leve = { exercise: { loadKg: 5 } };
+  // De 5 para 6 kg são 20% a mais.
+  assertEquals(ajustar({ avgLoadKg: 5, avgRpe: 7 }, leve).loadKg, 5);
+  assertEquals(ajustar({ avgLoadKg: 5, avgRpe: 6 }, leve).loadKg, 6);
+  assertEquals(ajustar({ avgLoadKg: 5, avgReps: 12 }, leve).loadKg, 6);
+  assertEquals(ajustar({ avgLoadKg: 14, avgRpe: 7 }, { exercise: { loadKg: 14 } }).loadKg, 15);
 });
 
 Deno.test('parseReps — formatos aceitos', () => {

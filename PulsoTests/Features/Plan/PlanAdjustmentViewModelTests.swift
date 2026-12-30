@@ -247,7 +247,7 @@ struct PlanAdjustmentViewModelTests {
 
         let novo = await viewModel.voltarComPausados(pausado)
         #expect(novo?.pausados.isEmpty == true)
-        #expect(novo?.treinos[0].exercicios[0].cargaAlvoKg == 36)
+        #expect(novo?.treinos[0].exercicios[0].cargaAlvoKg == 35)
         #expect(repository.stored == novo)
         #expect(repository.adjustCallCount == 0)
     }

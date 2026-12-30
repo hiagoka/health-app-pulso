@@ -10,17 +10,15 @@ extension Exercicio {
         pausadoEm.map { max(0, Int(agora.timeIntervalSince($0) / 86_400)) }
     }
 
-    /// Como o exercício volta de uma pausa: mais leve, em passos de 0,5 kg, ou
-    /// com menos séries se não usa carga.
+    /// Como o exercício volta de uma pausa: mais leve, num peso que existe
+    /// na academia, ou com menos séries se não usa carga.
     func voltandoDaPausa(em agora: Date = .now) -> Exercicio {
         let folga = FolgaDaVolta(diasParado: diasParado(em: agora))
         var copia = self
         copia.emPausa = nil
         copia.pausadoEm = nil
         if cargaAlvoKg > 0 {
-            // A folga evita que o ponto flutuante tire meio quilo (40 * 1.8 = 71.999…).
-            let passos = (cargaAlvoKg * folga.fracaoDaCarga * 2 + 0.000_001).rounded(.down)
-            copia.cargaAlvoKg = max(passos * 0.5, min(cargaAlvoKg, 0.5))
+            copia.cargaAlvoKg = min(PesoAcademia.abaixo(de: cargaAlvoKg * folga.fracaoDaCarga), cargaAlvoKg)
         } else if series > 2 {
             copia.series = max(2, series - folga.seriesAMenos)
         }

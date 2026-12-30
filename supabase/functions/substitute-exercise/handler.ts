@@ -1,5 +1,6 @@
 import { UNAUTHENTICATED_ERROR } from '../_shared/auth.ts';
 import { isAvoided, normalizeName } from '../generate-plan/domain/exerciseName.ts';
+import { toGymLoad } from '../generate-plan/domain/gymLoad.ts';
 import { normalizeReps } from '../generate-plan/domain/planQuality.ts';
 import { parseWithResult } from '../generate-plan/domain/result.ts';
 import {
@@ -181,7 +182,7 @@ export async function handleSubstituteExercise(
       name: option.name,
       sets: option.sets,
       reps: normalizeReps(option.name, option.reps),
-      loadKg: option.loadKg,
+      loadKg: toGymLoad(option.loadKg),
       restSeconds: option.restSeconds ?? null,
       notes: option.notes ?? null,
       ...(isOtherMuscle(option, muscle) && { otherMuscle: option.muscle }),

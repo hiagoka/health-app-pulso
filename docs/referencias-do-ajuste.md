@@ -18,6 +18,7 @@ Os números de criação do plano (séries, repetições, descanso) estão em
 | Sem carga, subir repetições | 1 repetição ou 5 s | **Boa** para a ideia; o tamanho do passo é nosso | 3 |
 | Manter com esforço acima de 7 e abaixo de 9 | mantém | **Parcial.** Perto das 2 a 3 repetições de sobra citadas como esforço suficiente; não há alvo exato comprovado | 2 |
 | Ajustar pelo esforço relatado | por faixas | **Parcial.** O método funciona tão bem quanto porcentagens fixas, não melhor; os cortes são nossos | 4, 5 |
+| Só pesos que existem na academia | de 1 em 1 kg abaixo de 20, de 2,5 em 2,5 a partir daí | **Prático**, pedido de quem usa. Nos leves, um passo pode passar dos 10% do ACSM | |
 | Descer com esforço 9 ou mais, ou "foi pesado" | 5% | **Fraca.** A direção é usada em estudos, mas de uma série para a outra | 4, 11 |
 | Descer com até metade das séries feitas | 5% | **Sem fonte** | |
 | Pausar o que força a região com dor | sai do treino | **Escolha de cautela**, mais conservadora que os estudos (ver abaixo) | 8, 9, 10 |
@@ -33,6 +34,13 @@ Os números de criação do plano (séries, repetições, descanso) estão em
 O ACSM (1) recomenda subir de 2 a 10% quando a pessoa faz uma ou duas repetições além da meta. O
 Pulso segue isso quando não há esforço anotado. Com esforço baixo, sobe mesmo sem passar da meta de
 repetições, o que é decisão nossa.
+
+**Pesos da academia** (desde 30/12/2026): toda carga do app cai num peso que existe, com as contas em
+`generate-plan/domain/gymLoad.ts` e `Pulso/Domain/Workout/PesoAcademia.swift`. Por isso a mudança real
+pode ser maior que a da regra: 40 kg com 5% viram 42,5 (6%), e 20 kg com 5% viram 22,5 (12,5%). Com
+esforço entre 6 e 7, se o próximo peso passar de 10%, a carga espera a pessoa achar fácil. A IA também
+não escolhe pesos quebrados: o que ela mandar é arredondado para baixo. Um plano já salvo só muda de
+peso no próximo ajuste daquele exercício ou num plano novo.
 
 Aumentar repetições em vez de carga deu resultados parecidos em 8 semanas, em pessoas já treinadas (3).
 
@@ -114,7 +122,8 @@ com um fisioterapeuta se dor leve poderia só reduzir a carga.
 | Mais de 8 semanas | 30% mais leve | 2 séries a menos |
 | Não se sabe | 20% mais leve | 2 séries a menos |
 
-Nunca com menos de 2 séries, se já eram 2 ou mais. As porcentagens passam da perda medida de
+O peso cai no da academia logo abaixo: 40 kg voltam com 35. Nunca com menos de 2 séries, se já eram 2
+ou mais. As porcentagens passam da perda medida de
 propósito: aqueles estudos são de gente sem dor, e aqui o exercício parou por causa de uma. O tempo
 conta desde a pausa, e não desde o último treino, então pode ser um pouco maior do que o app acha.
 

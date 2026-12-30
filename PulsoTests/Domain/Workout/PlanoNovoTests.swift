@@ -34,6 +34,12 @@ struct PlanoNovoTests {
         #expect(novo.treinos[0].exercicios.map(\.cargaAlvoKg) == [45, 30])
     }
 
+    @Test func cargaQuebradaDoPlanoAntigoViraPesoDaAcademia() {
+        let atual = plano([[exercicio("a", "Supino", carga: 10.5), exercicio("b", "Remada", carga: 21)]])
+        let novo = plano([[exercicio("x", "Supino", carga: 10), exercicio("y", "Remada", carga: 20)]]).herdando(de: atual)
+        #expect(novo.treinos[0].exercicios.map(\.cargaAlvoKg) == [10, 20])
+    }
+
     @Test func exercicioEmPausaPorDorContinuaEmPausa() {
         var atual = plano([[exercicio("a", "Supino", carga: 40, emPausa: true)]])
         atual.treinos[0].exercicios[0].pausadoEm = .distantPast
