@@ -14,6 +14,9 @@ struct SubstituteExerciseRequestDTO: Encodable, Sendable {
     var reason: String?
     /// A dor ou lesão do perfil.
     var dor: String?
+    /// O peso do corpo e os já usados limitam a carga das opções.
+    var pesoKg: Double?
+    var historico: [CargaUsadaDTO]
 }
 
 extension SubstituteExerciseRequestDTO {
@@ -22,7 +25,7 @@ extension SubstituteExerciseRequestDTO {
 
     init(
         plano: Plano, treino: Treino, exercicio: Exercicio, equipamento: [Equipamento], motivo: String?,
-        jaVistas: [String] = [], dor: String? = nil
+        jaVistas: [String] = [], dor: String? = nil, pesoKg: Double? = nil, cargas: [CargaUsada] = []
     ) {
         // O mesmo mapeamento do plano: o `id` do exercício não vai (é só do app).
         let dto = TrainingPlanDTO(plano: Plano(
@@ -39,7 +42,9 @@ extension SubstituteExerciseRequestDTO {
             goal: plano.objetivo.rawValue,
             level: plano.nivel.rawValue,
             reason: motivo,
-            dor: dor
+            dor: dor,
+            pesoKg: pesoKg,
+            historico: cargas.prefix(GeneratePlanRequestDTO.maximoDeCargas).map(CargaUsadaDTO.init)
         )
     }
 }

@@ -81,7 +81,7 @@ final class RemotePlanRepository: PlanRepository {
 
         let request = SubstituteExerciseRequestDTO(
             plano: plano, treino: treino, exercicio: original, equipamento: equipamento, motivo: motivo,
-            jaVistas: jaVistas, dor: try dorDoPerfil()
+            jaVistas: jaVistas, dor: try dorDoPerfil(), pesoKg: try perfil()?.pesoKg, cargas: try cargasUsadas(plano: plano)
         )
         let opcoes = try await substituteRemote.substituteExercise(request).options.map(\.toDomain)
         guard !opcoes.isEmpty else { throw TrocaExercicioErro.semAlternativa }
@@ -98,7 +98,11 @@ final class RemotePlanRepository: PlanRepository {
 
     /// Lida aqui, e não pedida a quem chama, para nenhum pedido à IA esquecer dela.
     private func dorDoPerfil() throws -> String? {
-        try context.fetch(FetchDescriptor<OnboardingRecord>()).first?.dor
+        try perfil()?.dor
+    }
+
+    private func perfil() throws -> OnboardingRecord? {
+        try context.fetch(FetchDescriptor<OnboardingRecord>()).first
     }
 
     private func cargasUsadas(plano: Plano?) throws -> [CargaUsada] {
