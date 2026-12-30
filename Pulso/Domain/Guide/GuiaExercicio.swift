@@ -19,9 +19,13 @@ struct DicaGuia: Equatable, Sendable {
         case roscaDiretaDeLado, roscaMarteloDeLado
         case desenvolvimentoDeLado, desenvolvimentoDeFrente
         case elevacaoLateralDeFrente
+        case legPressDeLado
+        case extensoraDeLado
+        case panturrilhaDeLado
+        case tricepsBarraDeLado, tricepsCordaDeLado
     }
     /// A parte do corpo em cor de destaque.
-    enum Destaque: Sendable { case pes, peito, barriga, coluna, costas, ombros, pernas, joelhos, bracos }
+    enum Destaque: Sendable { case pes, peito, barriga, coluna, costas, ombros, pernas, panturrilhas, joelhos, bracos }
     enum Tipo: Sendable {
         /// Do jeito errado (`de`) para o certo (`para`).
         case correcao
@@ -103,6 +107,21 @@ extension GuiaExercicio {
             "polia", "cabo", "maquina", "unilateral", "inclinad", "sentad", "banco", "elastico", "quadril", "perna", "deitad",
             "frontal", "prancha",
         ], .elevacaoLateral),
+        (["leg press"], [
+            "panturrilha", "gemeos", "unilateral", "uma perna", "horizontal", "vertical", "sentad", "deitad", "sumo",
+        ], .legPress),
+        (["extensora"], ["unilateral", "uma perna", "isometri", "alternad"], .cadeiraExtensora),
+        (["panturrilha", "em pe"], [
+            "halter", "barra", "livre", "smith", "unilateral", "uma perna", "leg press", "sentad", "degrau", "elastico", "solo",
+        ], .panturrilhaEmPe),
+        (["triceps", "corda"], outroTriceps, .tricepsNaCorda),
+        (["triceps", "polia"], outroTriceps, .tricepsNaPolia),
+        (["triceps", "pulley"], outroTriceps, .tricepsNaPolia),
+    ]
+
+    private static let outroTriceps = [
+        "testa", "frances", "unilateral", "coice", "invers", "supinad", "cabeca", "overhead", "acima", "tras", "banco",
+        "mergulho", "deitad", "sentad", "ajoelhad", "cruzad", "polia baixa",
     ]
 
     static let agachamento = GuiaExercicio(dicas: [
