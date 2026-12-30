@@ -20,6 +20,14 @@ extension Exercicio {
     }
 }
 
+extension [String] {
+    /// Ex.: "ombros e tríceps". Sempre em português, como o resto do texto,
+    /// mesmo com o aparelho em outro idioma.
+    var listaDisplay: String {
+        formatted(.list(type: .and).locale(Locale(identifier: "pt_BR")))
+    }
+}
+
 extension Musculo {
     var displayName: String {
         switch self {
