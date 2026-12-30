@@ -30,6 +30,8 @@ struct WorkoutSessionView: View {
         content
             .task {
                 viewModel.restNotifier = container.restNotifier
+                viewModel.planRepository = container.planRepository
+                viewModel.onboardingRepository = container.onboardingRepository
                 await viewModel.carregar()
             }
             .onChange(of: scenePhase) { _, fase in
@@ -194,11 +196,15 @@ struct WorkoutSessionView: View {
     private func exercicioAtual(_ exercicio: Exercicio) -> some View {
         let registros = viewModel.registros(for: exercicio)
         let numero = registros.count + 1
-        return SetEntryCard(exercicio: exercicio, numero: numero, anterior: registros.last) { kg, reps in
+        return SetEntryCard(
+            exercicio: exercicio, numero: numero, anterior: registros.last,
+            cargaAceita: viewModel.cargaAceita(for: exercicio, numero: numero)
+        ) { kg, reps in
             Task {
                 await viewModel.logSerie(
                     exercicio: exercicio, numero: numero, cargaKg: kg, repeticoes: reps
                 )
+                if let plano = await viewModel.guardarCargaNoPlano() { onPlanoAtualizado(plano) }
             }
         }
         // Cada série começa com um cartão novo.
@@ -230,7 +236,14 @@ struct WorkoutSessionView: View {
                 onPular: { viewModel.pularDescanso() }
             )
             esforco
+            if let sugestao = viewModel.sugestao {
+                LoadSuggestionCard(sugestao: sugestao, aceita: viewModel.sugestaoAceita) {
+                    viewModel.alternarSugestao()
+                }
+                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+            }
         }
+        .animation(.snappy, value: viewModel.sugestao)
     }
 
     /// Opcional: quem não responde segue o treino normalmente.

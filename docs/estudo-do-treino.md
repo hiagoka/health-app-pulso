@@ -103,7 +103,8 @@ comuns. São dados de atletas, mas servem para montar a pergunta sobre lesão no
 2. **Perguntar sobre dor ou lesão antes do primeiro plano.** Feito em 29/12/2026: a IA lista os
    movimentos que forçam o lugar, e o código tira do plano o que for deles. Falta um fisioterapeuta
    conferir os exemplos por lugar que estão em `generate-plan/prompt.ts`.
-3. **Calibrar a carga na primeira semana.**
+3. **Calibrar a carga na primeira semana.** Feito em 30/12/2026, na primeira vez de cada exercício
+   (ver o outro arquivo).
 4. **Voltar da pausa conforme o tempo parado.** Feito em 29/12/2026 (ver o outro arquivo).
 5. **Passo menor nos botões de carga** quando ela for baixa.
 6. **Séries de aquecimento** no primeiro exercício pesado.

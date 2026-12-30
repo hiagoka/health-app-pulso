@@ -22,6 +22,7 @@ Os números de criação do plano (séries, repetições, descanso) estão em
 | Descer com até metade das séries feitas | 5% | **Sem fonte** | |
 | Pausar o que força a região com dor | sai do treino | **Escolha de cautela**, mais conservadora que os estudos (ver abaixo) | 8, 9, 10 |
 | Voltar de uma pausa | 10% mais leve até 3 semanas, 20% até 8, 30% depois | **Parcial.** Aliviar mais quanto maior a pausa tem base, e o corte de 3 semanas também; as porcentagens são cautela nossa | 6, 7, 12, 18, 19 |
+| Sugerir outro peso na série seguinte, na primeira vez do exercício | 4% por ponto de esforço fora de 7 a 8, até 10% | **Parcial.** O tamanho vem de um estudo com pessoas treinadas, e o limite, do ACSM; o alvo e o uso com iniciantes são nossos | 1, 2, 4, 17 |
 | Trocar por uma variação | 10% mais leve | **Sem fonte** | |
 | Trocar por outro movimento | metade da carga | **Sem fonte** para o número | 13, 14 |
 
@@ -50,6 +51,33 @@ Aumentar repetições em vez de carga deu resultados parecidos em 8 semanas, em 
   exercícios do Pulso, com 12 a 15 repetições.**
 - Nesses estudos a nota conta repetições de sobra. No Pulso a pessoa escolhe uma nota com uma
   palavra, então a comparação é aproximada.
+
+### Primeira vez de cada exercício
+
+A carga inicial é uma estimativa da IA. No descanso, depois da nota de esforço, o app sugere um peso
+para a série seguinte (`Pulso/Domain/Workout/SugestaoCarga.swift`):
+
+| Esforço | Sugestão |
+| --- | --- |
+| 1 a 4 | 10% a mais |
+| 5 | 8% a mais |
+| 6 | 4% a mais |
+| 7 ou 8 | nada: o peso está bom |
+| 9 | 4% a menos |
+| 10 | 8% a menos |
+| 9 ou 10, sem chegar ao mínimo de repetições | 10% a menos |
+
+- São os 2% a cada meio ponto de Helms (4), com o teto de 10% do ACSM (1).
+- Só sugere pesos que existem na academia: de 2,5 em 2,5 kg a partir de 20, e de 1 em 1 kg abaixo.
+  Por isso a mudança real pode ser diferente da tabela: 40 kg com esforço 3 vira 42,5 (6%).
+- Ao subir, só passa de 10% com esforço 1 a 4, quando o próximo peso já é um pulo maior: 20 kg vira
+  22,5 (12,5%) e 5 kg vira 6 (20%). Com 5 ou 6, nesses casos, não sugere nada.
+- Só sobe se a pessoa fez o mínimo de repetições e **não tem dor no perfil**, em lugar nenhum: o app
+  não sabe quais exercícios forçam o lugar.
+- Não vale para peso do corpo nem para exercícios em segundos.
+- A pessoa aceita ou ignora. Se aceita e muda o peso na direção sugerida, o que ela usou
+  vai para o plano.
+- A nota é menos precisa em séries longas e leves (17), que são as mais comuns aqui.
 
 ### Dor
 
@@ -107,7 +135,8 @@ que o supino com barra (13). Nenhum dos resumos dá uma conta para converter a c
 2. As faixas da volta de uma pausa (10%, 20% e 30%) servem para quem parou por dor?
 3. Dor leve deveria pausar ou só reduzir a carga? Quais sinais exigem parar tudo?
 4. Metade da carga é um bom começo ao trocar por outro movimento?
-5. Os cortes de esforço (6, 7 e 9) servem para iniciantes e para séries de 12 a 15?
+5. Subir até 10% de uma série para a outra é seguro para quem está começando?
+6. Os cortes de esforço (6, 7 e 9) servem para iniciantes e para séries de 12 a 15?
 
 ## Referências
 

@@ -28,6 +28,17 @@ final class WorkoutSessionViewModel {
     private let repository: any WorkoutSessionRepository
     /// Entregue pela View, que só conhece o container depois do `init`.
     var restNotifier: (any RestNotifier)?
+    var planRepository: (any PlanRepository)?
+    var onboardingRepository: (any OnboardingRepository)?
+
+    /// Exercícios que já têm um treino concluído. `nil` enquanto não se sabe, e
+    /// aí nada é sugerido.
+    private var jaFeitos: Set<String>?
+    private var temDor = true
+    /// O peso que a pessoa aceitou para uma série que ainda vai fazer.
+    private var aceita: (exercicioId: String, numero: Int, sugestao: SugestaoCarga, antesKg: Double)?
+    /// O que ela fez com o peso aceito, à espera de ir para o plano.
+    private var paraOPlano: (exercicioId: String, cargaKg: Double)?
 
     init(treino: Treino, repository: any WorkoutSessionRepository) {
         self.treino = treino
@@ -53,10 +64,60 @@ final class WorkoutSessionViewModel {
             } else {
                 sessao = try await repository.start(diaIndex: treino.diaIndex)
             }
+            await prepararSugestoes()
             estado = .pronto
         } catch {
             estado = .erro(String(localized: "Não foi possível abrir o treino. Tente de novo."))
         }
+    }
+
+    /// Se algo falhar aqui, o treino segue sem sugestões.
+    private func prepararSugestoes() async {
+        let feitos = try? await repository.recentSessions(limit: Self.historicoParaSugerir)
+        jaFeitos = feitos.map { Set($0.flatMap(\.registros).map(\.exercicioId)) }
+        // Sem conseguir ler as respostas, vale o cuidado de quem tem dor.
+        if let respostas = try? await onboardingRepository?.load() { temDor = respostas.dor != nil }
+    }
+
+    /// Bem mais do que a vida de um plano.
+    private static let historicoParaSugerir = 200
+
+    /// Peso para a próxima série, só na primeira vez de cada exercício: a carga
+    /// inicial é uma estimativa. Depois disso, quem cuida é o ajuste do plano.
+    var sugestao: SugestaoCarga? {
+        guard let jaFeitos, let serie = serieRecente, let atual = exercicioAtual,
+              atual.id == serie.exercicioId, !jaFeitos.contains(atual.id)
+        else { return nil }
+        return SugestaoCarga(exercicio: atual, serie: serie, podeSubir: !temDor)
+    }
+
+    var sugestaoAceita: Bool { aceita != nil }
+
+    /// Aceita a sugestão, ou desfaz se já estava aceita.
+    func alternarSugestao() {
+        guard aceita == nil, let sugestao, let serie = serieRecente else {
+            aceita = nil
+            return
+        }
+        aceita = (serie.exercicioId, serie.numero + 1, sugestao, serie.cargaKg)
+    }
+
+    func cargaAceita(for exercicio: Exercicio, numero: Int) -> Double? {
+        guard let aceita, aceita.exercicioId == exercicio.id, aceita.numero == numero else { return nil }
+        return aceita.sugestao.cargaKg
+    }
+
+    /// Leva para o plano o peso aceito que a pessoa usou mesmo, para o próximo
+    /// treino já começar nele. Devolve o plano novo, se mudou.
+    func guardarCargaNoPlano() async -> Plano? {
+        guard let carga = paraOPlano else { return nil }
+        paraOPlano = nil
+        guard let planRepository, let atual = try? await planRepository.load(),
+              let novo = atual.comCarga(carga.cargaKg, exercicioId: carga.exercicioId),
+              (try? await planRepository.aplicarAjuste(novo)) != nil
+        else { return nil }
+        aplicarPlano(novo)
+        return novo
     }
 
     var exercicios: [Exercicio] {
@@ -158,6 +219,8 @@ final class WorkoutSessionViewModel {
         if let indice = sessao?.registros.firstIndex(where: { $0.id == serie.id }) {
             sessao?.registros[indice].rpe = serie.rpe
         }
+        // Outra nota pede outro peso.
+        aceita = nil
     }
 
     func logSerie(exercicio: Exercicio, numero: Int, cargaKg: Double, repeticoes: Int, rpe: Int? = nil) async {
@@ -169,6 +232,13 @@ final class WorkoutSessionViewModel {
         do {
             sessao = try await repository.logSerie(registro, in: sessaoAtual.id)
             serieRecenteId = registro.id
+            // Nem todo peso existe na academia: vale o que foi usado, se foi na
+            // direção sugerida.
+            if let aceita, cargaAceita(for: exercicio, numero: numero) != nil,
+               aceita.sugestao.sobe ? cargaKg > aceita.antesKg : cargaKg < aceita.antesKg {
+                paraOPlano = (exercicio.id, cargaKg)
+            }
+            aceita = nil
             // Depois da última série não há o que esperar.
             restEndsAt = treinoConcluido ? nil : Date().addingTimeInterval(TimeInterval(restTotal(for: exercicio)))
             agendarAviso()

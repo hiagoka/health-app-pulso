@@ -9,17 +9,18 @@ struct SetEntry: Equatable {
     var repeticoesText = ""
 
     private let cargaAlvoKg: Double
-    private let repsAlvo: String
+    private let repeticoesAlvo: Int
     private let passoRepeticoes: Int
 
     /// Já vem pronto para registrar com um toque: repete a série anterior ou,
-    /// na primeira, usa a carga e o começo do alvo ("8-10" vira 8).
-    init(exercicio: Exercicio, anterior: RegistroSerie? = nil) {
+    /// na primeira, usa a carga e o começo do alvo ("8-10" vira 8). A carga
+    /// que a pessoa aceitou no descanso passa na frente.
+    init(exercicio: Exercicio, anterior: RegistroSerie? = nil, cargaAceita: Double? = nil) {
         cargaAlvoKg = exercicio.cargaAlvoKg
-        repsAlvo = exercicio.repsAlvo
+        repeticoesAlvo = exercicio.repeticoesMinimas ?? 1
         passoRepeticoes = exercicio.alvoEmSegundos ? 5 : 1
-        cargaText = Self.texto(anterior?.cargaKg ?? exercicio.cargaAlvoKg)
-        repeticoesText = "\(anterior?.repeticoes ?? Self.inicio(exercicio.repsAlvo))"
+        cargaText = Self.texto(cargaAceita ?? anterior?.cargaKg ?? exercicio.cargaAlvoKg)
+        repeticoesText = "\(anterior?.repeticoes ?? exercicio.repeticoesMinimas ?? 1)"
     }
 
     /// Aceita vírgula ou ponto: o teclado segue a região do aparelho.
@@ -42,14 +43,10 @@ struct SetEntry: Equatable {
     /// Com o campo vazio, o primeiro toque traz o começo do alvo ("8-10" vira 8).
     private mutating func ajustarRepeticoes(_ passo: Int) {
         guard let repeticoes else {
-            repeticoesText = "\(Self.inicio(repsAlvo))"
+            repeticoesText = "\(repeticoesAlvo)"
             return
         }
         repeticoesText = "\(max(1, repeticoes + passo))"
-    }
-
-    private static func inicio(_ repsAlvo: String) -> Int {
-        Int(repsAlvo.drop { !$0.isNumber }.prefix { $0.isNumber }) ?? 1
     }
 
     /// Sem separador de milhar, que seria lido de volta como decimal.

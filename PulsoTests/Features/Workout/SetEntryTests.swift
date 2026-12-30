@@ -25,6 +25,15 @@ struct SetEntryTests {
         #expect(entrada.repeticoes == 9)
     }
 
+    @Test func aCargaAceitaPassaNaFrenteDaSerieAnterior() {
+        let anterior = RegistroSerie(
+            id: "r", exercicioId: "1", numero: 1, cargaKg: 45, repeticoes: 9, rpe: 3, completedAt: .now
+        )
+        let entrada = SetEntry(exercicio: exercicio(), anterior: anterior, cargaAceita: 49)
+        #expect(entrada.cargaKg == 49)
+        #expect(entrada.repeticoes == 9)
+    }
+
     @Test func cargaAcimaDeMilNaoGanhaSeparadorDeMilhar() {
         #expect(SetEntry(exercicio: exercicio(cargaAlvoKg: 1000)).cargaKg == 1000)
     }
