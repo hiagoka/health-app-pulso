@@ -9,28 +9,16 @@ struct SemanaTreinos: Equatable {
     /// O dia em andamento ou, sem nenhum, o primeiro ainda não feito. `nil`
     /// quando a semana está completa.
     var proximoDia: Int?
-    /// A ordem que a pessoa deu aos dias. Vazia, vale a do plano.
-    var ordem: [Int] = []
-}
-
-/// A ordem que a pessoa deu aos treinos que faltavam. Vale só na semana em que
-/// foi escolhida.
-struct OrdemSemana: Codable, Equatable {
-    var dias: [Int]
-    var em: Date
 }
 
 extension SemanaTreinos {
-    init(
-        plano: Plano, sessoes: [SessaoTreino], ordem: OrdemSemana? = nil,
-        agora: Date = .now, calendar: Calendar = .current
-    ) {
+    init(plano: Plano, sessoes: [SessaoTreino], agora: Date = .now, calendar: Calendar = .current) {
         let dias = plano.semPausados.treinos.map(\.diaIndex).sorted()
-        func valeNaSemana(_ data: Date) -> Bool {
-            calendar.isDate(data, equalTo: agora, toGranularity: .weekOfYear) && data >= plano.comecouEm ?? .distantPast
-        }
         let concluidos = Set(sessoes.compactMap { sessao -> Int? in
-            guard let fim = sessao.feitoEm, valeNaSemana(fim) else { return nil }
+            guard let fim = sessao.feitoEm,
+                  calendar.isDate(fim, equalTo: agora, toGranularity: .weekOfYear),
+                  fim >= plano.comecouEm ?? .distantPast
+            else { return nil }
             return sessao.diaIndex
         }).intersection(dias)
         // Abrir a tela do treino já cria a sessão; só conta como em andamento
@@ -40,21 +28,10 @@ extension SemanaTreinos {
             .max { $0.iniciadaEm < $1.iniciadaEm }?
             .diaIndex
 
-        let ordem = ordem.flatMap { valeNaSemana($0.em) ? $0.dias : nil } ?? []
-        let faltam = Self.ordenar(dias.filter { !concluidos.contains($0) }, por: ordem)
-
         self.init(
             diasConcluidos: concluidos,
             diaEmAndamento: emAndamento,
-            proximoDia: emAndamento ?? faltam.first,
-            ordem: ordem
+            proximoDia: emAndamento ?? dias.first { !concluidos.contains($0) }
         )
-    }
-
-    /// Os dias na ordem da pessoa. O que ela não ordenou vem depois, como no plano.
-    func emOrdem(_ dias: [Int]) -> [Int] { Self.ordenar(dias, por: ordem) }
-
-    private static func ordenar(_ dias: [Int], por ordem: [Int]) -> [Int] {
-        ordem.filter(dias.contains) + dias.sorted().filter { !ordem.contains($0) }
     }
 }

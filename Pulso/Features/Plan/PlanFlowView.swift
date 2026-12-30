@@ -35,12 +35,11 @@ struct PlanFlowView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if let semana = semanaViewModel.semana, let calendario = semanaViewModel.calendario {
+                if let semana = semanaViewModel.semana, let agenda = semanaViewModel.agenda {
                     PlanWeekView(
                         plano: plano,
                         semana: semana,
-                        repetidos: semanaViewModel.repetidos,
-                        calendario: calendario,
+                        agenda: agenda,
                         entitlementService: entitlementService,
                         onComecarTreino: {
                             ajuste.treinoComecou()

@@ -62,7 +62,7 @@ extension ConflitoOrdem {
         case .recente(let treino, let repete):
             "\(treino.foco): \(repete.avisoDisplay.primeiraMinuscula)."
         case .seguidos(let um, let outro, let musculos):
-            String(localized: "\(um.foco) e \(outro.foco) ficaram seguidos, e os dois usam \(musculos.map(\.displayName).listaDisplay).")
+            String(localized: "\(um.foco) e \(outro.foco) ficam em dias seguidos, e os dois usam \(musculos.map(\.displayName).listaDisplay).")
         }
     }
 }
@@ -98,24 +98,7 @@ extension DiaSemana {
     }
 }
 
-extension DiaSemana {
-    /// Ex.: "toda sexta" ou "todo sábado".
-    var todaSemana: String {
-        switch self {
-        case .domingo, .sabado: String(localized: "todo \(nome.lowercased())")
-        default: String(localized: "toda \(nome.lowercased())")
-        }
-    }
-}
-
-extension CalendarioSemana {
-    /// Ex.: "HOJE · QUARTA" ou "SEXTA".
-    func rotuloDisplay(_ data: Date) -> String {
-        let nome = diaSemana(data).nome
-        let perto = nomeDisplay(data)
-        return (perto == nome ? nome : "\(perto) · \(nome)").uppercased()
-    }
-
+extension AgendaSemana {
     /// Ex.: "Hoje", "Amanhã" ou "Quinta".
     func nomeDisplay(_ data: Date) -> String {
         switch diasAte(data) {
@@ -123,5 +106,18 @@ extension CalendarioSemana {
         case 1: String(localized: "Amanhã")
         default: diaSemana(data).nome
         }
+    }
+}
+
+extension AgendaSemana.Mudanca {
+    var avisoDisplay: String {
+        var frases = conflitos.map(\.avisoDisplay)
+        if !conflitos.isEmpty {
+            frases.append(String(localized: "Em dias seguidos, o músculo descansa pouco e você pode render menos."))
+        }
+        if let semLugar {
+            frases.append(String(localized: "Não sobra outro dia para \(semLugar.foco) nesta semana."))
+        }
+        return frases.joined(separator: "\n\n")
     }
 }

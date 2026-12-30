@@ -9,23 +9,15 @@ final class PlanWeekViewModel {
     private static let sessoesConsideradas = 50
 
     private(set) var semana: SemanaTreinos?
-    /// Por dia do plano, o que ele repete de hoje ou de ontem.
-    private(set) var repetidos: [Int: MusculosRepetidos] = [:]
-
-    private(set) var calendario: CalendarioSemana?
+    private(set) var agenda: AgendaSemana?
 
     private let workoutRepository: any WorkoutSessionRepository
-    private let ordens: WeekOrderStore
-    private let dias: TrainingDaysStore
+    private let montadas: WeekPlanStore
     private var sessoes: [SessaoTreino] = []
 
-    init(
-        workoutRepository: any WorkoutSessionRepository, ordens: WeekOrderStore = WeekOrderStore(),
-        dias: TrainingDaysStore = TrainingDaysStore()
-    ) {
+    init(workoutRepository: any WorkoutSessionRepository, montadas: WeekPlanStore = WeekPlanStore()) {
         self.workoutRepository = workoutRepository
-        self.ordens = ordens
-        self.dias = dias
+        self.montadas = montadas
     }
 
     /// Se a leitura falhar, a tela segue utilizável, só sem o que já foi feito.
@@ -40,18 +32,22 @@ final class PlanWeekViewModel {
         atualizar(plano: plano)
     }
 
-    /// Guarda a ordem dos treinos, que vale até a semana acabar, e os dias de
-    /// treino, que valem para todas.
-    func guardar(_ mudanca: OrganizacaoSemana.Mudanca, plano: Plano) {
-        ordens.guardar(OrdemSemana(dias: mudanca.ordem.map(\.diaIndex), em: .now))
-        dias.guardar(mudanca.dias)
+    /// Muda o dia dos treinos, só nesta semana.
+    func guardar(_ mudanca: AgendaSemana.Mudanca, plano: Plano) {
+        montadas.guardar(mudanca.montada)
         atualizar(plano: plano)
     }
 
     private func atualizar(plano: Plano) {
-        let semana = SemanaTreinos(plano: plano, sessoes: sessoes, ordem: ordens.ler())
-        calendario = CalendarioSemana(plano: plano, semana: semana, sessoes: sessoes, diasDeTreino: dias.ler())
+        let semana = SemanaTreinos(plano: plano, sessoes: sessoes)
+        let guardada = montadas.ler()
+        let agenda = AgendaSemana(
+            plano: plano, semana: semana, sessoes: sessoes, guardada: guardada,
+            repetidos: MusculosRepetidos.porDia(plano: plano, sessoes: sessoes)
+        )
+        // Guarda também a que o app montou, para os dias não mudarem sozinhos.
+        if agenda.montada != guardada { montadas.guardar(agenda.montada) }
         self.semana = semana
-        repetidos = MusculosRepetidos.porDia(plano: plano, sessoes: sessoes)
+        self.agenda = agenda
     }
 }

@@ -4,28 +4,15 @@ import Testing
 
 @MainActor
 struct PlanWeekViewModelTests {
-    /// Fechar e abrir o app não desfaz a ordem.
-    @Test func aOrdemFicaGuardada() async throws {
-        let suite = "PlanWeekViewModelTests.ordem"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defaults.removePersistentDomain(forName: suite)
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let ordens = WeekOrderStore(defaults: defaults)
-
-        let viewModel = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), ordens: ordens, dias: TrainingDaysStore(defaults: defaults))
-        await viewModel.carregar(plano: .exemplo)
-        #expect(viewModel.semana?.proximoDia == 1)
-        viewModel.guardar(.init(ordem: Plano.exemplo.treinos.reversed(), dias: [], conflitos: []), plano: .exemplo)
-        #expect(viewModel.semana?.proximoDia == 3)
-
-        let outro = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), ordens: ordens, dias: TrainingDaysStore(defaults: defaults))
-        await outro.carregar(plano: .exemplo)
-        #expect(outro.semana?.proximoDia == 3)
+    private func montadas(_ nome: String) throws -> WeekPlanStore {
+        let defaults = try #require(UserDefaults(suiteName: nome))
+        defaults.removePersistentDomain(forName: nome)
+        return WeekPlanStore(defaults: defaults)
     }
 
     @Test func treinoIniciadoApareceEmAndamentoEDepoisFeito() async throws {
         let repository = MockWorkoutSessionRepository(active: .exemploEmAndamento)
-        let viewModel = PlanWeekViewModel(workoutRepository: repository)
+        let viewModel = PlanWeekViewModel(workoutRepository: repository, montadas: try montadas(#function))
         #expect(viewModel.semana == nil)
 
         await viewModel.carregar(plano: .exemplo)
@@ -36,21 +23,20 @@ struct PlanWeekViewModelTests {
         #expect(viewModel.semana == SemanaTreinos(diasConcluidos: [1], diaEmAndamento: nil, proximoDia: 2))
     }
 
-    @Test func osDiasMarcadosFicamGuardados() async throws {
-        let suite = "PlanWeekViewModelTests.dias"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defaults.removePersistentDomain(forName: suite)
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let dias = TrainingDaysStore(defaults: defaults)
-
-        let viewModel = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), ordens: WeekOrderStore(defaults: defaults), dias: dias)
+    /// Fechar e abrir o app não desfaz a mudança.
+    @Test func aSemanaMontadaFicaGuardada() async throws {
+        let montadas = try montadas(#function)
+        let viewModel = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), montadas: montadas)
         await viewModel.carregar(plano: .exemplo)
-        #expect(viewModel.calendario?.diasDeTreino == [])
-        viewModel.guardar(.init(ordem: Plano.exemplo.treinos, dias: [.segunda, .sexta], conflitos: []), plano: .exemplo)
-        #expect(viewModel.calendario?.diasDeTreino == [.segunda, .sexta])
+        let agenda = try #require(viewModel.agenda)
+        #expect(montadas.ler() == agenda.montada)
 
-        let outro = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), ordens: WeekOrderStore(defaults: defaults), dias: dias)
+        let primeiro = try #require(agenda.proximo), data = try #require(agenda.data(de: primeiro))
+        viewModel.guardar(agenda.colocar(Plano.exemplo.treinos[2], em: data), plano: .exemplo)
+        #expect(viewModel.agenda?.proximo == Plano.exemplo.treinos[2])
+
+        let outro = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), montadas: montadas)
         await outro.carregar(plano: .exemplo)
-        #expect(outro.calendario?.diasDeTreino == [.segunda, .sexta])
+        #expect(outro.agenda?.montada == viewModel.agenda?.montada)
     }
 }

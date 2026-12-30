@@ -26,17 +26,9 @@ extension Plano {
     }
 }
 
-/// Semana de exemplo para Previews: o primeiro dia feito.
-extension SemanaTreinos {
-    static var exemplo: SemanaTreinos { SemanaTreinos(diasConcluidos: [1], diaEmAndamento: nil, proximoDia: 2) }
-}
-
-extension CalendarioSemana {
-    static func exemplo(_ semana: SemanaTreinos = .exemplo, dias: Set<DiaSemana> = [.segunda, .quarta, .sexta]) -> CalendarioSemana {
-        CalendarioSemana(plano: .exemplo, semana: semana, sessoes: [], diasDeTreino: dias)
+extension AgendaSemana {
+    /// Semana de exemplo para Previews.
+    static func exemplo(_ semana: SemanaTreinos = SemanaTreinos(plano: .exemplo, sessoes: [])) -> AgendaSemana {
+        AgendaSemana(plano: .exemplo, semana: semana, sessoes: [])
     }
-}
-
-extension OrganizacaoSemana {
-    static var exemplo: OrganizacaoSemana { OrganizacaoSemana(plano: .exemplo, semana: .exemplo, calendario: .exemplo()) }
 }

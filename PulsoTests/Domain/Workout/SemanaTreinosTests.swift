@@ -85,38 +85,6 @@ struct SemanaTreinosTests {
         #expect(resultado.proximoDia == nil)
     }
 
-    private func comOrdem(_ dias: [Int], diasAtras: Double = 0, _ sessoes: [SessaoTreino] = []) -> SemanaTreinos {
-        SemanaTreinos(
-            plano: .exemplo, sessoes: sessoes,
-            ordem: OrdemSemana(dias: dias, em: agora.addingTimeInterval(-diasAtras * 86_400)),
-            agora: agora, calendar: calendar
-        )
-    }
-
-    @Test func aOrdemDaPessoaDizOProximo() {
-        #expect(comOrdem([3, 1, 2]).proximoDia == 3)
-        #expect(comOrdem([3, 1, 2]).emOrdem([1, 2, 3]) == [3, 1, 2])
-        #expect(comOrdem([3, 2, 1], [sessao(dia: 3, diasAtras: 0)]).proximoDia == 2)
-    }
-
-    /// Um dia que voltou da pausa ou sumiu do plano não quebra a ordem.
-    @Test func oQueNaoFoiOrdenadoVemDepois() {
-        #expect(comOrdem([9, 3]).emOrdem([1, 2, 3]) == [3, 1, 2])
-        #expect(comOrdem([9]).proximoDia == 1)
-    }
-
-    @Test func aOrdemValeSoNestaSemanaENestePlano() {
-        #expect(comOrdem([3, 1, 2], diasAtras: 7).proximoDia == 1)
-        var plano = Plano.exemplo
-        plano.comecouEm = agora
-        let antes = OrdemSemana(dias: [3, 1, 2], em: agora.addingTimeInterval(-60))
-        #expect(SemanaTreinos(plano: plano, sessoes: [], ordem: antes, agora: agora, calendar: calendar).proximoDia == 1)
-    }
-
-    @Test func oTreinoEmAndamentoVemAntesDaOrdem() {
-        #expect(comOrdem([3, 1, 2], [sessao(dia: 2, diasAtras: 0, concluida: false)]).proximoDia == 2)
-    }
-
     @Test func minutosEstimadosArredondamParaCinco() {
         // 4 × (40 + 90) + 3 × (40 + 60) = 820 s, perto de 15 min.
         #expect(Plano.exemplo.treinos[0].minutosEstimados == 15)
