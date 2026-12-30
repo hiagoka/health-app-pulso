@@ -101,6 +101,8 @@ Num teste, a IA pediu 70 kg de supino e 50 kg de puxada a quem tinha usado 10,5 
   puxada, 50% no agachamento e no levantamento terra, 100% no leg press. O iniciante fica com 60%
   disso, e o avançado com 180%. Sem o peso do corpo, conta como 60 kg.
 
+O mesmo teto vale para as opções da **troca de exercício**.
+
 **Essas frações são escolha nossa, para errar para o lado leve**, e esperam a revisão de um
 profissional. Quem achar leve sobe já no primeiro treino, com a sugestão de carga.
 
