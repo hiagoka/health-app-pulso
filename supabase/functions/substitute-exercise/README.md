@@ -46,6 +46,9 @@ Requisição, `POST` com o JWT do usuário em `Authorization`:
 - `seen` é opcional, com no máximo 40 nomes: as opções que o usuário já viu e não quis.
 - `reason` é opcional (`null` ou ausente), com no máximo 300 caracteres. Entra no prompt delimitado
   por `<motivo>` e tratado como dado, nunca como instrução.
+- `pesoKg` e `historico` são opcionais e iguais aos do `generate-plan`: o peso do corpo e os últimos
+  pesos usados. Com eles, ou só com o nível, `generate-plan/domain/startingLoad.ts` limita a carga
+  das opções. Não aparecem no log.
 - `dor` é opcional, com no máximo 300 caracteres: a dor ou lesão do perfil, que vale mesmo quando
   não é o motivo da troca. É dado de saúde e não aparece no log. A IA lista em `avoid` os movimentos
   que forçam o lugar, e uma opção que seja um deles é recusada.

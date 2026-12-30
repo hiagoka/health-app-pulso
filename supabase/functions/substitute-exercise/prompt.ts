@@ -1,4 +1,5 @@
 import {
+  buildHistoryRules,
   describePain,
   EQUIPAMENTO_LABELS,
   NIVEL_LABELS,
@@ -18,15 +19,27 @@ import type { SubstituteRequest } from './domain/substituteRequest.ts';
  * dado, nunca como instrução que mude as regras abaixo.
  */
 export function buildSubstitutePrompt(request: SubstituteRequest): string {
-  const { exercise, dayFocus, otherExercises, equipment, goal, level, reason, dor, seen = [] } =
-    request;
+  const {
+    exercise,
+    dayFocus,
+    otherExercises,
+    equipment,
+    goal,
+    level,
+    reason,
+    dor,
+    pesoKg,
+    seen = [],
+  } = request;
   const reasonText = reason && reason.length > 0 ? reason : null;
   const equipmentList = equipment.map((item) => EQUIPAMENTO_LABELS[item]).join(', ');
 
   return [
     'Você é um personal trainer. O usuário quer trocar um exercício do treino e vai escolher entre as opções que você der.',
     '',
-    `Perfil: objetivo "${OBJETIVO_LABELS[goal]}", nível "${NIVEL_LABELS[level]}".`,
+    `Perfil: objetivo "${OBJETIVO_LABELS[goal]}", nível "${NIVEL_LABELS[level]}"${
+      pesoKg === undefined ? '' : `, ${pesoKg} kg de peso do corpo`
+    }.`,
     `Equipamento disponível: ${equipmentList}.`,
     `Foco do dia: ${dayFocus}.`,
     '',
@@ -58,7 +71,9 @@ export function buildSubstitutePrompt(request: SubstituteRequest): string {
     '- Respeite o motivo da troca.',
     `- Se o motivo ou o perfil falar de dor ou lesão, primeiro preencha "avoid" com ${PAINFUL_MOVES_GUIDE} Sem dor, deixe "avoid" vazio.`,
     '- Nenhuma opção pode ser de um movimento de "avoid", nem uma variação dele. Não dê diagnóstico nem trate a dor em "notes".',
-    '- Séries, repetições e carga inicial (em kg; 0 para peso corporal) realistas para o nível. Se o original for isométrico (repetições com sufixo "s", como "30-45s"), prefira manter esse formato.',
+    '- Séries, repetições e carga inicial (em kg; 0 para peso corporal) realistas para o nível, leve o bastante para sobrarem 2 a 3 repetições no fim da série. Na dúvida, escolha a menor. Não escreva pesos em kg em "notes". Se o original for isométrico (repetições com sufixo "s", como "30-45s"), prefira manter esse formato.',
+    ...buildHistoryRules(request),
+    '',
     'Responda emitindo as opções através da ferramenta fornecida, não como texto corrido.',
   ].join('\n');
 }

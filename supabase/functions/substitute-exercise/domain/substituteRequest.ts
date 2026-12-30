@@ -3,8 +3,10 @@ import { z } from 'zod';
 import {
   DorSchema,
   EquipamentoSchema,
+  HistoricoSchema,
   NivelSchema,
   ObjetivoSchema,
+  PesoSchema,
 } from '../../generate-plan/domain/onboarding.ts';
 import { ExerciseSchema } from '../../generate-plan/domain/plan.ts';
 import { MusculoSchema } from '../../generate-plan/domain/planQuality.ts';
@@ -46,6 +48,9 @@ export const SubstituteRequestSchema = z.object({
     .nullable().optional(),
   /** A dor ou lesão do perfil, que vale mesmo sem ser o motivo da troca. */
   dor: DorSchema,
+  /** O peso do corpo e os pesos já usados limitam a carga das opções. */
+  pesoKg: PesoSchema,
+  historico: HistoricoSchema,
 });
 export type SubstituteRequest = z.infer<typeof SubstituteRequestSchema>;
 

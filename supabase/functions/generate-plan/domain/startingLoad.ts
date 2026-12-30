@@ -5,11 +5,14 @@ import type { CargaUsada, OnboardingData } from './onboarding.ts';
 import type { TrainingPlan } from './plan.ts';
 
 /**
- * Teto da carga com que um plano novo começa. A IA chuta alto: quem já fez algo
+ * Teto da carga com que um exercício novo começa, num plano novo ou numa troca. A IA chuta alto: quem já fez algo
  * parecido parte do que usou, e os outros têm um limite pelo nível e pelo peso
  * do corpo. Os números são cautela nossa, à espera de um profissional, ver
  * `docs/estudo-do-treino.md`.
  */
+
+/** O que se sabe da pessoa para escolher a carga. */
+export type LoadProfile = Pick<OnboardingData, 'nivel' | 'pesoKg' | 'historico'>;
 
 interface Movement {
   /** Procurado no nome sem acentos e em minúsculas. */
@@ -117,7 +120,7 @@ function limitFromHistory(target: Reading, reps: string, history: CargaUsada[]):
   }));
 }
 
-function limitFromLevel(target: Reading, { nivel, pesoKg }: OnboardingData): number {
+function limitFromLevel(target: Reading, { nivel, pesoKg }: LoadProfile): number {
   const share = target.movement?.share ?? OTHER_SHARE;
   const sides = target.perHand ? TOTAL_TO_HAND : 1;
   return (pesoKg ?? ASSUMED_BODY_KG) * share * LEVEL_FACTOR[nivel] * sides;
@@ -127,26 +130,26 @@ function limitFromLevel(target: Reading, { nivel, pesoKg }: OnboardingData): num
 export function startingLoadLimit(
   name: string,
   reps: string,
-  onboarding: OnboardingData,
+  profile: LoadProfile,
 ): number | null {
   const target = read(name);
   if (ASSISTED.test(target.name)) return null;
   return toGymLoad(
-    limitFromHistory(target, reps, onboarding.historico ?? []) ??
-      limitFromLevel(target, onboarding),
+    limitFromHistory(target, reps, profile.historico ?? []) ??
+      limitFromLevel(target, profile),
   );
 }
 
 /** O plano com as cargas dentro do teto, e quantas precisaram baixar. */
 export function withSafeStartingLoads(
   plan: TrainingPlan,
-  onboarding: OnboardingData,
+  profile: LoadProfile,
 ): { plan: TrainingPlan; lowered: number } {
   let lowered = 0;
   const days = plan.days.map((day) => ({
     ...day,
     exercises: day.exercises.map((exercise) => {
-      const limit = startingLoadLimit(exercise.name, exercise.reps, onboarding);
+      const limit = startingLoadLimit(exercise.name, exercise.reps, profile);
       if (limit === null || exercise.loadKg <= limit) return exercise;
       lowered += 1;
       return { ...exercise, loadKg: limit };

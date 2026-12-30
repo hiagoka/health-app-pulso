@@ -7,6 +7,8 @@ export interface InvocationLogEntry {
   latencyMs: number;
   retries: number;
   success: boolean;
+  /** Quantas cargas a IA pediu acima do teto de `generate-plan/domain/startingLoad.ts`. */
+  loadsLowered?: number;
   /** Motivo da falha quando `success: false`. Nunca inclui o motivo digitado pelo usuário, a resposta da IA nem a API key. */
   errorReason?: string;
 }

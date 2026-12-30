@@ -2,6 +2,7 @@ import { UNAUTHENTICATED_ERROR } from '../_shared/auth.ts';
 import { isAvoided, normalizeName } from '../generate-plan/domain/exerciseName.ts';
 import { toGymLoad } from '../generate-plan/domain/gymLoad.ts';
 import { normalizeReps } from '../generate-plan/domain/planQuality.ts';
+import { startingLoadLimit } from '../generate-plan/domain/startingLoad.ts';
 import { parseWithResult } from '../generate-plan/domain/result.ts';
 import {
   LooseSubstituteOutputSchema,
@@ -171,22 +172,33 @@ export async function handleSubstituteExercise(
   if (found.length > 0) {
     const latencyMs = Math.round(clock() - start);
     const retries = attemptsUsed - 1;
+    const profile = { nivel: request.level, pesoKg: request.pesoKg, historico: request.historico };
+    let loadsLowered = 0;
+    const options = pickOptions(found, muscle).map((option): SwapOption => {
+      const asked = toGymLoad(option.loadKg);
+      const loadKg = Math.min(
+        asked,
+        startingLoadLimit(option.name, option.reps, profile) ?? Infinity,
+      );
+      if (loadKg < asked) loadsLowered += 1;
+      return {
+        order: request.exercise.order,
+        name: option.name,
+        sets: option.sets,
+        reps: normalizeReps(option.name, option.reps),
+        loadKg,
+        restSeconds: option.restSeconds ?? null,
+        notes: option.notes ?? null,
+        ...(isOtherMuscle(option, muscle) && { otherMuscle: option.muscle }),
+      };
+    });
     logInvocation({
       event: 'substitute_exercise_invocation',
       latencyMs,
       retries,
       success: true,
+      ...(loadsLowered > 0 && { loadsLowered }),
     });
-    const options = pickOptions(found, muscle).map((option): SwapOption => ({
-      order: request.exercise.order,
-      name: option.name,
-      sets: option.sets,
-      reps: normalizeReps(option.name, option.reps),
-      loadKg: toGymLoad(option.loadKg),
-      restSeconds: option.restSeconds ?? null,
-      notes: option.notes ?? null,
-      ...(isOtherMuscle(option, muscle) && { otherMuscle: option.muscle }),
-    }));
     return {
       status: 200,
       body: { options, exercise: options[0]!, meta: { retries, latencyMs } },
