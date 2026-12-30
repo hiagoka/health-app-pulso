@@ -7,9 +7,15 @@ struct GuiaExercicio: Equatable, Sendable {
 }
 
 struct DicaGuia: Equatable, Sendable {
-    enum Vista: Sendable { case lado, frente }
+    /// O movimento e de onde se olha para ele.
+    enum Cena: Sendable {
+        case agachamentoDeLado, agachamentoDeFrente
+        case stiffDeLado
+        case supinoDeLado, supinoDeCima
+        case puxadaDeLado, puxadaDeCostas
+    }
     /// A parte do corpo em cor de destaque.
-    enum Destaque: Sendable { case pes, peito, coluna, pernas, joelhos }
+    enum Destaque: Sendable { case pes, peito, coluna, costas, pernas, joelhos, bracos }
     enum Tipo: Sendable {
         /// Do jeito errado (`de`) para o certo (`para`).
         case correcao
@@ -19,7 +25,7 @@ struct DicaGuia: Equatable, Sendable {
 
     var titulo: String
     var detalhe: String
-    var vista: Vista
+    var cena: Cena
     var destaque: Destaque
     var tipo: Tipo
     var de: PoseGuia
@@ -52,48 +58,148 @@ extension GuiaExercicio {
     /// O guia do exercício, ou `nil` se ainda não há um para o movimento dele.
     static func para(_ nome: String) -> GuiaExercicio? {
         let nome = nome.chaveDeNome
-        guard nome.contains("agachamento"), !outrosAgachamentos.contains(where: nome.contains) else { return nil }
-        return .agachamento
+        return porMovimento.first { movimento in
+            movimento.tem.allSatisfy(nome.contains) && !movimento.naoTem.contains(where: nome.contains)
+        }?.guia
     }
 
-    /// Têm outra posição dos pés, do peso ou do tronco: este desenho ensinaria errado.
-    private static let outrosAgachamentos = [
-        "bulgaro", "goblet", "sumo", "hack", "smith", "salto", "unilateral", "halter", "frontal", "front", "pistol",
-        "isometrico", "parede", "maquina", "overhead", "afundo", "kettlebell", "elastico", "sissy", "corporal", "sem peso",
+    /// Uma variação com outra posição do corpo ou do peso fica de fora: o desenho
+    /// ensinaria errado.
+    private static let porMovimento: [(tem: [String], naoTem: [String], guia: GuiaExercicio)] = [
+        (["agachamento"], [
+            "bulgaro", "goblet", "sumo", "hack", "smith", "salto", "unilateral", "halter", "frontal", "front", "pistol",
+            "isometrico", "parede", "maquina", "overhead", "afundo", "kettlebell", "elastico", "sissy", "corporal", "sem peso",
+        ], .agachamento),
+        (["stiff"], ["halter", "unilateral", "kettlebell", "elastico", "smith", "sumo", "polia", "cabo"], .stiff),
+        (["supino", "halter"], [
+            "inclinado", "declinado", "maquina", "fechad", "neutr", "unilateral", "alternado", "chao", "solo", "bola", "pullover",
+        ], .supinoComHalteres),
+        (["puxada"], [
+            "tras", "nuca", "triangulo", "unilateral", "invers", "invertid", "supinad", "fechad", "neutr", "corda", "elastico",
+            "fixa", "gravit", "assistid", "baixa", "estendid", "esticad", "retos",
+        ], .puxadaPelaFrente),
     ]
 
     static let agachamento = GuiaExercicio(dicas: [
         DicaGuia(
             titulo: String(localized: "Abra os pés"),
             detalhe: String(localized: "Na largura dos ombros, com as pontas um pouco para fora."),
-            vista: .frente, destaque: .pes, tipo: .correcao, de: PoseGuia(pes: 0), para: PoseGuia()
+            cena: .agachamentoDeFrente, destaque: .pes, tipo: .correcao, de: PoseGuia(pes: 0), para: PoseGuia()
         ),
         DicaGuia(
             titulo: String(localized: "Estufe o peito"),
             detalhe: String(localized: "Ombros para trás e olhar para a frente."),
-            vista: .lado, destaque: .peito, tipo: .correcao, de: PoseGuia(curva: 0.45, peito: 0), para: PoseGuia()
+            cena: .agachamentoDeLado, destaque: .peito, tipo: .correcao, de: PoseGuia(curva: 0.45, peito: 0), para: PoseGuia()
         ),
         DicaGuia(
             titulo: String(localized: "Deixe a coluna reta"),
             detalhe: String(localized: "O tronco inclina um pouco, mas as costas não arredondam."),
-            vista: .lado, destaque: .coluna, tipo: .correcao,
+            cena: .agachamentoDeLado, destaque: .coluna, tipo: .correcao,
             de: PoseGuia(descida: 0.7, curva: 1, peito: 0.2), para: PoseGuia(descida: 0.7)
         ),
         DicaGuia(
             titulo: String(localized: "Desça como se fosse sentar"),
             detalhe: String(localized: "Quadril para trás e devagar, até onde a coluna continuar reta."),
-            vista: .lado, destaque: .pernas, tipo: .movimento, de: PoseGuia(), para: PoseGuia(descida: 1)
+            cena: .agachamentoDeLado, destaque: .pernas, tipo: .movimento, de: PoseGuia(), para: PoseGuia(descida: 1)
         ),
         DicaGuia(
             titulo: String(localized: "Joelhos na direção dos pés"),
             detalhe: String(localized: "Não deixe os joelhos caírem para dentro."),
-            vista: .frente, destaque: .joelhos, tipo: .correcao,
+            cena: .agachamentoDeFrente, destaque: .joelhos, tipo: .correcao,
             de: PoseGuia(descida: 0.8, joelhos: 0), para: PoseGuia(descida: 0.8)
         ),
         DicaGuia(
             titulo: String(localized: "Empurre o chão e suba"),
             detalhe: String(localized: "Com o pé inteiro apoiado. Se sentir dor, pare."),
-            vista: .lado, destaque: .pernas, tipo: .movimento, de: PoseGuia(descida: 1), para: PoseGuia()
+            cena: .agachamentoDeLado, destaque: .pernas, tipo: .movimento, de: PoseGuia(descida: 1), para: PoseGuia()
+        ),
+    ])
+
+    static let stiff = GuiaExercicio(dicas: [
+        DicaGuia(
+            titulo: String(localized: "Estufe o peito"),
+            detalhe: String(localized: "Em pé, com a barra encostada nas coxas e os ombros para trás."),
+            cena: .stiffDeLado, destaque: .peito, tipo: .correcao, de: PoseGuia(curva: 0.45, peito: 0), para: PoseGuia()
+        ),
+        DicaGuia(
+            titulo: String(localized: "Leve o quadril para trás"),
+            detalhe: String(localized: "Joelhos só um pouco dobrados. Desça até sentir puxar atrás da coxa."),
+            cena: .stiffDeLado, destaque: .pernas, tipo: .movimento, de: PoseGuia(), para: PoseGuia(descida: 1)
+        ),
+        DicaGuia(
+            titulo: String(localized: "Deixe a coluna reta"),
+            detalhe: String(localized: "Se as costas começarem a arredondar, você já desceu demais."),
+            cena: .stiffDeLado, destaque: .coluna, tipo: .correcao,
+            de: PoseGuia(descida: 0.85, curva: 1, peito: 0.2), para: PoseGuia(descida: 0.85)
+        ),
+        DicaGuia(
+            titulo: String(localized: "Barra perto das pernas"),
+            detalhe: String(localized: "Ela desce quase raspando. Longe do corpo, pesa nas costas."),
+            cena: .stiffDeLado, destaque: .bracos, tipo: .correcao,
+            de: PoseGuia(descida: 0.7, bracos: 0), para: PoseGuia(descida: 0.7)
+        ),
+        DicaGuia(
+            titulo: String(localized: "Suba com o quadril"),
+            detalhe: String(localized: "Empurre o quadril para a frente até ficar em pé. Se sentir dor, pare."),
+            cena: .stiffDeLado, destaque: .pernas, tipo: .movimento, de: PoseGuia(descida: 1), para: PoseGuia()
+        ),
+    ])
+
+    static let supinoComHalteres = GuiaExercicio(dicas: [
+        DicaGuia(
+            titulo: String(localized: "Pés firmes no chão"),
+            detalhe: String(localized: "Eles seguram o corpo no banco."),
+            cena: .supinoDeLado, destaque: .pes, tipo: .correcao, de: PoseGuia(pes: 0), para: PoseGuia()
+        ),
+        DicaGuia(
+            titulo: String(localized: "Estufe o peito"),
+            detalhe: String(localized: "Ombros para trás e para baixo, apoiados no banco."),
+            cena: .supinoDeLado, destaque: .peito, tipo: .correcao, de: PoseGuia(peito: 0), para: PoseGuia()
+        ),
+        DicaGuia(
+            titulo: String(localized: "Cotovelos na diagonal"),
+            detalhe: String(localized: "Visto de cima: não abra os braços em linha com os ombros."),
+            cena: .supinoDeCima, destaque: .bracos, tipo: .correcao,
+            de: PoseGuia(descida: 1, bracos: 0), para: PoseGuia(descida: 1)
+        ),
+        DicaGuia(
+            titulo: String(localized: "Desça devagar"),
+            detalhe: String(localized: "Até os halteres chegarem perto do peito, sem perder o controle."),
+            cena: .supinoDeLado, destaque: .peito, tipo: .movimento, de: PoseGuia(), para: PoseGuia(descida: 1)
+        ),
+        DicaGuia(
+            titulo: String(localized: "Empurre para cima"),
+            detalhe: String(localized: "Sem bater um halter no outro. Se sentir dor, pare."),
+            cena: .supinoDeLado, destaque: .peito, tipo: .movimento, de: PoseGuia(descida: 1), para: PoseGuia()
+        ),
+    ])
+
+    static let puxadaPelaFrente = GuiaExercicio(dicas: [
+        DicaGuia(
+            titulo: String(localized: "Abra as mãos"),
+            detalhe: String(localized: "Segure a barra um pouco além da largura dos ombros."),
+            cena: .puxadaDeCostas, destaque: .bracos, tipo: .correcao, de: PoseGuia(bracos: 0), para: PoseGuia()
+        ),
+        DicaGuia(
+            titulo: String(localized: "Estufe o peito"),
+            detalhe: String(localized: "Coxas presas no apoio, pés no chão e olhar para a frente."),
+            cena: .puxadaDeLado, destaque: .peito, tipo: .correcao, de: PoseGuia(curva: 0.6, peito: 0), para: PoseGuia()
+        ),
+        DicaGuia(
+            titulo: String(localized: "Puxe com os cotovelos"),
+            detalhe: String(localized: "Leve eles para baixo, até a barra chegar perto do alto do peito."),
+            cena: .puxadaDeCostas, destaque: .costas, tipo: .movimento, de: PoseGuia(), para: PoseGuia(descida: 1)
+        ),
+        DicaGuia(
+            titulo: String(localized: "Não balance o corpo"),
+            detalhe: String(localized: "Se precisar jogar o tronco para trás, o peso está alto."),
+            cena: .puxadaDeLado, destaque: .coluna, tipo: .correcao,
+            de: PoseGuia(descida: 1, balanco: 1), para: PoseGuia(descida: 1)
+        ),
+        DicaGuia(
+            titulo: String(localized: "Solte devagar"),
+            detalhe: String(localized: "Deixe os braços esticarem com controle. Se sentir dor, pare."),
+            cena: .puxadaDeLado, destaque: .bracos, tipo: .movimento, de: PoseGuia(descida: 1), para: PoseGuia()
         ),
     ])
 }

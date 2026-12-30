@@ -96,7 +96,7 @@ struct ExerciseGuideView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
 
-            GuideFigure(pose: dica.de.entre(dica.para, fracao), vista: dica.vista, destaque: dica.destaque)
+            GuideFigure(pose: dica.de.entre(dica.para, fracao), cena: dica.cena, destaque: dica.destaque)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .topLeading) {
                     if dica.tipo == .correcao { selo(certo: fracao > 0.5) }

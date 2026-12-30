@@ -8,24 +8,57 @@ struct GuiaExercicioTests {
         #expect(GuiaExercicio.para(nome) == .agachamento)
     }
 
+    @Test func cadaMovimentoTemOSeuGuia() {
+        #expect(GuiaExercicio.para("Stiff com barra") == .stiff)
+        #expect(GuiaExercicio.para("Supino reto com halteres") == .supinoComHalteres)
+        for nome in ["Puxada alta pela frente", "Puxada alta na máquina", "Puxada aberta"] {
+            #expect(GuiaExercicio.para(nome) == .puxadaPelaFrente)
+        }
+    }
+
     /// Mostrar o movimento errado é pior que não mostrar nenhum.
-    @Test(arguments: ["Agachamento búlgaro", "Agachamento goblet", "Agachamento sumô", "Agachamento no Smith", "Leg press", "Supino reto"])
+    @Test(arguments: [
+        "Agachamento búlgaro", "Agachamento goblet", "Agachamento sumô", "Agachamento no Smith", "Leg press",
+        "Supino reto com barra", "Supino inclinado com halteres", "Supino máquina", "Stiff unilateral", "Stiff com halteres",
+        "Puxada com triângulo", "Puxada supinada", "Puxada por trás da nuca", "Remada baixa",
+    ])
     func outrosMovimentosFicamSemGuia(nome: String) {
         #expect(GuiaExercicio.para(nome) == nil)
     }
 
-    @Test func osOssosNaoMudamDeTamanhoEAPessoaFicaEmEquilibrio() {
-        for descida in stride(from: 0.0, through: 1, by: 0.1) {
-            let corpo = CorpoGuia(PoseGuia(descida: descida))
-            #expect(abs(corpo.tornozelo.distancia(corpo.joelho) - CorpoGuia.canela) < 0.0001)
-            #expect(abs(corpo.joelho.distancia(corpo.quadril) - CorpoGuia.coxa) < 0.0001)
-            #expect(abs(corpo.quadril.distancia(corpo.ombro) - CorpoGuia.tronco) < 0.0001)
-            #expect(abs(corpo.ombro.x - CorpoGuia.meioDoPe) < 0.0001)
+    private static let etapas = Array(stride(from: 0.0, through: 1, by: 0.1))
+
+    @Test(arguments: etapas)
+    func osOssosNaoMudamDeTamanho(descida: Double) {
+        let pose = PoseGuia(descida: descida)
+        func igual(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.0001 }
+        for corpo in [CorpoGuia.agachamento(pose), .stiff(pose), .supino(pose), .puxada(pose)] {
+            #expect(igual(corpo.tornozelo.distancia(corpo.joelho), CorpoGuia.perna))
+            #expect(igual(corpo.joelho.distancia(corpo.quadril), CorpoGuia.perna))
+            #expect(igual(corpo.quadril.distancia(corpo.ombro), CorpoGuia.tronco))
         }
-        // No fundo, a coxa fica na horizontal.
-        let fundo = CorpoGuia(PoseGuia(descida: 1))
-        #expect(abs(fundo.quadril.y - fundo.joelho.y) < 0.0001)
-        #expect((30...50).contains(fundo.inclinacao))
+        for corpo in [CorpoGuia.supino(pose), .puxada(pose)] {
+            #expect(igual(corpo.inicioDoBraco.distancia(corpo.cotovelo), CorpoGuia.braco))
+            #expect(igual(corpo.cotovelo.distancia(corpo.mao), CorpoGuia.braco))
+        }
+        let stiff = CorpoGuia.stiff(pose)
+        #expect(igual(stiff.ombro.distancia(stiff.mao), 2 * CorpoGuia.braco))
+        // A carga fica em cima do pé, senão a pessoa cairia.
+        #expect(igual(CorpoGuia.agachamento(pose).ombro.x, CorpoGuia.meioDoPe))
+        #expect((0...0.1).contains(stiff.mao.x))
+    }
+
+    @Test func oFundoDeCadaMovimento() {
+        let fundo = PoseGuia(descida: 1)
+        let agachamento = CorpoGuia.agachamento(fundo)
+        #expect(abs(agachamento.quadril.y - agachamento.joelho.y) < 0.0001)
+        #expect((30...50).contains(agachamento.inclinacao))
+        // No stiff o quadril vai para trás e continua alto.
+        let stiff = CorpoGuia.stiff(fundo)
+        #expect(stiff.quadril.x < -0.05 && stiff.quadril.y > 0.45)
+        // Na puxada, o cotovelo termina abaixo da mão.
+        let puxada = CorpoGuia.puxada(fundo)
+        #expect(puxada.cotovelo.y < puxada.mao.y)
     }
 
     @Test func aCorrecaoVaiDoErradoAoCertoEOMovimentoVaiEVolta() {
