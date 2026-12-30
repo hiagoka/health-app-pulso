@@ -16,8 +16,11 @@ struct PoseGuia: Equatable, Sendable {
     var joelhos = 1.0
     /// 0 com os braços no lugar errado para o exercício, 1 no certo.
     var bracos = 1.0
-    /// 0 com o tronco firme, 1 jogado para trás.
+    /// 0 com o corpo firme, 1 com o tronco jogado para trás. No chão, 1 com o
+    /// quadril caído e -1 com ele alto demais.
     var balanco = 0.0
+    /// 0 com a palma para a frente, 1 com uma virada para a outra.
+    var pegada = 1.0
 
     func entre(_ outra: PoseGuia, _ fracao: Double) -> PoseGuia {
         func meio(_ campo: KeyPath<PoseGuia, Double>) -> Double {
@@ -25,7 +28,8 @@ struct PoseGuia: Equatable, Sendable {
         }
         return PoseGuia(
             descida: meio(\.descida), curva: meio(\.curva), peito: meio(\.peito), pes: meio(\.pes),
-            joelhos: meio(\.joelhos), bracos: meio(\.bracos), balanco: meio(\.balanco)
+            joelhos: meio(\.joelhos), bracos: meio(\.bracos), balanco: meio(\.balanco),
+            pegada: meio(\.pegada)
         )
     }
 }

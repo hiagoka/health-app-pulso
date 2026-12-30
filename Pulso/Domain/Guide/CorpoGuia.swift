@@ -15,23 +15,23 @@ struct PontoCorpo: Equatable, Sendable {
 
     func distancia(_ outro: PontoCorpo) -> Double { (self - outro).tamanho }
 
-    fileprivate var tamanho: Double { (x * x + y * y + z * z).squareRoot() }
+    var tamanho: Double { (x * x + y * y + z * z).squareRoot() }
 
-    fileprivate static func + (a: PontoCorpo, b: PontoCorpo) -> PontoCorpo {
+    static func + (a: PontoCorpo, b: PontoCorpo) -> PontoCorpo {
         PontoCorpo(x: a.x + b.x, y: a.y + b.y, z: a.z + b.z)
     }
 
-    fileprivate static func - (a: PontoCorpo, b: PontoCorpo) -> PontoCorpo {
+    static func - (a: PontoCorpo, b: PontoCorpo) -> PontoCorpo {
         PontoCorpo(x: a.x - b.x, y: a.y - b.y, z: a.z - b.z)
     }
 
-    fileprivate static func * (a: PontoCorpo, fator: Double) -> PontoCorpo {
+    static func * (a: PontoCorpo, fator: Double) -> PontoCorpo {
         PontoCorpo(x: a.x * fator, y: a.y * fator, z: a.z * fator)
     }
 
     /// A junta do meio entre `self` e `fim` (o cotovelo ou o joelho), com dois
     /// ossos do mesmo tamanho, dobrando para o lado de `polo`.
-    fileprivate func junta(ate fim: PontoCorpo, osso: Double, polo: PontoCorpo) -> PontoCorpo {
+    func junta(ate fim: PontoCorpo, osso: Double, polo: PontoCorpo) -> PontoCorpo {
         let vao = fim - self
         let direcao = vao * (1 / max(vao.tamanho, 0.0001))
         let aoLongo = polo.x * direcao.x + polo.y * direcao.y + polo.z * direcao.z
@@ -66,7 +66,7 @@ struct CorpoGuia: Equatable, Sendable {
     var inicioDoBraco: PontoCorpo { PontoCorpo(x: ombro.x, y: ombro.y, z: Self.meioOmbro) }
 
     /// O ombro caído vem para a frente e para baixo.
-    private static func ombro(quadril: PontoCorpo, inclinacao: Double, pose: PoseGuia) -> PontoCorpo {
+    static func ombro(quadril: PontoCorpo, inclinacao: Double, pose: PoseGuia) -> PontoCorpo {
         quadril.andando(tronco, graus: inclinacao).andando(0.035 * (1 - pose.peito), graus: inclinacao + 110)
     }
 

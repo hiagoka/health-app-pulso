@@ -13,9 +13,15 @@ struct DicaGuia: Equatable, Sendable {
         case stiffDeLado
         case supinoDeLado, supinoDeCima
         case puxadaDeLado, puxadaDeCostas
+        case flexaoDeLado, flexaoDeCima
+        case pranchaDeLado
+        case remadaBaixaDeLado
+        case roscaDiretaDeLado, roscaMarteloDeLado
+        case desenvolvimentoDeLado, desenvolvimentoDeFrente
+        case elevacaoLateralDeFrente
     }
     /// A parte do corpo em cor de destaque.
-    enum Destaque: Sendable { case pes, peito, coluna, costas, pernas, joelhos, bracos }
+    enum Destaque: Sendable { case pes, peito, barriga, coluna, costas, ombros, pernas, joelhos, bracos }
     enum Tipo: Sendable {
         /// Do jeito errado (`de`) para o certo (`para`).
         case correcao
@@ -78,6 +84,25 @@ extension GuiaExercicio {
             "tras", "nuca", "triangulo", "unilateral", "invers", "invertid", "supinad", "fechad", "neutr", "corda", "elastico",
             "fixa", "gravit", "assistid", "baixa", "estendid", "esticad", "retos",
         ], .puxadaPelaFrente),
+        (["flexao", "braco"], [
+            "joelho", "inclinad", "declinad", "diamante", "parede", "banco", "elevad", "fechad", "abert", "arqueiro", "palma",
+            "unilateral", "um braco", "bola", "pike", "carga", "peso", "maos juntas",
+        ], .flexaoDeBraco),
+        (["prancha"], [
+            "lateral", "dinamic", "alta", "toque", "elevac", "estendid", "esticad", "bola", "polichinelo", "escalador", "remada",
+            "invers", "reversa", "copenhag", "joelho", "salto", "rotac",
+        ], .prancha),
+        (["remada", "baixa"], ["unilateral", "abert", "barra", "invers", "supinad", "halter", "elastico"], .remadaBaixa),
+        (["rosca", "direta"], [
+            "halter", "polia", "cabo", "scott", "unilateral", "invers", "banco", "inclinad", "concentrad", "alternad",
+            "maquina", "elastico", "martelo", "sentad",
+        ], .roscaDireta),
+        (["rosca", "martelo"], ["corda", "polia", "cabo", "banco", "inclinad", "cruzad", "scott", "elastico", "sentad"], .roscaMartelo),
+        (["desenvolvimento", "halter"], ["em pe", "unilateral", "arnold", "alternad", "neutr"], .desenvolvimentoComHalteres),
+        (["elevacao", "lateral"], [
+            "polia", "cabo", "maquina", "unilateral", "inclinad", "sentad", "banco", "elastico", "quadril", "perna", "deitad",
+            "frontal", "prancha",
+        ], .elevacaoLateral),
     ]
 
     static let agachamento = GuiaExercicio(dicas: [
