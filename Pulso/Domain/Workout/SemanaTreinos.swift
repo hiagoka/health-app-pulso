@@ -6,21 +6,23 @@ import Foundation
 struct SemanaTreinos: Equatable {
     var diasConcluidos: Set<Int>
     var diaEmAndamento: Int?
-    /// O dia em andamento ou, sem nenhum, o escolhido pela pessoa ou o primeiro
-    /// ainda não feito. `nil` quando a semana está completa.
+    /// O dia em andamento ou, sem nenhum, o primeiro ainda não feito. `nil`
+    /// quando a semana está completa.
     var proximoDia: Int?
+    /// A ordem que a pessoa deu aos dias. Vazia, vale a do plano.
+    var ordem: [Int] = []
 }
 
-/// O treino que a pessoa quis fazer antes dos outros. Vale só na semana em que
-/// foi escolhido.
-struct EscolhaTreino: Codable, Equatable {
-    var diaIndex: Int
+/// A ordem que a pessoa deu aos treinos que faltavam. Vale só na semana em que
+/// foi escolhida.
+struct OrdemSemana: Codable, Equatable {
+    var dias: [Int]
     var em: Date
 }
 
 extension SemanaTreinos {
     init(
-        plano: Plano, sessoes: [SessaoTreino], escolha: EscolhaTreino? = nil,
+        plano: Plano, sessoes: [SessaoTreino], ordem: OrdemSemana? = nil,
         agora: Date = .now, calendar: Calendar = .current
     ) {
         let dias = plano.semPausados.treinos.map(\.diaIndex).sorted()
@@ -38,13 +40,21 @@ extension SemanaTreinos {
             .max { $0.iniciadaEm < $1.iniciadaEm }?
             .diaIndex
 
-        let faltam = dias.filter { !concluidos.contains($0) }
-        let escolhido = escolha.flatMap { valeNaSemana($0.em) && faltam.contains($0.diaIndex) ? $0.diaIndex : nil }
+        let ordem = ordem.flatMap { valeNaSemana($0.em) ? $0.dias : nil } ?? []
+        let faltam = Self.ordenar(dias.filter { !concluidos.contains($0) }, por: ordem)
 
         self.init(
             diasConcluidos: concluidos,
             diaEmAndamento: emAndamento,
-            proximoDia: emAndamento ?? escolhido ?? faltam.first
+            proximoDia: emAndamento ?? faltam.first,
+            ordem: ordem
         )
+    }
+
+    /// Os dias na ordem da pessoa. O que ela não ordenou vem depois, como no plano.
+    func emOrdem(_ dias: [Int]) -> [Int] { Self.ordenar(dias, por: ordem) }
+
+    private static func ordenar(_ dias: [Int], por ordem: [Int]) -> [Int] {
+        ordem.filter(dias.contains) + dias.sorted().filter { !ordem.contains($0) }
     }
 }

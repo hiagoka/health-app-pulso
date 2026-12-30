@@ -8,28 +8,38 @@ struct PlanWeekView: View {
     var repetidos: [Int: MusculosRepetidos] = [:]
     let entitlementService: any EntitlementService
     var onComecarTreino: (Treino) -> Void = { _ in }
-    var onTrocarTreino: (Treino) -> Void = { _ in }
+    var onOrdenar: ([Treino]) -> Void = { _ in }
     let ajuste: PlanAdjustmentViewModel
     var onPlano: (Plano) -> Void = { _ in }
     var onPerfil: () -> Void = {}
 
-    @State private var escolhendoTreino = false
+    /// A ordem que está sendo montada. `nil` fora da edição.
+    @State private var novaOrdem: [Treino]?
+    @State private var conflitos: [ConflitoOrdem] = []
+    @State private var confirmando = false
 
     private static let idAjuste = "ajuste"
+    private static let idDias = "dias"
 
     private var treinos: [Treino] { plano.semPausados.treinos.sorted { $0.diaIndex < $1.diaIndex } }
     private var proximo: Treino? { treinos.first { $0.diaIndex == semana.proximoDia } }
-    /// No lugar do próximo. Com um treino em andamento, não se troca.
-    private var opcoesDeTroca: [Treino] {
-        guard semana.diaEmAndamento == nil else { return [] }
-        return treinos.filter { $0.diaIndex != semana.proximoDia && !semana.diasConcluidos.contains($0.diaIndex) }
-    }
     /// O que falta vem antes do que já foi feito.
     private var outros: [Treino] {
-        let restantes = treinos.filter { $0.diaIndex != semana.proximoDia }
-        return restantes.filter { !semana.diasConcluidos.contains($0.diaIndex) }
-            + restantes.filter { semana.diasConcluidos.contains($0.diaIndex) }
+        faltam.filter { $0.diaIndex != semana.proximoDia }
+            + treinos.filter { semana.diasConcluidos.contains($0.diaIndex) && $0.diaIndex != semana.proximoDia }
     }
+    private var faltam: [Treino] {
+        semana.emOrdem(treinos.map(\.diaIndex).filter { !semana.diasConcluidos.contains($0) })
+            .compactMap { dia in treinos.first { $0.diaIndex == dia } }
+    }
+    /// `Binding($novaOrdem)` derrubaria o app: a lista ainda lê o valor enquanto
+    /// some da tela, já com `nil`.
+    private var ordemEditada: Binding<[Treino]> {
+        Binding { novaOrdem ?? [] } set: { if novaOrdem != nil { novaOrdem = $0 } }
+    }
+    /// O treino em andamento não muda de lugar.
+    private var ordenaveis: [Treino] { faltam.filter { $0.diaIndex != semana.diaEmAndamento } }
+    private var emAndamento: Treino? { treinos.first { $0.diaIndex == semana.diaEmAndamento } }
 
     var body: some View {
         ScrollViewReader { rolagem in
@@ -41,15 +51,8 @@ struct PlanWeekView: View {
                         VStack(spacing: Theme.Spacing.sm) {
                             NextWorkoutCard(
                                 treino: proximo,
-                                emAndamento: semana.diaEmAndamento == proximo.diaIndex,
-                                onTrocar: opcoesDeTroca.isEmpty ? nil : { escolhendoTreino = true },
-                                onComecar: { onComecarTreino(proximo) }
-                            )
-                            .sheet(isPresented: $escolhendoTreino) {
-                                WorkoutChoiceView(
-                                    atual: proximo, opcoes: opcoesDeTroca, repetidos: repetidos, onEscolher: onTrocarTreino
-                                )
-                            }
+                                emAndamento: semana.diaEmAndamento == proximo.diaIndex
+                            ) { onComecarTreino(proximo) }
                             WorkoutPreviewRow(exercicios: proximo.exercicios)
                                 .id(proximo.diaIndex)
                         }
@@ -65,9 +68,15 @@ struct PlanWeekView: View {
 
                     if !outros.isEmpty {
                         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                            titulo(proximo == nil ? "TREINOS DA SEMANA" : "RESTO DA SEMANA")
-                            dias
+                            tituloDosDias
+                            if novaOrdem != nil {
+                                WeekOrderList(treinos: ordemEditada, marcaProximo: emAndamento == nil)
+                                    .cardBackground()
+                            } else {
+                                dias
+                            }
                         }
+                        .id(Self.idDias)
                         .entrance(2)
                     }
 
@@ -87,7 +96,14 @@ struct PlanWeekView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .animation(.smooth, value: ajuste.estado)
-            .animation(.smooth, value: semana.proximoDia)
+            .animation(.smooth, value: semana.ordem)
+            // Todos os treinos à vista na hora de arrastar.
+            .onChange(of: novaOrdem == nil) { _, fechou in
+                guard !fechou else { return }
+                withAnimation(.smooth) { rolagem.scrollTo(Self.idDias, anchor: .center) }
+            }
+            // Um treino feito ou começado muda o que dá para ordenar.
+            .onChange(of: semana) { novaOrdem = nil }
             // No meio da semana, o cartão abre no fim da tela: leva até ele.
             .onChange(of: ajuste.estado) { _, estado in
                 guard estado != .fechado, proximo != nil else { return }
@@ -95,6 +111,52 @@ struct PlanWeekView: View {
             }
         }
         .background(Theme.Colors.background)
+        .alert("Tem certeza?", isPresented: $confirmando) {
+            Button("Mudar mesmo assim") { salvarOrdem() }
+            Button("Voltar", role: .cancel) {}
+        } message: {
+            Text(conflitos.map(\.avisoDisplay).joined(separator: "\n\n")
+                + "\n\n" + String(localized: "Em dias seguidos, o músculo descansa pouco e você pode render menos."))
+        }
+    }
+
+    private var tituloDosDias: some View {
+        HStack(spacing: Theme.Spacing.md) {
+            titulo(novaOrdem != nil ? "ARRASTE PARA ORDENAR" : proximo == nil ? "TREINOS DA SEMANA" : "RESTO DA SEMANA")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if novaOrdem != nil {
+                botaoDeOrdem("Cancelar", cor: Theme.Colors.textMuted) { novaOrdem = nil }
+                botaoDeOrdem("Pronto", cor: Theme.Colors.primaryText, acao: conferirOrdem)
+            } else if ordenaveis.count > 1 {
+                botaoDeOrdem("Mudar ordem", cor: Theme.Colors.primaryText) { novaOrdem = ordenaveis }
+            }
+        }
+    }
+
+    private func botaoDeOrdem(_ texto: LocalizedStringKey, cor: Color, acao: @escaping () -> Void) -> some View {
+        Button { withAnimation(.snappy, acao) } label: {
+            Text(texto)
+                .font(Theme.Typography.label)
+                .foregroundStyle(cor)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+    }
+
+    private func conferirOrdem() {
+        guard let nova = novaOrdem, nova != ordenaveis else {
+            novaOrdem = nil
+            return
+        }
+        conflitos = ConflitoOrdem.em(nova, emAndamento: emAndamento, repetidos: repetidos)
+        if conflitos.isEmpty { salvarOrdem() } else { confirmando = true }
+    }
+
+    private func salvarOrdem() {
+        guard let nova = novaOrdem else { return }
+        novaOrdem = nil
+        onOrdenar(nova)
     }
 
     private func titulo(_ texto: LocalizedStringKey) -> some View {

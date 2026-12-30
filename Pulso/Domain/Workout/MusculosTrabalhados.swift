@@ -34,6 +34,12 @@ extension Musculo {
     ]
 }
 
+extension Treino {
+    var musculos: Set<Musculo> {
+        exercicios.reduce(into: []) { $0.formUnion(Musculo.trabalhados(em: $1.nome)) }
+    }
+}
+
 /// Músculos de um treino que já foram treinados hoje ou ontem.
 struct MusculosRepetidos: Equatable {
     var musculos: [Musculo]
@@ -64,7 +70,7 @@ extension MusculosRepetidos {
 
         var repetidos: [Int: MusculosRepetidos] = [:]
         for treino in plano.semPausados.treinos {
-            let doTreino = treino.exercicios.reduce(into: Set<Musculo>()) { $0.formUnion(Musculo.trabalhados(em: $1.nome)) }
+            let doTreino = treino.musculos
             for (recentes, hoje) in [(deHoje, true), (deOntem, false)] where repetidos[treino.diaIndex] == nil {
                 let iguais = Musculo.allCases.filter { doTreino.contains($0) && recentes.contains($0) }
                 if !iguais.isEmpty { repetidos[treino.diaIndex] = MusculosRepetidos(musculos: iguais, hoje: hoje) }

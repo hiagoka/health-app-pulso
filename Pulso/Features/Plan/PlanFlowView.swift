@@ -45,7 +45,7 @@ struct PlanFlowView: View {
                             ajuste.treinoComecou()
                             path.append(.session($0))
                         },
-                        onTrocarTreino: { semanaViewModel.escolher($0, plano: plano) },
+                        onOrdenar: { semanaViewModel.ordenar($0, plano: plano) },
                         ajuste: ajuste,
                         onPlano: { plano = $0 },
                         onPerfil: { mostrandoPerfil = true }

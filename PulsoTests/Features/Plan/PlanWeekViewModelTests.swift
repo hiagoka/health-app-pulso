@@ -4,21 +4,21 @@ import Testing
 
 @MainActor
 struct PlanWeekViewModelTests {
-    /// Fechar e abrir o app não desfaz a escolha.
-    @Test func oTreinoEscolhidoFicaGuardado() async throws {
-        let suite = "PlanWeekViewModelTests.escolha"
+    /// Fechar e abrir o app não desfaz a ordem.
+    @Test func aOrdemFicaGuardada() async throws {
+        let suite = "PlanWeekViewModelTests.ordem"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
         defer { defaults.removePersistentDomain(forName: suite) }
-        let escolhas = WorkoutChoiceStore(defaults: defaults)
+        let ordens = WeekOrderStore(defaults: defaults)
 
-        let viewModel = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), escolhas: escolhas)
+        let viewModel = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), ordens: ordens)
         await viewModel.carregar(plano: .exemplo)
         #expect(viewModel.semana?.proximoDia == 1)
-        viewModel.escolher(Plano.exemplo.treinos[2], plano: .exemplo)
+        viewModel.ordenar(Plano.exemplo.treinos.reversed(), plano: .exemplo)
         #expect(viewModel.semana?.proximoDia == 3)
 
-        let outro = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), escolhas: escolhas)
+        let outro = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), ordens: ordens)
         await outro.carregar(plano: .exemplo)
         #expect(outro.semana?.proximoDia == 3)
     }

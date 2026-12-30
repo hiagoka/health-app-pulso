@@ -55,3 +55,18 @@ extension MusculosRepetidos {
             : String(localized: "Usa \(lista), que você treinou ontem")
     }
 }
+
+extension ConflitoOrdem {
+    var avisoDisplay: String {
+        switch self {
+        case .recente(let treino, let repete):
+            "\(treino.foco): \(repete.avisoDisplay.primeiraMinuscula)."
+        case .seguidos(let um, let outro, let musculos):
+            String(localized: "\(um.foco) e \(outro.foco) ficaram seguidos, e os dois usam \(musculos.map(\.displayName).listaDisplay).")
+        }
+    }
+}
+
+private extension String {
+    var primeiraMinuscula: String { prefix(1).lowercased() + dropFirst() }
+}

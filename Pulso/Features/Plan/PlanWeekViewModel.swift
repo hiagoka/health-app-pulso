@@ -13,12 +13,12 @@ final class PlanWeekViewModel {
     private(set) var repetidos: [Int: MusculosRepetidos] = [:]
 
     private let workoutRepository: any WorkoutSessionRepository
-    private let escolhas: WorkoutChoiceStore
+    private let ordens: WeekOrderStore
     private var sessoes: [SessaoTreino] = []
 
-    init(workoutRepository: any WorkoutSessionRepository, escolhas: WorkoutChoiceStore = WorkoutChoiceStore()) {
+    init(workoutRepository: any WorkoutSessionRepository, ordens: WeekOrderStore = WeekOrderStore()) {
         self.workoutRepository = workoutRepository
-        self.escolhas = escolhas
+        self.ordens = ordens
     }
 
     /// Se a leitura falhar, a tela segue utilizável, só sem o que já foi feito.
@@ -33,14 +33,14 @@ final class PlanWeekViewModel {
         atualizar(plano: plano)
     }
 
-    /// Faz de `treino` o próximo, até ele ser feito ou a semana acabar.
-    func escolher(_ treino: Treino, plano: Plano) {
-        escolhas.guardar(EscolhaTreino(diaIndex: treino.diaIndex, em: .now))
+    /// Guarda a ordem dos treinos que faltam, até a semana acabar.
+    func ordenar(_ treinos: [Treino], plano: Plano) {
+        ordens.guardar(OrdemSemana(dias: treinos.map(\.diaIndex), em: .now))
         atualizar(plano: plano)
     }
 
     private func atualizar(plano: Plano) {
-        semana = SemanaTreinos(plano: plano, sessoes: sessoes, escolha: escolhas.ler())
+        semana = SemanaTreinos(plano: plano, sessoes: sessoes, ordem: ordens.ler())
         repetidos = MusculosRepetidos.porDia(plano: plano, sessoes: sessoes)
     }
 }
