@@ -15,13 +15,10 @@ struct PlanWeekView: View {
     var onPlano: (Plano) -> Void = { _ in }
     var onPerfil: () -> Void = {}
 
-    /// A ordem que está sendo montada. `nil` fora da edição.
-    @State private var novaOrdem: [Treino]?
-    @State private var conflitos: [ConflitoOrdem] = []
-    @State private var confirmando = false
+    /// Uma troca esperando a pessoa confirmar.
+    @State private var troca: TrocaDeDia?
 
     private static let idAjuste = "ajuste"
-    private static let idDias = "dias"
 
     private var treinos: [Treino] { plano.semPausados.treinos.sorted { $0.diaIndex < $1.diaIndex } }
     private var proximo: Treino? { treinos.first { $0.diaIndex == semana.proximoDia } }
@@ -34,11 +31,6 @@ struct PlanWeekView: View {
     private var faltam: [Treino] {
         semana.emOrdem(treinos.map(\.diaIndex).filter { !semana.diasConcluidos.contains($0) })
             .compactMap { dia in treinos.first { $0.diaIndex == dia } }
-    }
-    /// `Binding($novaOrdem)` derrubaria o app: a lista ainda lê o valor enquanto
-    /// some da tela, já com `nil`.
-    private var ordemEditada: Binding<[Treino]> {
-        Binding { novaOrdem ?? [] } set: { if novaOrdem != nil { novaOrdem = $0 } }
     }
     /// O treino em andamento não muda de lugar.
     private var ordenaveis: [Treino] { faltam.filter { $0.diaIndex != semana.diaEmAndamento } }
@@ -85,15 +77,9 @@ struct PlanWeekView: View {
 
                     if !outros.isEmpty {
                         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                            tituloDosDias
-                            if novaOrdem != nil {
-                                WeekOrderList(treinos: ordemEditada, marcaProximo: emAndamento == nil, quando: diaNaOrdemNova)
-                                    .cardBackground()
-                            } else {
-                                dias
-                            }
+                            titulo(proximo == nil ? "TREINOS DA SEMANA" : "RESTO DA SEMANA")
+                            dias
                         }
-                        .id(Self.idDias)
                         .entrance(2)
                     }
 
@@ -115,13 +101,6 @@ struct PlanWeekView: View {
             .animation(.smooth, value: ajuste.estado)
             .animation(.smooth, value: semana.ordem)
             .animation(.smooth, value: calendario?.diasDeTreino)
-            // Todos os treinos à vista na hora de arrastar.
-            .onChange(of: novaOrdem == nil) { _, fechou in
-                guard !fechou else { return }
-                withAnimation(.smooth) { rolagem.scrollTo(Self.idDias, anchor: .center) }
-            }
-            // Um treino feito ou começado muda o que dá para ordenar.
-            .onChange(of: semana) { novaOrdem = nil }
             // No meio da semana, o cartão abre no fim da tela: leva até ele.
             .onChange(of: ajuste.estado) { _, estado in
                 guard estado != .fechado, proximo != nil else { return }
@@ -129,52 +108,27 @@ struct PlanWeekView: View {
             }
         }
         .background(Theme.Colors.background)
-        .alert("Tem certeza?", isPresented: $confirmando) {
-            Button("Mudar mesmo assim") { salvarOrdem() }
+        .alert("Tem certeza?", isPresented: Binding { troca != nil } set: { if !$0 { troca = nil } }, presenting: troca) { troca in
+            Button("Mudar mesmo assim") { onOrdenar(troca.ordem) }
             Button("Voltar", role: .cancel) {}
-        } message: {
-            Text(conflitos.map(\.avisoDisplay).joined(separator: "\n\n")
+        } message: { troca in
+            Text(troca.conflitos.map(\.avisoDisplay).joined(separator: "\n\n")
                 + "\n\n" + String(localized: "Em dias seguidos, o músculo descansa pouco e você pode render menos."))
         }
     }
 
-    private var tituloDosDias: some View {
-        HStack(spacing: Theme.Spacing.md) {
-            titulo(novaOrdem != nil ? "ARRASTE PARA ORDENAR" : proximo == nil ? "TREINOS DA SEMANA" : "RESTO DA SEMANA")
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if novaOrdem != nil {
-                botaoDeOrdem("Cancelar", cor: Theme.Colors.textMuted) { novaOrdem = nil }
-                botaoDeOrdem("Pronto", cor: Theme.Colors.primaryText, acao: conferirOrdem)
-            } else if ordenaveis.count > 1 {
-                botaoDeOrdem("Mudar ordem", cor: Theme.Colors.primaryText) { novaOrdem = ordenaveis }
-            }
+    /// Os dois treinos trocam de dia, depois de avisar se isso criar um conflito.
+    private func trocar(_ um: Treino, com outro: Treino) {
+        var nova = ordenaveis
+        guard let i = nova.firstIndex(of: um), let j = nova.firstIndex(of: outro) else { return }
+        nova.swapAt(i, j)
+        func conflitos(_ ordem: [Treino]) -> [ConflitoOrdem] {
+            ConflitoOrdem.em(ordem, emAndamento: emAndamento, repetidos: repetidos, calendario: marcado)
         }
-    }
-
-    private func botaoDeOrdem(_ texto: LocalizedStringKey, cor: Color, acao: @escaping () -> Void) -> some View {
-        Button { withAnimation(.snappy, acao) } label: {
-            Text(texto)
-                .font(Theme.Typography.label)
-                .foregroundStyle(cor)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableButtonStyle())
-    }
-
-    private func conferirOrdem() {
-        guard let nova = novaOrdem, nova != ordenaveis else {
-            novaOrdem = nil
-            return
-        }
-        conflitos = ConflitoOrdem.em(nova, emAndamento: emAndamento, repetidos: repetidos, calendario: marcado)
-        if conflitos.isEmpty { salvarOrdem() } else { confirmando = true }
-    }
-
-    private func salvarOrdem() {
-        guard let nova = novaOrdem else { return }
-        novaOrdem = nil
-        onOrdenar(nova)
+        // O que já estava assim ela já aceitou.
+        let antes = conflitos(ordenaveis)
+        let novos = conflitos(nova).filter { !antes.contains($0) }
+        if novos.isEmpty { onOrdenar(nova) } else { troca = TrocaDeDia(ordem: nova, conflitos: novos) }
     }
 
     private func titulo(_ texto: LocalizedStringKey) -> some View {
@@ -208,7 +162,10 @@ struct PlanWeekView: View {
                     .foregroundStyle(Theme.Colors.textMuted)
             }
             if !treinos.isEmpty, let calendario {
-                WeekPulse(calendario: calendario, emAndamento: semana.diaEmAndamento != nil, onMarcar: onMarcarDia)
+                WeekPulse(
+                    calendario: calendario, emAndamento: semana.diaEmAndamento != nil,
+                    faltam: ordenaveis, datas: datas, onMarcar: onMarcarDia, onTrocar: { trocar($0, com: $1) }
+                )
             }
         }
     }
@@ -238,12 +195,6 @@ struct PlanWeekView: View {
         ) { onComecarTreino(treino) }
     }
 
-    private func diaNaOrdemNova(_ treino: Treino) -> String? {
-        guard let calendario = marcado, let novaOrdem else { return nil }
-        let datas = calendario.datas(novaOrdem.map(\.diaIndex), emAndamento: semana.diaEmAndamento)
-        return datas[treino.diaIndex].map(calendario.nomeDisplay) ?? String(localized: "Sem dia marcado")
-    }
-
     private var dias: some View {
         VStack(spacing: 0) {
             ForEach(Array(outros.enumerated()), id: \.element.id) { indice, treino in
@@ -268,6 +219,11 @@ struct PlanWeekView: View {
 
     /// Com o ajuste aberto, ele ocupa o lugar do cartão da semana completa.
     private var ajusteFechado: Bool { ajuste.estado == .fechado }
+}
+
+private struct TrocaDeDia {
+    let ordem: [Treino]
+    let conflitos: [ConflitoOrdem]
 }
 
 #Preview("Semana começando") {
