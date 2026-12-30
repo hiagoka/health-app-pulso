@@ -4,6 +4,8 @@ import SwiftUI
 /// números do dia e o botão de começar.
 struct NextWorkoutCard: View {
     let treino: Treino
+    /// Ex.: "HOJE" ou "SEXTA". `nil` quando ele não tem dia.
+    let quando: String?
     let emAndamento: Bool
     let onComecar: () -> Void
 
@@ -12,7 +14,7 @@ struct NextWorkoutCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
             VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                Text(emAndamento ? "EM ANDAMENTO · DIA \(treino.diaIndex)" : "PRÓXIMO TREINO · DIA \(treino.diaIndex)")
+                Text(rotulo)
                     .font(Theme.Typography.caption)
                     .tracking(Theme.Typography.captionTracking)
                 Text(treino.foco)
@@ -42,6 +44,11 @@ struct NextWorkoutCard: View {
         .cardBackground(Theme.Colors.primary)
     }
 
+    private var rotulo: String {
+        if emAndamento { return String(localized: "EM ANDAMENTO") }
+        return [String(localized: "PRÓXIMO TREINO"), quando].compactMap(\.self).joined(separator: " · ")
+    }
+
     /// Lado a lado, ou empilhados quando a letra é muito grande.
     private var numeros: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
@@ -66,8 +73,8 @@ struct NextWorkoutCard: View {
 #Preview {
     ScrollView {
         VStack(spacing: Theme.Spacing.lg) {
-            NextWorkoutCard(treino: .exemplo, emAndamento: false, onComecar: {})
-            NextWorkoutCard(treino: .exemplo, emAndamento: true, onComecar: {})
+            NextWorkoutCard(treino: .exemplo, quando: "HOJE", emAndamento: false, onComecar: {})
+            NextWorkoutCard(treino: .exemplo, quando: nil, emAndamento: true, onComecar: {})
         }
         .padding(Theme.Spacing.lg)
     }

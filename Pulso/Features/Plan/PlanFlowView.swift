@@ -35,15 +35,17 @@ struct PlanFlowView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if let semana = semanaViewModel.semana {
+                if let semana = semanaViewModel.semana, let agenda = semanaViewModel.agenda {
                     PlanWeekView(
                         plano: plano,
                         semana: semana,
+                        agenda: agenda,
                         entitlementService: entitlementService,
                         onComecarTreino: {
                             ajuste.treinoComecou()
                             path.append(.session($0))
                         },
+                        onMudar: { semanaViewModel.guardar($0, plano: plano) },
                         ajuste: ajuste,
                         onPlano: { plano = $0 },
                         onPerfil: { mostrandoPerfil = true }

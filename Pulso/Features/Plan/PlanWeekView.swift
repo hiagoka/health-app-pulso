@@ -1,26 +1,27 @@
 import SwiftUI
 
-/// Visão da semana: o progresso, o próximo treino em destaque, os outros dias
-/// numa lista só e o ajuste do plano com IA (premium), que abre ali mesmo.
+/// Visão da semana: o progresso, o próximo treino em destaque, a lista dos dias,
+/// onde se muda o que fazer em cada um, e o ajuste do plano com IA (premium), que abre ali mesmo.
 struct PlanWeekView: View {
     let plano: Plano
     let semana: SemanaTreinos
+    let agenda: AgendaSemana
     let entitlementService: any EntitlementService
     var onComecarTreino: (Treino) -> Void = { _ in }
+    var onMudar: (AgendaSemana.Mudanca) -> Void = { _ in }
     let ajuste: PlanAdjustmentViewModel
     var onPlano: (Plano) -> Void = { _ in }
     var onPerfil: () -> Void = {}
 
+    /// Uma mudança esperando a pessoa confirmar.
+    @State private var pendente: AgendaSemana.Mudanca?
+    /// O treino aberto só para ver os exercícios.
+    @State private var vendo: Treino?
+
     private static let idAjuste = "ajuste"
 
     private var treinos: [Treino] { plano.semPausados.treinos.sorted { $0.diaIndex < $1.diaIndex } }
-    private var proximo: Treino? { treinos.first { $0.diaIndex == semana.proximoDia } }
-    /// O que falta vem antes do que já foi feito.
-    private var outros: [Treino] {
-        let restantes = treinos.filter { $0.diaIndex != semana.proximoDia }
-        return restantes.filter { !semana.diasConcluidos.contains($0.diaIndex) }
-            + restantes.filter { semana.diasConcluidos.contains($0.diaIndex) }
-    }
+    private var proximo: Treino? { semana.proximoDia == nil ? nil : agenda.proximo }
 
     var body: some View {
         ScrollViewReader { rolagem in
@@ -32,6 +33,7 @@ struct PlanWeekView: View {
                         VStack(spacing: Theme.Spacing.sm) {
                             NextWorkoutCard(
                                 treino: proximo,
+                                quando: agenda.data(de: proximo).map { agenda.nomeDisplay($0).uppercased() },
                                 emAndamento: semana.diaEmAndamento == proximo.diaIndex
                             ) { onComecarTreino(proximo) }
                             WorkoutPreviewRow(exercicios: proximo.exercicios)
@@ -47,12 +49,9 @@ struct PlanWeekView: View {
                         .entrance(1)
                     }
 
-                    if !outros.isEmpty {
-                        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                            titulo(proximo == nil ? "TREINOS DA SEMANA" : "RESTO DA SEMANA")
-                            dias
-                        }
-                        .entrance(2)
+                    if !treinos.isEmpty {
+                        WeekAgendaCard(agenda: agenda, onMudar: mudar, onVer: { vendo = $0 }, onRepetir: onComecarTreino)
+                            .entrance(2)
                     }
 
                     if !plano.pausados.isEmpty {
@@ -71,6 +70,7 @@ struct PlanWeekView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .animation(.smooth, value: ajuste.estado)
+            .animation(.smooth, value: agenda)
             // No meio da semana, o cartão abre no fim da tela: leva até ele.
             .onChange(of: ajuste.estado) { _, estado in
                 guard estado != .fechado, proximo != nil else { return }
@@ -78,14 +78,33 @@ struct PlanWeekView: View {
             }
         }
         .background(Theme.Colors.background)
+        .alert(
+            "Tem certeza?", isPresented: Binding { pendente != nil } set: { if !$0 { pendente = nil } }, presenting: pendente
+        ) { mudanca in
+            Button("Mudar mesmo assim") { onMudar(mudanca) }
+            Button("Voltar", role: .cancel) {}
+        } message: { mudanca in
+            Text(mudanca.avisoDisplay)
+        }
+        .sheet(item: $vendo) { treino in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                    Text(treino.foco)
+                        .font(Theme.Typography.title2)
+                        .foregroundStyle(Theme.Colors.text)
+                        .accessibilityAddTraits(.isHeader)
+                    PlanExerciseList(exercicios: treino.exercicios)
+                }
+                .padding(Theme.Spacing.lg)
+            }
+            .background(Theme.Colors.background)
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
     }
 
-    private func titulo(_ texto: LocalizedStringKey) -> some View {
-        Text(texto)
-            .font(Theme.Typography.caption)
-            .tracking(Theme.Typography.captionTracking)
-            .foregroundStyle(Theme.Colors.textMuted)
-            .accessibilityAddTraits(.isHeader)
+    private func mudar(_ mudanca: AgendaSemana.Mudanca) {
+        if mudanca.conflitos.isEmpty, mudanca.semLugar == nil { onMudar(mudanca) } else { pendente = mudanca }
     }
 
     private var header: some View {
@@ -110,26 +129,8 @@ struct PlanWeekView: View {
                     .font(Theme.Typography.subtitle)
                     .foregroundStyle(Theme.Colors.textMuted)
             }
-            if !treinos.isEmpty { WeekPulse(dias: treinos.map(\.diaIndex), semana: semana) }
+            if !treinos.isEmpty { WeekPulse(agenda: agenda) }
         }
-    }
-
-    private var dias: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(outros.enumerated()), id: \.element.id) { indice, treino in
-                if indice > 0 {
-                    Rectangle()
-                        .fill(Theme.Colors.border)
-                        .frame(height: 1)
-                        .padding(.horizontal, Theme.Spacing.md)
-                }
-                WorkoutDayRow(
-                    treino: treino,
-                    concluido: semana.diasConcluidos.contains(treino.diaIndex)
-                ) { onComecarTreino(treino) }
-            }
-        }
-        .cardBackground()
     }
 
     private var ajustar: some View {
@@ -147,6 +148,7 @@ struct PlanWeekView: View {
     PlanWeekView(
         plano: .exemplo,
         semana: SemanaTreinos(plano: .exemplo, sessoes: []),
+        agenda: .exemplo(),
         entitlementService: MockEntitlementService.free,
         ajuste: PlanAdjustmentViewModel(
             planRepository: MockPlanRepository(stored: .exemplo), workoutRepository: MockWorkoutSessionRepository()
@@ -158,6 +160,7 @@ struct PlanWeekView: View {
     PlanWeekView(
         plano: .exemplo,
         semana: SemanaTreinos(diasConcluidos: [1], diaEmAndamento: nil, proximoDia: 2),
+        agenda: .exemplo(SemanaTreinos(diasConcluidos: [1], diaEmAndamento: nil, proximoDia: 2)),
         entitlementService: MockEntitlementService.premium,
         ajuste: PlanAdjustmentViewModel(
             planRepository: MockPlanRepository(stored: .exemplo), workoutRepository: MockWorkoutSessionRepository()
@@ -169,6 +172,7 @@ struct PlanWeekView: View {
     PlanWeekView(
         plano: .exemplo,
         semana: SemanaTreinos(diasConcluidos: [1, 2, 3], diaEmAndamento: nil, proximoDia: nil),
+        agenda: .exemplo(SemanaTreinos(diasConcluidos: [1, 2, 3], diaEmAndamento: nil, proximoDia: nil)),
         entitlementService: MockEntitlementService.premium,
         ajuste: PlanAdjustmentViewModel(
             planRepository: MockPlanRepository(stored: .exemplo), workoutRepository: MockWorkoutSessionRepository()

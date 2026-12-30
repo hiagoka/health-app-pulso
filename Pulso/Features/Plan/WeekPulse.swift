@@ -1,98 +1,55 @@
 import SwiftUI
 
-/// Progresso da semana como linha de batimento: uma batida por treino, verde
-/// quando feito, na cor primária quando é o próximo. A linha se desenha ao
-/// abrir, e de novo na batida que muda de situação.
+/// A semana como linha de batimento, um dia em cada posição: uma batida nos dias
+/// de treino e a linha reta no descanso. Só mostra; quem muda é a lista.
 struct WeekPulse: View {
-    let dias: [Int]
-    let semana: SemanaTreinos
-
-    @State private var abriu = false
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            ForEach(Array(dias.enumerated()), id: \.element) { indice, dia in
-                VStack(spacing: dynamicTypeSize.isAccessibilitySize ? Theme.Spacing.md : Theme.Spacing.xs) {
-                    ZStack {
-                        BeatLine(cor: Theme.Colors.borderStrong)
-                        if let cor = destaque(dia) {
-                            DrawnBeat(cor: cor, atraso: atraso(dia, indice: indice))
-                                .id(semana.diasConcluidos.contains(dia))
-                        }
-                    }
-                    .frame(height: 36)
-                    rotulo(dia)
-                        .frame(minHeight: 16)
-                }
-            }
-        }
-        .onAppear { abriu = true }
-        .animation(.bouncy, value: semana)
-        .sensoryFeedback(.success, trigger: semana.diasConcluidos.count) { antes, depois in depois > antes }
-        .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private func rotulo(_ dia: Int) -> some View {
-        if semana.diasConcluidos.contains(dia) {
-            Image(systemName: "checkmark")
-                .font(.system(size: 12, weight: .heavy))
-                .foregroundStyle(Theme.Colors.success)
-                .transition(.scale.combined(with: .opacity))
-        } else {
-            Text("\(dia)")
-                .font(Theme.Typography.caption)
-                .foregroundStyle(dia == semana.proximoDia ? Theme.Colors.primaryText : Theme.Colors.textMuted)
-        }
-    }
-
-    /// Ao abrir, as batidas se desenham em sequência. Depois, a que acabou de
-    /// ser concluída vem na hora e a próxima logo em seguida.
-    private func atraso(_ dia: Int, indice: Int) -> Double {
-        guard abriu else { return 0.2 + Double(indice) * 0.35 }
-        return semana.diasConcluidos.contains(dia) ? 0 : 0.5
-    }
-
-    private func destaque(_ dia: Int) -> Color? {
-        if semana.diasConcluidos.contains(dia) { return Theme.Colors.successFill }
-        return dia == semana.proximoDia ? Theme.Colors.primary : nil
-    }
-}
-
-private struct BeatLine: View {
-    let cor: Color
-    var progresso: CGFloat = 1
-
-    var body: some View {
-        PulseLine(beats: 1)
-            .trim(from: 0, to: progresso)
-            .stroke(cor, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-    }
-}
-
-/// Batida que se desenha da esquerda para a direita quando aparece.
-private struct DrawnBeat: View {
-    let cor: Color
-    let atraso: Double
+    let agenda: AgendaSemana
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var progresso: CGFloat = 0
 
     var body: some View {
-        BeatLine(cor: cor, progresso: reduceMotion ? 1 : progresso)
-            .onAppear {
-                withAnimation(.easeInOut(duration: 0.6).delay(atraso)) { progresso = 1 }
-            }
+        HStack(spacing: 0) {
+            ForEach(Array(agenda.dias.enumerated()), id: \.element) { indice, data in batida(data, indice: indice) }
+        }
+        .animation(.snappy, value: agenda)
+        .sensoryFeedback(.success, trigger: agenda.feitos.count) { antes, depois in depois > antes }
+        .onAppear { progresso = 1 }
+        // A lista diz o mesmo, por extenso.
+        .accessibilityHidden(true)
+    }
+
+    private func batida(_ data: Date, indice: Int) -> some View {
+        let feito = !agenda.feitos(em: data).isEmpty
+        let treina = agenda.treino(em: data) != nil
+        let hoje = data == agenda.hoje
+        return VStack(spacing: Theme.Spacing.xs) {
+            // Achatada, a batida vira a linha reta do descanso.
+            PulseLine(beats: 1)
+                .scale(x: 1, y: feito || treina ? 1 : 0)
+                .trim(from: 0, to: reduceMotion ? 1 : progresso)
+                .stroke(
+                    feito ? Theme.Colors.successFill : treina ? Theme.Colors.primary : Theme.Colors.borderStrong,
+                    style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round)
+                )
+                .animation(.linear(duration: 0.2).delay(0.15 + Double(indice) * 0.18), value: progresso)
+                .frame(height: 36)
+            Text(agenda.diaSemana(data).curto)
+                .font(Theme.Typography.caption)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(hoje ? Theme.Colors.textOnDark : Theme.Colors.textMuted)
+                .padding(.vertical, Theme.Spacing.xs)
+                .frame(maxWidth: .infinity)
+                .background(hoje ? Theme.Colors.onPrimary : .clear, in: Capsule())
+                .padding(.horizontal, 3)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 
 #Preview {
-    VStack(spacing: Theme.Spacing.xl) {
-        WeekPulse(dias: [1], semana: SemanaTreinos(diasConcluidos: [], diaEmAndamento: nil, proximoDia: 1))
-        WeekPulse(dias: [1, 2, 3], semana: SemanaTreinos(diasConcluidos: [1], diaEmAndamento: nil, proximoDia: 2))
-        WeekPulse(dias: Array(1...7), semana: SemanaTreinos(diasConcluidos: [1, 2, 3], diaEmAndamento: nil, proximoDia: 4))
-    }
-    .padding(Theme.Spacing.lg)
-    .background(Theme.Colors.background)
+    WeekPulse(agenda: .exemplo())
+        .padding(Theme.Spacing.lg)
+        .background(Theme.Colors.background)
 }

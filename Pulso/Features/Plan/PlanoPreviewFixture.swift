@@ -25,3 +25,10 @@ extension Plano {
         )
     }
 }
+
+extension AgendaSemana {
+    /// Semana de exemplo para Previews.
+    static func exemplo(_ semana: SemanaTreinos = SemanaTreinos(plano: .exemplo, sessoes: [])) -> AgendaSemana {
+        AgendaSemana(plano: .exemplo, semana: semana, sessoes: [])
+    }
+}

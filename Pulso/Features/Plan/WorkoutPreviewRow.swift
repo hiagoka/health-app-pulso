@@ -7,7 +7,7 @@ struct WorkoutPreviewRow: View {
     @State private var expandido = false
 
     private var nomes: String {
-        exercicios.sorted { $0.ordem < $1.ordem }.map(\.nome).formatted(.list(type: .and))
+        exercicios.sorted { $0.ordem < $1.ordem }.map(\.nome).listaDisplay
     }
 
     var body: some View {
