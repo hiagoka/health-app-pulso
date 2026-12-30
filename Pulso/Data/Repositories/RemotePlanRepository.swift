@@ -27,7 +27,8 @@ final class RemotePlanRepository: PlanRepository {
     }
 
     func generate(from onboarding: OnboardingData) async throws -> GeracaoPlanoResultado {
-        let response = try await remote.generatePlan(onboarding)
+        let cargas = try cargasUsadas(plano: try await load())
+        let response = try await remote.generatePlan(GeneratePlanRequestDTO(onboarding: onboarding, cargas: cargas))
         let plano = try response.plan.toDomain()
         if !response.meta.fallbackUsed { try save(plano) }
         return GeracaoPlanoResultado(
@@ -42,12 +43,13 @@ final class RemotePlanRepository: PlanRepository {
     }
 
     func proporNovo(para onboarding: OnboardingData, noLugarDe atual: Plano) async throws -> Plano {
-        let response = try await remote.generatePlan(onboarding)
+        let cargas = try cargasUsadas(plano: atual)
+        let response = try await remote.generatePlan(GeneratePlanRequestDTO(onboarding: onboarding, cargas: cargas))
         // O plano reserva e o da geração grátis não seguem as respostas.
         guard !response.meta.fallbackUsed, response.meta.savedPlanReturned != true else {
             throw PlanoErro.servidor(status: nil)
         }
-        return try response.plan.toDomain().herdando(de: atual)
+        return try response.plan.toDomain().herdando(de: atual, cargas: cargas)
     }
 
     func adjust(_ plano: Plano, resumo: ResumoSemana, feedback: String?) async throws -> AjustePlanoResultado {
@@ -97,6 +99,10 @@ final class RemotePlanRepository: PlanRepository {
     /// Lida aqui, e não pedida a quem chama, para nenhum pedido à IA esquecer dela.
     private func dorDoPerfil() throws -> String? {
         try context.fetch(FetchDescriptor<OnboardingRecord>()).first?.dor
+    }
+
+    private func cargasUsadas(plano: Plano?) throws -> [CargaUsada] {
+        try context.fetch(FetchDescriptor<WorkoutSessionRecord>()).map { $0.toDomain() }.cargasUsadas(plano: plano)
     }
 
     private func save(_ plano: Plano) throws {
