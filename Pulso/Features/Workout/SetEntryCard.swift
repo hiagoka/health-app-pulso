@@ -2,10 +2,12 @@ import SwiftUI
 
 /// Destaque do treino: a série que está sendo feita agora, com carga
 /// e repetições já preenchidas e o botão de registrar.
-struct SetEntryCard: View {
+struct SetEntryCard<Acao: View>: View {
     let exercicio: Exercicio
     let numero: Int
     let onRegistrar: (Double, Int) -> Void
+    /// No canto de cima, ao lado do número da série.
+    private let acao: Acao
 
     private enum Campo: Hashable { case carga, repeticoes }
 
@@ -20,20 +22,26 @@ struct SetEntryCard: View {
         numero: Int,
         anterior: RegistroSerie?,
         cargaAceita: Double? = nil,
-        onRegistrar: @escaping (Double, Int) -> Void
+        onRegistrar: @escaping (Double, Int) -> Void,
+        @ViewBuilder acao: () -> Acao
     ) {
         self.exercicio = exercicio
         self.numero = numero
         self.onRegistrar = onRegistrar
+        self.acao = acao()
         _entrada = State(initialValue: SetEntry(exercicio: exercicio, anterior: anterior, cargaAceita: cargaAceita))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                Text("SÉRIE \(numero) DE \(exercicio.series)")
-                    .font(Theme.Typography.caption)
-                    .tracking(Theme.Typography.captionTracking)
+                HStack(spacing: Theme.Spacing.sm) {
+                    Text("SÉRIE \(numero) DE \(exercicio.series)")
+                        .font(Theme.Typography.caption)
+                        .tracking(Theme.Typography.captionTracking)
+                    Spacer(minLength: 0)
+                    acao
+                }
                 Text(exercicio.nome)
                     .font(Theme.Typography.title2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -122,14 +130,14 @@ struct SetEntryCard: View {
         VStack(spacing: Theme.Spacing.lg) {
             SetEntryCard(
                 exercicio: Treino.exemplo.exercicios[0],
-                numero: 2, anterior: nil, onRegistrar: { _, _ in }
+                numero: 2, anterior: nil, onRegistrar: { _, _ in }, acao: { Text("Trocar") }
             )
             SetEntryCard(
                 exercicio: Exercicio(
                     id: "p", ordem: 2, nome: "Prancha", series: 3, repsAlvo: "30-45s",
                     cargaAlvoKg: 0, descansoSegundos: 45, observacoes: nil
                 ),
-                numero: 1, anterior: nil, onRegistrar: { _, _ in }
+                numero: 1, anterior: nil, onRegistrar: { _, _ in }, acao: {}
             )
         }
         .padding(Theme.Spacing.lg)

@@ -50,6 +50,7 @@ function requestBody(overrides: Record<string, unknown> = {}) {
     goal: 'ganho_massa',
     level: 'intermediario',
     reason: 'Dor no ombro',
+    pesoKg: 100,
     ...overrides,
   };
 }
@@ -118,15 +119,15 @@ Deno.test('handleSubstituteExercise — premium: 4 opções na posição do orig
 
 Deno.test('handleSubstituteExercise — campos ausentes viram null, e tempo de prancha ganha o "s"', async () => {
   const ai = new FakeAiClient([
-    { options: [{ name: 'Prancha', sets: 3, reps: '30-45', loadKg: 27 }] },
+    { options: [{ name: 'Prancha', sets: 3, reps: '30-45', loadKg: 12.5 }] },
   ]);
   const result = await handleSubstituteExercise(requestBody(), userId, deps(ai));
   assert(result.status === 200);
   assertEquals(result.body.exercise.restSeconds, null);
   assertEquals(result.body.exercise.notes, null);
   assertEquals(result.body.exercise.reps, '30-45s');
-  // 27 kg não existe na academia.
-  assertEquals(result.body.exercise.loadKg, 25);
+  // 12,5 kg não existe na academia.
+  assertEquals(result.body.exercise.loadKg, 12);
 });
 
 Deno.test('handleSubstituteExercise — uma opção malformada não derruba as outras', async () => {
@@ -299,4 +300,26 @@ Deno.test('handleSubstituteExercise — sem dor no perfil, o bloco não vai no p
     await handleSubstituteExercise(requestBody({ dor }), userId, deps(ai));
     assert(!ai.lastPrompt?.includes('<dor>'));
   }
+});
+
+Deno.test('handleSubstituteExercise — a carga das opções não passa muito do que a pessoa usou', async () => {
+  const ask = (loadKg: number) => ({
+    options: ['Supino reto com barra', 'Supino com halteres', 'Leg press', 'Flexão de braço']
+      .map((name) => ({ ...validOption, name, loadKg: name.startsWith('Flexão') ? 0 : loadKg })),
+  });
+  const loads = async (loadKg: number, extra: Record<string, unknown>) => {
+    const ai = new FakeAiClient([ask(loadKg)]);
+    const result = await handleSubstituteExercise(requestBody(extra), userId, deps(ai));
+    assert(result.status === 200);
+    return { loads: result.body.options.map((option) => option.loadKg), prompt: ai.lastPrompt };
+  };
+  const historico = [{ nome: 'Supino máquina', cargaKg: 20, repeticoes: 12 }];
+
+  const lowered = await loads(200, { historico });
+  assertEquals(lowered.loads, [20, 8, 100, 0]);
+  assertStringIncludes(lowered.prompt ?? '', 'Supino máquina: 20 kg x 12');
+  // O que já veio leve fica como está.
+  assertEquals((await loads(5, { historico })).loads, [5, 5, 5, 0]);
+  // Versões antigas do app não mandam nada disso: vale o nível.
+  assertEquals((await loads(200, { pesoKg: undefined })).loads, [22.5, 9, 60, 0]);
 });

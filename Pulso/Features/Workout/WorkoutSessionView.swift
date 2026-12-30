@@ -6,6 +6,7 @@ import SwiftUI
 struct WorkoutSessionView: View {
     @State private var viewModel: WorkoutSessionViewModel
     @State private var exercicioParaTrocar: Exercicio?
+    @State private var avisandoQueJaComecou = false
     @State private var mostrandoDetalhes = false
     @State private var descansosTerminados = 0
     private let onPlanoAtualizado: (Plano) -> Void
@@ -206,9 +207,41 @@ struct WorkoutSessionView: View {
                 )
                 if let plano = await viewModel.guardarCargaNoPlano() { onPlanoAtualizado(plano) }
             }
+        } acao: {
+            trocar(exercicio, jaComecou: !registros.isEmpty)
         }
         // Cada série começa com um cartão novo.
         .id("\(exercicio.id)-\(numero)")
+    }
+
+    /// Só dá pra trocar antes da primeira série: depois, o histórico do
+    /// exercício ficaria pela metade. O botão continua lá e explica.
+    @ViewBuilder
+    private func trocar(_ exercicio: Exercicio, jaComecou: Bool) -> some View {
+        let botao = Button {
+            if jaComecou { avisandoQueJaComecou = true } else { exercicioParaTrocar = exercicio }
+        } label: {
+            Label("Trocar", systemImage: "arrow.triangle.2.circlepath")
+                .font(Theme.Typography.subheadline)
+                .fixedSize()
+                .padding(.horizontal, Theme.Spacing.md)
+                .frame(minHeight: 44)
+                .background(Theme.Colors.onPrimary.opacity(0.12), in: Capsule())
+                .contentShape(Capsule())
+                .opacity(jaComecou ? 0.6 : 1)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .accessibilityLabel("Trocar exercício")
+
+        if jaComecou {
+            botao.alert("Você já começou este exercício", isPresented: $avisandoQueJaComecou) {
+                Button("Entendi", role: .cancel) {}
+            } message: {
+                Text("Só dá para trocar antes da primeira série.")
+            }
+        } else {
+            botao.requiresPremium(feature: .substituirExercicio, entitlement: container.entitlementService)
+        }
     }
 
     private func frase(_ exercicio: Exercicio) -> some View {
@@ -293,9 +326,6 @@ struct WorkoutSessionView: View {
             .accessibilityHint(mostrandoDetalhes ? "Esconde os detalhes do treino" : "Mostra os detalhes do treino")
 
             if mostrandoDetalhes {
-                // Só dá pra trocar antes da primeira série: depois, o histórico
-                // do exercício ficaria pela metade.
-                if registros.isEmpty { trocar(atual) }
                 if !registros.isEmpty {
                     WorkoutSection(titulo: "SÉRIES FEITAS", itens: registros) { registro in
                         WorkoutRow(
@@ -308,20 +338,6 @@ struct WorkoutSessionView: View {
                 outrosExercicios
             }
         }
-    }
-
-    private func trocar(_ exercicio: Exercicio) -> some View {
-        Button {
-            exercicioParaTrocar = exercicio
-        } label: {
-            Label("Trocar exercício", systemImage: "arrow.triangle.2.circlepath")
-                .font(Theme.Typography.subheadline)
-                .foregroundStyle(Theme.Colors.ai)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableButtonStyle())
-        .requiresPremium(feature: .substituirExercicio, entitlement: container.entitlementService)
     }
 
     private var tudoFeito: some View {

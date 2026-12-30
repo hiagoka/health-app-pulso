@@ -44,7 +44,7 @@ function buildEffortRule({ objetivo, nivel }: OnboardingData): string {
 }
 
 /** O que a pessoa já levantou. Os nomes são texto do app: entram como dado. */
-function buildHistoryRules({ historico = [] }: OnboardingData): string[] {
+export function buildHistoryRules({ historico = [] }: Pick<OnboardingData, 'historico'>): string[] {
   if (historico.length === 0) return [];
   return [
     '',

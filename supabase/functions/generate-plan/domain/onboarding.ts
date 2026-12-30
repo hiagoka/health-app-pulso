@@ -46,9 +46,12 @@ export const CargaUsadaSchema = z.object({
 export type CargaUsada = z.infer<typeof CargaUsadaSchema>;
 
 /** É só uma ajuda: um item estranho sai da lista, e não impede o plano. */
-const HistoricoSchema = z.array(CargaUsadaSchema.nullable().catch(null))
+export const HistoricoSchema = z.array(CargaUsadaSchema.nullable().catch(null))
   .transform((items) => items.filter((item) => item !== null).slice(0, HISTORICO_MAX))
   .optional().catch(undefined);
+
+export const PesoSchema = z.number().min(30, 'Peso mínimo é 30 kg')
+  .max(250, 'Peso máximo é 250 kg').optional();
 
 export const OnboardingSchema = z.object({
   objetivo: ObjetivoSchema,
@@ -56,7 +59,7 @@ export const OnboardingSchema = z.object({
   diasDisponiveis: DiasDisponiveisSchema,
   equipamento: z.array(EquipamentoSchema).min(1, 'Selecione ao menos um equipamento'),
   /** Opcional: só ajuda a escolher as cargas do começo. */
-  pesoKg: z.number().min(30, 'Peso mínimo é 30 kg').max(250, 'Peso máximo é 250 kg').optional(),
+  pesoKg: PesoSchema,
   dor: DorSchema,
   historico: HistoricoSchema,
 });
