@@ -103,11 +103,7 @@ struct WeekAgendaCard: View {
                         if treino != linha.treino { onMudar(agenda.colocar(treino, em: linha.data)) }
                     } label: {
                         Text(treino.foco)
-                        if treino == linha.treino {
-                            Image(systemName: "checkmark")
-                        } else {
-                            Text(agenda.data(de: treino).map(agenda.nomeDisplay) ?? String(localized: "Sem dia"))
-                        }
+                        if treino == linha.treino { Image(systemName: "checkmark") }
                     }
                 }
                 Button {
