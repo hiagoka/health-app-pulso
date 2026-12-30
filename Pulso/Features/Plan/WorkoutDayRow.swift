@@ -4,6 +4,8 @@ import SwiftUI
 /// mostrar os exercícios e o botão de começar. O fundo é de quem a agrupa.
 struct WorkoutDayRow: View {
     let treino: Treino
+    /// A posição do treino na semana.
+    let numero: Int
     let concluido: Bool
     let onComecar: () -> Void
 
@@ -37,7 +39,7 @@ struct WorkoutDayRow: View {
             .buttonStyle(PressableButtonStyle())
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
-            .accessibilityLabel("Dia \(treino.diaIndex), \(treino.foco)")
+            .accessibilityLabel("Dia \(numero), \(treino.foco)")
             .accessibilityValue(concluido ? String(localized: "Feito nesta semana") : treino.resumoDisplay)
             .accessibilityHint(expandido ? "Esconde os exercícios" : "Mostra os exercícios")
 
@@ -62,7 +64,7 @@ struct WorkoutDayRow: View {
                     .font(.system(size: 18, weight: .heavy))
                     .foregroundStyle(Theme.Colors.success)
             } else {
-                Text("\(treino.diaIndex)")
+                Text("\(numero)")
                     .font(Theme.Typography.title3)
                     .foregroundStyle(Theme.Colors.text)
             }
@@ -73,8 +75,8 @@ struct WorkoutDayRow: View {
 
 #Preview {
     VStack(spacing: 0) {
-        WorkoutDayRow(treino: Plano.exemplo.treinos[1], concluido: false, onComecar: {})
-        WorkoutDayRow(treino: Plano.exemplo.treinos[2], concluido: true, onComecar: {})
+        WorkoutDayRow(treino: Plano.exemplo.treinos[1], numero: 2, concluido: false, onComecar: {})
+        WorkoutDayRow(treino: Plano.exemplo.treinos[2], numero: 3, concluido: true, onComecar: {})
     }
     .padding(Theme.Spacing.lg)
     .background(Theme.Colors.background)

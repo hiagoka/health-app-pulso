@@ -54,6 +54,14 @@ extension SemanaTreinos {
     /// Os dias na ordem da pessoa. O que ela não ordenou vem depois, como no plano.
     func emOrdem(_ dias: [Int]) -> [Int] { Self.ordenar(dias, por: ordem) }
 
+    /// A semana inteira na ordem em que acontece: o que já foi feito, o próximo e
+    /// o resto. A posição aqui é o número que a pessoa vê.
+    func sequencia(_ dias: [Int]) -> [Int] {
+        let faltam = emOrdem(dias.filter { !diasConcluidos.contains($0) })
+        return dias.filter(diasConcluidos.contains).sorted()
+            + faltam.filter { $0 == proximoDia } + faltam.filter { $0 != proximoDia }
+    }
+
     private static func ordenar(_ dias: [Int], por ordem: [Int]) -> [Int] {
         ordem.filter(dias.contains) + dias.sorted().filter { !ordem.contains($0) }
     }

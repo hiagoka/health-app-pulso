@@ -39,6 +39,8 @@ struct PlanWeekView: View {
     }
     /// O treino em andamento não muda de lugar.
     private var ordenaveis: [Treino] { faltam.filter { $0.diaIndex != semana.diaEmAndamento } }
+    private var sequencia: [Int] { semana.sequencia(treinos.map(\.diaIndex)) }
+    private func numero(_ treino: Treino) -> Int { (sequencia.firstIndex(of: treino.diaIndex) ?? 0) + 1 }
     private var emAndamento: Treino? { treinos.first { $0.diaIndex == semana.diaEmAndamento } }
 
     var body: some View {
@@ -51,6 +53,7 @@ struct PlanWeekView: View {
                         VStack(spacing: Theme.Spacing.sm) {
                             NextWorkoutCard(
                                 treino: proximo,
+                                numero: numero(proximo),
                                 emAndamento: semana.diaEmAndamento == proximo.diaIndex
                             ) { onComecarTreino(proximo) }
                             WorkoutPreviewRow(exercicios: proximo.exercicios)
@@ -189,7 +192,7 @@ struct PlanWeekView: View {
                     .font(Theme.Typography.subtitle)
                     .foregroundStyle(Theme.Colors.textMuted)
             }
-            if !treinos.isEmpty { WeekPulse(dias: treinos.map(\.diaIndex), semana: semana) }
+            if !treinos.isEmpty { WeekPulse(dias: sequencia, semana: semana) }
         }
     }
 
@@ -204,6 +207,7 @@ struct PlanWeekView: View {
                 }
                 WorkoutDayRow(
                     treino: treino,
+                    numero: numero(treino),
                     concluido: semana.diasConcluidos.contains(treino.diaIndex)
                 ) { onComecarTreino(treino) }
             }

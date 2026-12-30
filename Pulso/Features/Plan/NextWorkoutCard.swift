@@ -4,6 +4,8 @@ import SwiftUI
 /// números do dia e o botão de começar.
 struct NextWorkoutCard: View {
     let treino: Treino
+    /// A posição do treino na semana.
+    let numero: Int
     let emAndamento: Bool
     let onComecar: () -> Void
 
@@ -12,7 +14,7 @@ struct NextWorkoutCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
             VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                Text(emAndamento ? "EM ANDAMENTO · DIA \(treino.diaIndex)" : "PRÓXIMO TREINO · DIA \(treino.diaIndex)")
+                Text(emAndamento ? "EM ANDAMENTO · DIA \(numero)" : "PRÓXIMO TREINO · DIA \(numero)")
                     .font(Theme.Typography.caption)
                     .tracking(Theme.Typography.captionTracking)
                 Text(treino.foco)
@@ -66,8 +68,8 @@ struct NextWorkoutCard: View {
 #Preview {
     ScrollView {
         VStack(spacing: Theme.Spacing.lg) {
-            NextWorkoutCard(treino: .exemplo, emAndamento: false, onComecar: {})
-            NextWorkoutCard(treino: .exemplo, emAndamento: true, onComecar: {})
+            NextWorkoutCard(treino: .exemplo, numero: 1, emAndamento: false, onComecar: {})
+            NextWorkoutCard(treino: .exemplo, numero: 1, emAndamento: true, onComecar: {})
         }
         .padding(Theme.Spacing.lg)
     }

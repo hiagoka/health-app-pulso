@@ -4,6 +4,7 @@ import SwiftUI
 /// quando feito, na cor primária quando é o próximo. A linha se desenha ao
 /// abrir, e de novo na batida que muda de situação.
 struct WeekPulse: View {
+    /// Na ordem da semana (ver `SemanaTreinos.sequencia`).
     let dias: [Int]
     let semana: SemanaTreinos
 
@@ -12,7 +13,7 @@ struct WeekPulse: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            ForEach(Array(dias.enumerated()), id: \.element) { indice, dia in
+            ForEach(Array(dias.enumerated()), id: \.offset) { indice, dia in
                 VStack(spacing: dynamicTypeSize.isAccessibilitySize ? Theme.Spacing.md : Theme.Spacing.xs) {
                     ZStack {
                         BeatLine(cor: Theme.Colors.borderStrong)
@@ -22,7 +23,7 @@ struct WeekPulse: View {
                         }
                     }
                     .frame(height: 36)
-                    rotulo(dia)
+                    rotulo(dia, numero: indice + 1)
                         .frame(minHeight: 16)
                 }
             }
@@ -34,14 +35,14 @@ struct WeekPulse: View {
     }
 
     @ViewBuilder
-    private func rotulo(_ dia: Int) -> some View {
+    private func rotulo(_ dia: Int, numero: Int) -> some View {
         if semana.diasConcluidos.contains(dia) {
             Image(systemName: "checkmark")
                 .font(.system(size: 12, weight: .heavy))
                 .foregroundStyle(Theme.Colors.success)
                 .transition(.scale.combined(with: .opacity))
         } else {
-            Text("\(dia)")
+            Text("\(numero)")
                 .font(Theme.Typography.caption)
                 .foregroundStyle(dia == semana.proximoDia ? Theme.Colors.primaryText : Theme.Colors.textMuted)
         }
