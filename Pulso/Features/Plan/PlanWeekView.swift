@@ -6,13 +6,11 @@ struct PlanWeekView: View {
     let plano: Plano
     let semana: SemanaTreinos
     var repetidos: [Int: MusculosRepetidos] = [:]
-    /// `nil` até a pessoa escolher os dias em que treina.
     var calendario: CalendarioSemana?
-    var diasDeTreino: Set<DiaSemana> = []
     let entitlementService: any EntitlementService
     var onComecarTreino: (Treino) -> Void = { _ in }
     var onOrdenar: ([Treino]) -> Void = { _ in }
-    var onEscolherDias: (Set<DiaSemana>) -> Void = { _ in }
+    var onMarcarDia: (DiaSemana) -> Void = { _ in }
     let ajuste: PlanAdjustmentViewModel
     var onPlano: (Plano) -> Void = { _ in }
     var onPerfil: () -> Void = {}
@@ -21,7 +19,6 @@ struct PlanWeekView: View {
     @State private var novaOrdem: [Treino]?
     @State private var conflitos: [ConflitoOrdem] = []
     @State private var confirmando = false
-    @State private var escolhendoDias = false
 
     private static let idAjuste = "ajuste"
     private static let idDias = "dias"
@@ -45,15 +42,17 @@ struct PlanWeekView: View {
     }
     /// O treino em andamento não muda de lugar.
     private var ordenaveis: [Treino] { faltam.filter { $0.diaIndex != semana.diaEmAndamento } }
+    /// O calendário, se há dias marcados. Sem eles, a tela mostra 1, 2, 3.
+    private var marcado: CalendarioSemana? { calendario?.diasDeTreino.isEmpty == false ? calendario : nil }
     private var sequencia: [Int] {
         let dias = semana.sequencia(treinos.map(\.diaIndex))
-        guard let feitos = calendario?.feitos else { return dias }
+        guard let feitos = marcado?.feitos else { return dias }
         // Com os dias à vista, os feitos vão na ordem em que aconteceram.
         return dias.filter { feitos[$0] != nil }.sorted { feitos[$0, default: .now] < feitos[$1, default: .now] }
             + dias.filter { feitos[$0] == nil }
     }
     private var datas: [Int: Date] {
-        calendario?.datas(faltam.map(\.diaIndex), emAndamento: semana.diaEmAndamento) ?? [:]
+        marcado?.datas(faltam.map(\.diaIndex), emAndamento: semana.diaEmAndamento) ?? [:]
     }
     private func numero(_ treino: Treino) -> Int { (sequencia.firstIndex(of: treino.diaIndex) ?? 0) + 1 }
     private var emAndamento: Treino? { treinos.first { $0.diaIndex == semana.diaEmAndamento } }
@@ -115,6 +114,7 @@ struct PlanWeekView: View {
             .scrollDismissesKeyboard(.interactively)
             .animation(.smooth, value: ajuste.estado)
             .animation(.smooth, value: semana.ordem)
+            .animation(.smooth, value: calendario?.diasDeTreino)
             // Todos os treinos à vista na hora de arrastar.
             .onChange(of: novaOrdem == nil) { _, fechou in
                 guard !fechou else { return }
@@ -167,7 +167,7 @@ struct PlanWeekView: View {
             novaOrdem = nil
             return
         }
-        conflitos = ConflitoOrdem.em(nova, emAndamento: emAndamento, repetidos: repetidos, calendario: calendario)
+        conflitos = ConflitoOrdem.em(nova, emAndamento: emAndamento, repetidos: repetidos, calendario: marcado)
         if conflitos.isEmpty { salvarOrdem() } else { confirmando = true }
     }
 
@@ -206,31 +206,10 @@ struct PlanWeekView: View {
                 Text(PlanVoice.semana(feitos: semana.diasConcluidos.count, total: treinos.count))
                     .font(Theme.Typography.subtitle)
                     .foregroundStyle(Theme.Colors.textMuted)
-                if !treinos.isEmpty { botaoDosDias }
             }
-            if !treinos.isEmpty { WeekPulse(dias: sequencia, semana: semana, nomes: nomesDasBatidas) }
-        }
-    }
-
-    /// Os dias em que a pessoa treina, ou o convite para escolher.
-    private var botaoDosDias: some View {
-        Button { escolhendoDias = true } label: {
-            HStack(spacing: Theme.Spacing.xs) {
-                Text(calendario == nil
-                    ? String(localized: "Escolher meus dias")
-                    : DiaSemana.emOrdem().filter(diasDeTreino.contains).map(\.curto).listaDisplay)
-                Image(systemName: "pencil")
-                    .accessibilityHidden(true)
+            if !treinos.isEmpty, let calendario {
+                WeekPulse(calendario: calendario, emAndamento: semana.diaEmAndamento != nil, onMarcar: onMarcarDia)
             }
-            .font(Theme.Typography.label)
-            .foregroundStyle(Theme.Colors.primaryText)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableButtonStyle())
-        .accessibilityHint("Muda os dias da semana em que você treina")
-        .sheet(isPresented: $escolhendoDias) {
-            TrainingDaysView(quantidade: plano.treinos.count, atuais: diasDeTreino, onSalvar: onEscolherDias)
         }
     }
 
@@ -238,15 +217,9 @@ struct PlanWeekView: View {
 
     private static let semDia = "–"
 
-    private var nomesDasBatidas: [String] {
-        guard let calendario else { return [] }
-        let datas = datas
-        return sequencia.map { datas[$0].map { calendario.diaSemana($0).curto } ?? Self.semDia }
-    }
-
     /// No cartão do próximo treino. Em andamento, é agora.
     private func quando(_ treino: Treino) -> String? {
-        guard let calendario else { return String(localized: "DIA \(numero(treino))") }
+        guard let calendario = marcado else { return String(localized: "DIA \(numero(treino))") }
         guard semana.diaEmAndamento == nil else { return nil }
         return datas[treino.diaIndex].map { calendario.nomeDisplay($0).uppercased() }
     }
@@ -254,11 +227,11 @@ struct PlanWeekView: View {
     private func linha(_ treino: Treino, data: Date?) -> WorkoutDayRow {
         let concluido = semana.diasConcluidos.contains(treino.diaIndex)
         var selo = "\(numero(treino))", quando = String(localized: "Dia \(numero(treino))"), situacao: String?
-        if let calendario {
+        if let calendario = marcado {
             selo = data.map { calendario.diaSemana($0).curto } ?? Self.semDia
             quando = data.map { calendario.diaSemana($0).nome } ?? String(localized: "Sem dia")
             if concluido, let data { situacao = String(localized: "Feito · \(calendario.diaSemana(data).nome)") }
-            if !concluido, data == nil { situacao = String(localized: "Sem dia nesta semana") }
+            if !concluido, data == nil { situacao = String(localized: "Sem dia marcado") }
         }
         return WorkoutDayRow(
             treino: treino, selo: selo, quando: quando, situacao: situacao, concluido: concluido
@@ -266,9 +239,9 @@ struct PlanWeekView: View {
     }
 
     private func diaNaOrdemNova(_ treino: Treino) -> String? {
-        guard let calendario, let novaOrdem else { return nil }
+        guard let calendario = marcado, let novaOrdem else { return nil }
         let datas = calendario.datas(novaOrdem.map(\.diaIndex), emAndamento: semana.diaEmAndamento)
-        return datas[treino.diaIndex].map(calendario.nomeDisplay) ?? String(localized: "Sem dia nesta semana")
+        return datas[treino.diaIndex].map(calendario.nomeDisplay) ?? String(localized: "Sem dia marcado")
     }
 
     private var dias: some View {
@@ -301,6 +274,10 @@ struct PlanWeekView: View {
     PlanWeekView(
         plano: .exemplo,
         semana: SemanaTreinos(plano: .exemplo, sessoes: []),
+        calendario: CalendarioSemana(
+            plano: .exemplo, semana: SemanaTreinos(plano: .exemplo, sessoes: []), sessoes: [],
+            diasDeTreino: [.segunda, .quarta, .sexta]
+        ),
         entitlementService: MockEntitlementService.free,
         ajuste: PlanAdjustmentViewModel(
             planRepository: MockPlanRepository(stored: .exemplo), workoutRepository: MockWorkoutSessionRepository()

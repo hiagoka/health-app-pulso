@@ -20,7 +20,7 @@ struct CalendarioSemanaTests {
         return SessaoTreino(id: UUID().uuidString, diaIndex: dia, iniciadaEm: data, concluidaEm: data, registros: [serie])
     }
 
-    private func calendario(_ dias: Set<DiaSemana>, _ sessoes: [SessaoTreino] = [], plano: Plano = .exemplo) -> CalendarioSemana? {
+    private func calendario(_ dias: Set<DiaSemana>, _ sessoes: [SessaoTreino] = [], plano: Plano = .exemplo) -> CalendarioSemana {
         let semana = SemanaTreinos(plano: plano, sessoes: sessoes, agora: agora, calendar: calendar)
         return CalendarioSemana(
             plano: plano, semana: semana, sessoes: sessoes, diasDeTreino: dias, agora: agora, calendar: calendar
@@ -31,41 +31,41 @@ struct CalendarioSemanaTests {
         calendario.datas(faltam, emAndamento: emAndamento).mapValues(calendario.diaSemana)
     }
 
-    @Test func osTreinosEntramNosDiasEscolhidosNaOrdem() throws {
-        let c = try #require(calendario([.quarta, .quinta, .sabado]))
+    @Test func osTreinosEntramNosDiasEscolhidosNaOrdem() {
+        let c = calendario([.quarta, .quinta, .sabado])
         #expect(dias(c, [3, 1, 2]) == [3: .quarta, 1: .quinta, 2: .sabado])
     }
 
-    @Test func oQueNaoCabeMaisFicaSemDia() throws {
-        let c = try #require(calendario([.segunda, .terca, .sexta]))
+    @Test func oQueNaoCabeMaisFicaSemDia() {
+        let c = calendario([.segunda, .terca, .sexta])
         #expect(dias(c, [1, 2, 3]) == [1: .sexta])
     }
 
-    @Test func oFeitoFicaNoDiaEmQueFoiFeito() throws {
-        let c = try #require(calendario([.segunda, .quarta, .sexta], [sessao(dia: 1, diasAtras: 1)]))
+    @Test func oFeitoFicaNoDiaEmQueFoiFeito() {
+        let c = calendario([.segunda, .quarta, .sexta], [sessao(dia: 1, diasAtras: 1)])
         #expect(dias(c, [2, 3]) == [1: .terca, 2: .quarta, 3: .sexta])
     }
 
-    @Test func depoisDeTreinarHojeOProximoFicaParaOutroDia() throws {
-        let c = try #require(calendario([.quarta, .quinta, .sexta], [sessao(dia: 1, diasAtras: 0)]))
+    @Test func depoisDeTreinarHojeOProximoFicaParaOutroDia() {
+        let c = calendario([.quarta, .quinta, .sexta], [sessao(dia: 1, diasAtras: 0)])
         #expect(dias(c, [2, 3]) == [1: .quarta, 2: .quinta, 3: .sexta])
     }
 
-    @Test func oTreinoEmAndamentoOcupaHoje() throws {
-        let c = try #require(calendario([.quarta, .quinta, .sexta]))
+    @Test func oTreinoEmAndamentoOcupaHoje() {
+        let c = calendario([.quarta, .quinta, .sexta])
         #expect(dias(c, [1, 2, 3], emAndamento: 2) == [2: .quarta, 1: .quinta, 3: .sexta])
     }
 
-    @Test func semDiasParaTodosNaoHaCalendario() {
-        #expect(calendario([.quarta, .quinta]) == nil)
-        #expect(calendario([]) == nil)
+    /// Marcar é livre: não precisa ser um dia para cada treino.
+    @Test func podeMarcarMenosOuMaisDias() {
+        #expect(dias(calendario([]), [1, 2, 3]).isEmpty)
+        #expect(dias(calendario([.quinta]), [1, 2, 3]) == [1: .quinta])
+        #expect(dias(calendario([.quarta, .quinta, .sexta, .sabado]), [1, 2]) == [1: .quarta, 2: .quinta])
     }
 
     @Test func aSemanaComecaComoNoAparelho() {
-        #expect(DiaSemana.emOrdem(calendar).first == .domingo)
-        var segunda = calendar
-        segunda.firstWeekday = 2
-        #expect(DiaSemana.emOrdem(segunda) == [.segunda, .terca, .quarta, .quinta, .sexta, .sabado, .domingo])
+        let c = calendario([])
+        #expect(c.dias.map(c.diaSemana) == [.domingo, .segunda, .terca, .quarta, .quinta, .sexta, .sabado])
     }
 
     // MARK: Conflitos com dias de verdade

@@ -3,43 +3,42 @@ import Foundation
 /// Dia da semana, com os mesmos números do `Calendar` (domingo é 1).
 enum DiaSemana: Int, CaseIterable, Codable, Sendable {
     case domingo = 1, segunda, terca, quarta, quinta, sexta, sabado
-
-    /// Na ordem da semana do aparelho.
-    static func emOrdem(_ calendar: Calendar = .current) -> [DiaSemana] {
-        allCases.sorted { $0.posicao(calendar) < $1.posicao(calendar) }
-    }
-
-    private func posicao(_ calendar: Calendar) -> Int { (rawValue - calendar.firstWeekday + 7) % 7 }
 }
 
 /// Em que dia cai cada treino desta semana: os feitos, no dia em que foram
 /// feitos, e os que faltam, nos dias que a pessoa escolheu, de hoje em diante.
 struct CalendarioSemana: Equatable {
-    /// Os dias escolhidos que ainda podem receber um treino.
+    /// Os sete dias desta semana, na ordem do aparelho.
+    let dias: [Date]
+    /// Os que a pessoa marcou. Servem só para organizar a rotina: não vão para a
+    /// IA, e podem ser mais ou menos que os treinos do plano.
+    let diasDeTreino: Set<DiaSemana>
+    /// Os dias marcados que ainda podem receber um treino.
     private(set) var livres: [Date]
     private(set) var feitos: [Int: Date]
     let agora: Date
     let calendar: Calendar
 
-    /// `nil` quando a pessoa ainda não escolheu dias para todos os treinos.
-    init?(
+    init(
         plano: Plano, semana: SemanaTreinos, sessoes: [SessaoTreino], diasDeTreino: Set<DiaSemana>,
         agora: Date = .now, calendar: Calendar = .current
     ) {
-        guard diasDeTreino.count >= plano.treinos.count,
-              let intervalo = calendar.dateInterval(of: .weekOfYear, for: agora) else { return nil }
+        let hoje = calendar.startOfDay(for: agora)
+        let inicio = calendar.dateInterval(of: .weekOfYear, for: agora)?.start ?? hoje
+        let dias = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: inicio) }
         self.agora = agora
         self.calendar = calendar
+        self.dias = dias
+        self.diasDeTreino = diasDeTreino
 
         feitos = [:]
         for sessao in sessoes {
             guard semana.diasConcluidos.contains(sessao.diaIndex), let fim = sessao.feitoEm,
-                  intervalo.contains(fim), fim >= plano.comecouEm ?? .distantPast else { continue }
+                  calendar.isDate(fim, equalTo: agora, toGranularity: .weekOfYear), fim >= plano.comecouEm ?? .distantPast else { continue }
             feitos[sessao.diaIndex] = max(feitos[sessao.diaIndex] ?? .distantPast, fim)
         }
-        let hoje = calendar.startOfDay(for: agora)
         let treinouHoje = feitos.values.contains { calendar.isDate($0, inSameDayAs: agora) }
-        livres = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: intervalo.start) }.filter { dia in
+        livres = dias.filter { dia in
             guard let nome = DiaSemana(rawValue: calendar.component(.weekday, from: dia)), diasDeTreino.contains(nome)
             else { return false }
             return dia > hoje || (dia == hoje && !treinouHoje)
@@ -58,6 +57,8 @@ struct CalendarioSemana: Equatable {
         for (dia, data) in zip(faltam.filter { $0 != emAndamento }, livres) { datas[dia] = data }
         return datas
     }
+
+    func treinou(em data: Date) -> Bool { feitos.values.contains { calendar.isDate($0, inSameDayAs: data) } }
 
     /// Quantos dias de hoje até `data`.
     func diasAte(_ data: Date) -> Int { distancia(agora, data) }

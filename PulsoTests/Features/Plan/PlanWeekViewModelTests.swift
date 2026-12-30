@@ -36,7 +36,7 @@ struct PlanWeekViewModelTests {
         #expect(viewModel.semana == SemanaTreinos(diasConcluidos: [1], diaEmAndamento: nil, proximoDia: 2))
     }
 
-    @Test func osDiasEscolhidosFicamGuardados() async throws {
+    @Test func osDiasMarcadosFicamGuardados() async throws {
         let suite = "PlanWeekViewModelTests.dias"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
@@ -45,12 +45,12 @@ struct PlanWeekViewModelTests {
 
         let viewModel = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), dias: dias)
         await viewModel.carregar(plano: .exemplo)
-        #expect(viewModel.calendario == nil)
-        viewModel.escolherDias([.segunda, .quarta, .sexta], plano: .exemplo)
-        #expect(viewModel.calendario != nil)
+        #expect(viewModel.calendario?.diasDeTreino == [])
+        for dia in [DiaSemana.segunda, .quarta, .sexta, .quarta] { viewModel.marcar(dia, plano: .exemplo) }
+        #expect(viewModel.calendario?.diasDeTreino == [.segunda, .sexta])
 
         let outro = PlanWeekViewModel(workoutRepository: MockWorkoutSessionRepository(), dias: dias)
         await outro.carregar(plano: .exemplo)
-        #expect(outro.diasDeTreino == [.segunda, .quarta, .sexta])
+        #expect(outro.calendario?.diasDeTreino == [.segunda, .sexta])
     }
 }

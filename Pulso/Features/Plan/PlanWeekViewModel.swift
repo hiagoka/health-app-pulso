@@ -12,8 +12,6 @@ final class PlanWeekViewModel {
     /// Por dia do plano, o que ele repete de hoje ou de ontem.
     private(set) var repetidos: [Int: MusculosRepetidos] = [:]
 
-    private(set) var diasDeTreino: Set<DiaSemana> = []
-    /// `nil` até a pessoa escolher os dias em que treina.
     private(set) var calendario: CalendarioSemana?
 
     private let workoutRepository: any WorkoutSessionRepository
@@ -48,15 +46,15 @@ final class PlanWeekViewModel {
         atualizar(plano: plano)
     }
 
-    func escolherDias(_ novos: Set<DiaSemana>, plano: Plano) {
-        dias.guardar(novos)
+    /// Marca ou desmarca um dia de treino, para todas as semanas.
+    func marcar(_ dia: DiaSemana, plano: Plano) {
+        dias.guardar(dias.ler().symmetricDifference([dia]))
         atualizar(plano: plano)
     }
 
     private func atualizar(plano: Plano) {
         let semana = SemanaTreinos(plano: plano, sessoes: sessoes, ordem: ordens.ler())
-        diasDeTreino = dias.ler()
-        calendario = CalendarioSemana(plano: plano, semana: semana, sessoes: sessoes, diasDeTreino: diasDeTreino)
+        calendario = CalendarioSemana(plano: plano, semana: semana, sessoes: sessoes, diasDeTreino: dias.ler())
         self.semana = semana
         repetidos = MusculosRepetidos.porDia(plano: plano, sessoes: sessoes)
     }
