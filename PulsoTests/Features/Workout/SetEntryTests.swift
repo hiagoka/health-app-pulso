@@ -54,12 +54,16 @@ struct SetEntryTests {
     }
 
     @Test func cargaSobeEDesceSemPassarDeZero() {
-        var entrada = SetEntry(exercicio: exercicio(cargaAlvoKg: 2))
+        var entrada = SetEntry(exercicio: exercicio(cargaAlvoKg: 1))
         entrada.aumentarCarga()
-        #expect(entrada.cargaKg == 4.5)
-        entrada.diminuirCarga()
-        entrada.diminuirCarga()
+        #expect(entrada.cargaKg == 2)
+        for _ in 1...3 { entrada.diminuirCarga() }
         #expect(entrada.cargaKg == 0)
+        entrada.aumentarCarga()
+        #expect(entrada.cargaKg == 1)
+        entrada.cargaText = "40"
+        entrada.aumentarCarga()
+        #expect(entrada.cargaKg == 42.5)
     }
 
     @Test(arguments: [("8-10", 8), ("30-45s", 30), ("12", 12), ("até a falha", 1)])

@@ -33,7 +33,10 @@ private extension Exercicio {
         guard cargaAlvoKg > 0, antigo.cargaAlvoKg > 0 else { return copia }
         // Com mais repetições que antes, a carga antiga pode ficar pesada demais.
         let maisRepeticoes = minimoDeRepeticoes > antigo.minimoDeRepeticoes
-        copia.cargaAlvoKg = maisRepeticoes ? min(cargaAlvoKg, antigo.cargaAlvoKg) : antigo.cargaAlvoKg
+        // O plano antigo pode ter um peso quebrado, de antes de `PesoAcademia`.
+        copia.cargaAlvoKg = PesoAcademia.abaixo(
+            de: maisRepeticoes ? min(cargaAlvoKg, antigo.cargaAlvoKg) : antigo.cargaAlvoKg
+        )
         return copia
     }
 

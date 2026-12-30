@@ -24,7 +24,9 @@ struct SugestaoCarga: Equatable {
         if rpe < Self.esforcoIdeal.lowerBound {
             guard podeSubir, cumpriu else { return nil }
             let fracao = min(Double(Self.esforcoIdeal.lowerBound - rpe) * Self.mudancaPorPonto, Self.mudancaMaxima)
-            let nova = Self.subir(serie.cargaKg, fracao)
+            let nova = max(
+                PesoAcademia.abaixo(de: serie.cargaKg * (1 + fracao)), PesoAcademia.proximo(de: serie.cargaKg)
+            )
             // Nos pesos leves o próximo já pode ser um pulo grande.
             guard rpe <= Self.muitoLeve || nova <= serie.cargaKg * (1 + Self.mudancaMaxima) + 0.001 else { return nil }
             self.init(cargaKg: nova, sobe: true)
@@ -33,7 +35,9 @@ struct SugestaoCarga: Equatable {
             let fracao = cumpriu
                 ? Double(rpe - Self.esforcoIdeal.upperBound) * Self.mudancaPorPonto
                 : Self.mudancaMaxima
-            let nova = Self.descer(serie.cargaKg, fracao)
+            let nova = min(
+                PesoAcademia.perto(de: serie.cargaKg * (1 - fracao)), PesoAcademia.anterior(de: serie.cargaKg)
+            )
             guard nova < serie.cargaKg else { return nil }
             self.init(cargaKg: nova, sobe: false)
         } else {
@@ -44,30 +48,6 @@ struct SugestaoCarga: Equatable {
     private init(cargaKg: Double, sobe: Bool) {
         self.cargaKg = cargaKg
         self.sobe = sobe
-    }
-
-    // Só pesos que existem na academia: de 1 em 1 kg nos leves, como nos
-    // halteres, e de 2,5 em 2,5 kg a partir de 20. Toda mudança anda ao menos um.
-
-    private static let pesoCheio = 20.0
-    private static let menorPeso = 1.0
-
-    private static func subir(_ kg: Double, _ fracao: Double) -> Double {
-        let passo = kg < pesoCheio ? 1 : 2.5
-        return max(arredondar(kg * (1 + fracao), passo, .down), arredondar(kg, passo, .down) + passo)
-    }
-
-    private static func descer(_ kg: Double, _ fracao: Double) -> Double {
-        let passo = kg <= pesoCheio ? 1 : 2.5
-        return max(
-            min(arredondar(kg * (1 - fracao), passo, .toNearestOrAwayFromZero), arredondar(kg, passo, .up) - passo),
-            menorPeso
-        )
-    }
-
-    private static func arredondar(_ kg: Double, _ passo: Double, _ regra: FloatingPointRoundingRule) -> Double {
-        // Tira antes o erro de ponto flutuante (50 * 1.1 = 55.00000000000001).
-        ((kg / passo * 1_000_000).rounded() / 1_000_000).rounded(regra) * passo
     }
 }
 
